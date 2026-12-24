@@ -30,6 +30,11 @@ export interface BladeKey {
   roll?: number;                           // edge roll offset (deg) when the blade is still
   spin?: number;                           // whole-body turn (deg, + = clockwise seen from above), feet included
   palm?: number;                           // one-hand rigs: 0..1 drives the free hand into a forward palm strike
+  off?: [number, number, number];          // one-hand rigs: explicit off-hand position (right, up, forward)
+  offF?: [number, number];                 // off-hand finger direction (yaw, pitch)
+  offP?: [number, number];                 // off-hand palm normal (yaw, pitch)
+  flat?: number;                           // 0..1 straighten the off-hand fingers (knife hand)
+  arch?: number;                           // chest lift (deg, + = chest up / back straight, - = hunch)
 }
 export interface BladeAnim { keys: BladeKey[]; blendIn?: number; blendOut?: number }
 
@@ -55,6 +60,10 @@ function sampleKeys(keys: BladeKey[], t: number) {
     yaw: L(a.yaw, b.yaw), pitch: L(a.pitch, b.pitch),
     hips: [L(ha[0], hb[0]), L(ha[1], hb[1]), L(ha[2], hb[2])] as [number, number, number],
     chest: L(a.chest ?? 0, b.chest ?? 0), step: L(a.step ?? 0, b.step ?? 0), roll: L(a.roll ?? 0, b.roll ?? 0), spin: L(a.spin ?? 0, b.spin ?? 0), palm: L(a.palm ?? 0, b.palm ?? 0),
+    off: (a.off || b.off) ? [0, 1, 2].map(j => L((a.off ?? b.off!)[j], (b.off ?? a.off!)[j])) as [number, number, number] : undefined,
+    offF: (a.offF || b.offF) ? [L((a.offF ?? b.offF!)[0], (b.offF ?? a.offF!)[0]), L((a.offF ?? b.offF!)[1], (b.offF ?? a.offF!)[1])] as [number, number] : undefined,
+    offP: (a.offP || b.offP) ? [L((a.offP ?? b.offP!)[0], (b.offP ?? a.offP!)[0]), L((a.offP ?? b.offP!)[1], (b.offP ?? a.offP!)[1])] as [number, number] : undefined,
+    flat: L(a.flat ?? 0, b.flat ?? 0), arch: L(a.arch ?? 0, b.arch ?? 0),
   };
 }
 
@@ -110,6 +119,24 @@ export class BladeRig {
     for (const n of ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'])
       this.B[n] = hero.bones.get(n)!;
     this.scale = heightM / 1.8;
+    for (const f of ['index', 'middle', 'ring', 'pinky', 'thumb']) for (const i of [1, 2, 3]) { const b = hero.bones.get(`${f}_0${i}_l`); if (b) this.fingersL.push({ b, rest: b.quaternion.clone() }); }
+  }
+  private fingersL: { b: THREE.Bone; rest: THREE.Quaternion }[] = [];
+  /** orient a hand so its fingers point along F and its palm faces P (world) */
+  private orientHand(hand: THREE.Bone, F: THREE.Vector3, P: THREE.Vector3, w: number) {
+    const g = (n: string) => this.hero.bones.get(n);
+    const mid = g('middle_01_l'), idx = g('index_01_l'), pk = g('pinky_01_l'); if (!mid || !idx || !pk) return;
+    hand.updateWorldMatrix(true, true);
+    const h = hand.getWorldPosition(new THREE.Vector3());
+    const f0 = mid.getWorldPosition(new THREE.Vector3()).sub(h).normalize();
+    const s0 = idx.getWorldPosition(new THREE.Vector3()).sub(pk.getWorldPosition(new THREE.Vector3()));
+    const p0 = new THREE.Vector3().crossVectors(f0, s0).normalize();
+    const Pn = P.clone().addScaledVector(F, -P.dot(F)).normalize();
+    const A = new THREE.Matrix4().makeBasis(f0, p0, new THREE.Vector3().crossVectors(f0, p0));
+    const Bm = new THREE.Matrix4().makeBasis(F, Pn, new THREE.Vector3().crossVectors(F, Pn));
+    const Rq = new THREE.Quaternion().setFromRotationMatrix(Bm.multiply(A.transpose()));
+    const cur = hand.getWorldQuaternion(new THREE.Quaternion());
+    setWorldQuat(hand, cur.clone().slerp(Rq.multiply(cur), w));
   }
   /** call once after attachWeapon in the reference pose: records both hands relative to the weapon */
   calibrate() {
@@ -118,7 +145,12 @@ export class BladeRig {
     this.rightRel.multiplyMatrices(inv, this.B.hand_r.matrixWorld);
     this.leftRel.multiplyMatrices(inv, this.B.hand_l.matrixWorld);
     this.weaponLocal.copy(this.weapon.obj.matrix);
+    const rq = this.hero.root.getWorldQuaternion(new THREE.Quaternion()), hq = this.B.Head.getWorldQuaternion(new THREE.Quaternion()).invert();
+    this.headFwd.set(0, 0, 1).applyQuaternion(rq).applyQuaternion(hq);
   }
+  headFwd = new THREE.Vector3(0, 0, 1);
+  /** one-handed hero: eyes level on the target whatever the spine does (0 = off) */
+  headLock = 0; headTilt = 6;   // + = chin down (deg)
   /** blade line (world) at time t of the current anim, from the keys alone (no IK): used for smooth trails */
   bladeAt(t: number, base: THREE.Vector3, tip: THREE.Vector3) {
     if (!this.anim) return false;
@@ -146,6 +178,7 @@ export class BladeRig {
     if (!this.anim) return;
     if (tSet !== undefined) this.t = tSet - dt;
     for (const b of Object.values(this.B)) this.saved.push({ b, p: b.position.clone(), q: b.quaternion.clone() });
+    for (const f of this.fingersL) this.saved.push({ b: f.b, p: f.b.position.clone(), q: f.b.quaternion.clone() });
     const A = this.anim; this.t += dt;
     if (this.fading) { this.w -= dt / Math.max(this.fadeT, 1e-3); if (this.w <= 0) { this.anim = null; this.w = 0; return; } }
     else this.w = Math.min(1, this.w + dt / (A.blendIn ?? 0.05));
@@ -173,8 +206,17 @@ export class BladeRig {
     // spine twist distributed, chest lags; head counter-rotates to keep eyes on the target
     const twist = -(kLag.chest + kLag.hips[0] * 0.15) * D2R * w;
     for (const n of ['spine_01', 'spine_02', 'spine_03']) rotWorld(this.B[n], up, twist / 3);
+    if (k.arch) { const rt = new THREE.Vector3(-1, 0, 0).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())); for (const n of ['spine_01', 'spine_02', 'spine_03']) rotWorld(this.B[n], rt, k.arch * D2R * w / 3); rotWorld(this.B.Head, rt, -k.arch * D2R * w * 0.5); }
     const totalYaw = -(k.hips[0] + kLag.chest) * D2R * w;
     rotWorld(this.B.neck_01, up, -totalYaw * 0.45); rotWorld(this.B.Head, up, -totalYaw * 0.3);
+    if (this.headLock > 0) {
+      const H = this.B.Head; H.updateWorldMatrix(true, false);
+      const cur = this.headFwd.clone().applyQuaternion(H.getWorldQuaternion(new THREE.Quaternion())).normalize();
+      const want = fwd.clone().applyAxisAngle(right, -this.headTilt * D2R).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(cur, want);
+      const qn = new THREE.Quaternion().slerp(q, this.headLock * w);
+      setWorldQuat(H, qn.multiply(H.getWorldQuaternion(new THREE.Quaternion())));
+    }
     // blade frame in world
     const G = toWorld(k.grip);
     const Dc = dirFrom(k.yaw, k.pitch); const D = new THREE.Vector3(-Dc.x, Dc.y, Dc.z).applyQuaternion(rootQ).normalize();
@@ -208,11 +250,18 @@ export class BladeRig {
       const bal = chest.clone().addScaledVector(right, -0.26 * s).addScaledVector(up, -0.32 * s).addScaledVector(fwd, 0.08 * s).addScaledVector(gOff, -0.3);
       const palmP = chest.clone().addScaledVector(fwd, 0.72 * s).addScaledVector(right, -0.08 * s).addScaledVector(up, 0.02 * s);
       const pk = k.palm ?? 0;
+      if (k.off) bal.copy(toWorld(k.off));
       hlP.lerpVectors(baseL, bal.lerp(palmP, pk), w);
       const palmQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd.clone().negate(), up));
       hlQ.copy(baseLQ).slerp(palmQ, w * pk);
     }
-    twoBone(this.B.upperarm_l, this.B.lowerarm_l, this.B.hand_l, hlP, poleL); setWorldQuat(this.B.hand_l, hlQ);
+    const poleOff = this.oneHand && k.off ? chest.clone().addScaledVector(right, -0.7 * s).addScaledVector(up, -0.5 * s).addScaledVector(fwd, -0.3 * s) : poleL;
+    twoBone(this.B.upperarm_l, this.B.lowerarm_l, this.B.hand_l, hlP, poleOff); setWorldQuat(this.B.hand_l, hlQ);
+    if (this.oneHand && k.offF && k.offP) {
+      const tw = (d: number[]) => { const c = dirFrom(d[0], d[1]); return new THREE.Vector3(-c.x, c.y, c.z).applyQuaternion(rootQ).normalize(); };
+      this.orientHand(this.B.hand_l, tw(k.offF), tw(k.offP), w * (1 - (k.palm ?? 0)));
+      if (k.flat) for (const f of this.fingersL) f.b.quaternion.slerp(f.rest, k.flat * w);
+    }
     // feet: back foot stays, front foot steps forward along facing
     const flT = fl.clone().addScaledVector(fwd, k.step * s * w);
     const kneeFwd = (f: THREE.Vector3) => f.clone().addScaledVector(fwd, 0.8 * s).addScaledVector(up, 0.5 * s);
