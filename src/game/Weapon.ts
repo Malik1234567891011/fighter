@@ -186,3 +186,24 @@ export function bladeWorld(w: Weapon, base: THREE.Vector3, tip: THREE.Vector3) {
   w.obj.updateWorldMatrix(true, false);
   base.copy(w.base).applyMatrix4(w.obj.matrixWorld); tip.copy(w.tip).applyMatrix4(w.obj.matrixWorld);
 }
+
+/** one-handed grip from the hand itself: the blade leaves the fist on the thumb/index side, the edge faces the knuckles */
+export function attachOneHand(hero: HeroModel, w: Weapon, refClip: string, refT = 0.3, roll = 0) {
+  const src = hero.actions.get(refClip); const tmpMixer = new THREE.AnimationMixer(hero.model);
+  const act = src ? tmpMixer.clipAction(src.getClip()) : null; if (act) { act.play(); act.time = refT; tmpMixer.update(0); }
+  hero.root.updateMatrixWorld(true);
+  const g = (n: string) => hero.bones.get(n)!.getWorldPosition(new THREE.Vector3());
+  const hr = hero.bones.get('hand_r')!, h = g('hand_r'), mid = g('middle_01_r'), idx = g('index_01_r'), pk = g('pinky_01_r');
+  const fing = mid.clone().sub(h).normalize();
+  const dir = idx.clone().sub(pk); dir.addScaledVector(fing, -dir.dot(fing)).normalize();
+  if (roll) dir.applyAxisAngle(fing, roll);
+  const palm = h.clone().lerp(mid, 0.75);
+  const x = fing.clone().addScaledVector(dir, -fing.dot(dir)).normalize(); const z = new THREE.Vector3().crossVectors(x, dir);
+  const worldM = new THREE.Matrix4().makeBasis(x, dir, z).setPosition(palm.addScaledVector(dir, 0.06));
+  const local = hr.matrixWorld.clone().invert().multiply(worldM);
+  if (w.obj.parent) w.obj.parent.remove(w.obj);
+  local.decompose(w.obj.position, w.obj.quaternion, w.obj.scale);
+  const bs = new THREE.Vector3(); hr.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), bs);
+  w.obj.scale.set(1 / bs.x, 1 / bs.y, 1 / bs.z); hr.add(w.obj);
+  if (act) { act.stop(); tmpMixer.uncacheRoot(hero.model); }
+}

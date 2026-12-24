@@ -34,6 +34,7 @@ export class Player extends Fighter {
   onEvent: (e: string, data?: any) => void = () => {};
   /** pose the BladeRig should show this frame */
   rigWant: { id: string; t: number } | null = null;
+  noRig = false;
   constructor(model: any, public input: Input) { super(model); this.radius = 0.42; this.hp = this.maxHp = 100; }
 
   /** world move direction from WASD relative to the lock axis (camera looks along `axis`) */
@@ -167,7 +168,7 @@ export class Player extends Fighter {
         break;
       }
     }
-    this.rigWant = this.state === 'move' && this.move?.blade ? { id: this.move.blade, t: this.moveT }
+    this.rigWant = this.noRig ? null : this.state === 'move' && this.move?.blade ? { id: this.move.blade, t: this.moveT }
       : this.state === 'charge' ? { id: 'CHARGE', t: this.chargeT }
       : this.state === 'dodge' ? { id: 'DASH', t: this.st }
       : this.state === 'guard' ? { id: 'GUARDHOLD', t: this.st }

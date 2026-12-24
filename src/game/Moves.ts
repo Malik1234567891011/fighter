@@ -81,3 +81,23 @@ BLADE.H2 = fromSwing(BLADE.H2, { atk: 0.26, dodge: 0.12, def: 0.15 });
 BLADE.CH = fromSwing(BLADE.CH, { act: 0.16, atk: 0.4, dodge: 0.24, def: 0.3 });
 BLADE.FC = fromSwing(BLADE.FC, { atk: 0.1, dodge: 0.1, def: 0.12 });
 BLADE.SEV = fromSwing(BLADE.SEV, { act: 0.06, atk: 0.5, dodge: 0.45, def: 0.5 });
+
+/** "mocap" variant: real one-handed sword captures played through time warps (move time -> clip time).
+ *  [0, start] anticipation, [hit, strike peak], [end, settle]. Strike peaks from tools/analyze.mjs. */
+export function useMocap(tech: MoveDef) {
+  const W = (id: string, clip: string, a: number, wind: number, strike: number, settle: number, rm = 0.35) => {
+    const m = BLADE[id]; const h = m.active![0] + 0.02;
+    BLADE[id] = { ...m, blade: undefined, clip, rm, fadeIn: 0.05, warp: [[0, a], [h * 0.55, wind], [h, strike], [m.end, settle]], trail: [h - 0.09, h + 0.07] };
+  };
+  W('L1', 'm_sns_high', 0.12, 0.33, 0.55, 0.95);
+  W('L2', 'm_sns_cross', 0.45, 0.62, 0.86, 1.25);
+  W('L3', 'm_sns_low', 0.3, 0.55, 0.79, 1.2);
+  W('L4', 'm_outward', 0.35, 0.62, 0.9, 1.55);
+  W('H1', 'm_sns_down', 0.0, 0.35, 0.62, 1.3);
+  W('H2', 'm_sns_down', 0.25, 0.42, 0.62, 1.3);
+  W('CH', 'm_spin_run', 0.3, 0.75, 1.12, 1.75, 0.3);
+  W('FC', 'm_sns_high', 0.25, 0.38, 0.55, 0.95);
+  W('SEV', 'm_sns_jump', 0.15, 0.8, 1.15, 2.1, 0);
+  const h = tech.active![0] + 0.02;
+  Object.assign(tech, { blade: undefined, clip: 'm_sns_hilt', rm: 0.3, warp: [[0, 0.05], [h * 0.6, 0.3], [h, 0.45], [tech.end, 0.95]], trail: [h - 0.08, h + 0.06] });
+}

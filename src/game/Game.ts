@@ -9,13 +9,13 @@ import { Boss, WARDEN, FERRYMAN, WARLORD, type BossDef } from './Boss';
 import { Tutorial } from './Tutorial';
 import { baseMods, offer, resetT, MARKS, type Mods, type Mark } from './Marks';
 import { separate } from './Fighter';
-import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon } from './Weapon';
+import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon, attachOneHand } from './Weapon';
 import { HB, mixKey } from './HoundAnims';
 import { BossPose, type PoseWant } from '../anim/BossPose';
 import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, DOT, impactFrame } from '../fx/Fx';
 import { Sfx } from '../audio/Sfx';
 import { Hud } from '../ui/Hud';
-import type { MoveDef } from './Moves';
+import { useMocap, type MoveDef } from './Moves';
 import { BladeRig } from '../anim/BladeRig';
 import { BA } from './BladeAnims';
 import { Bot, SKILLS, TutorBot } from './Bot';
@@ -34,7 +34,7 @@ const params = new URLSearchParams(location.search);
 export class Game {
   eng: Engine; input = new Input(); sfx = new Sfx(); hud = new Hud();
   arena!: Arena; player!: Player; boss!: Boss;
-  streaks!: Streaks; carryT = 0; runK = 0; sideK = 0; rimK = { value: 0.2 }; heroLight: THREE.PointLight | null = null; bposes = new Map<Boss, BossPose>();
+  streaks!: Streaks; carryT = 0; runK = 0; sideK = 0; offArm: { bones: THREE.Bone[]; ref: THREE.Quaternion[]; cache: THREE.Quaternion[]; w: number; fresh: boolean } | null = null; lab: { list: string[]; i: number; t: number; cam: number; el: HTMLDivElement; cur: string } | null = null; rimK = { value: 0.2 }; heroLight: THREE.PointLight | null = null; bposes = new Map<Boss, BossPose>();
   bpose(b: Boss) { let x = this.bposes.get(b); if (!x) { x = new BossPose(b.model); this.bposes.set(b, x); } return x; }
   pTip = new THREE.Vector3(); bTip = new THREE.Vector3(); pTipV = new THREE.Vector3(); bTipV = new THREE.Vector3();
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
@@ -59,7 +59,9 @@ export class Game {
     this.player = new Player(new HeroModel(this.hero.model), this.input); this.player.tech = this.hero.tech;
     this.hud.setHero(this.hero.name, this.hero.techName); this.heroPick();
     const lo = (params.get('loco') ?? '').split(','); const HL = this.hero.loco;
-    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
+    const mocap = this.hero.id === 'hound' && params.get('anim') === 'mocap';
+    if (mocap) { useMocap(this.hero.tech); this.player.noRig = true; }
+    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
     await this.player.setup(clips, ls);
     for (const def of FLOORS) {
       const b = new Boss(new HeroModel(def.model), def);
@@ -68,13 +70,34 @@ export class Game {
       this.bosses.push(b); this.trailsB.push(new Trail(eng.scene, def.trail, 0.12, '#ffffff', 0.62));
     }
     this.boss = this.bosses[1];
-    this.player.weapon = this.hero.weapon === 'ninjato' ? makeNinjato() : makeKatana(); attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3);
+    this.player.weapon = this.hero.weapon === 'ninjato' ? makeNinjato() : makeKatana(); attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180);
+    if (mocap || params.get('lab')) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
+      const [oc, ot, ow] = (params.get('off') ?? 'box_idle:0.5:0.75').split(':'); const h = this.player.model;
+      const names = ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l']; const bones = names.map(n => h.bones.get(n)!).filter(Boolean);
+      const mx = new THREE.AnimationMixer(h.model), act = h.actions.get(oc) ? mx.clipAction(h.actions.get(oc)!.getClip()) : null;
+      if (act && +ow > 0) { act.play(); act.time = +ot; mx.update(0); this.offArm = { bones, ref: bones.map(b => b.quaternion.clone()), cache: bones.map(b => b.quaternion.clone()), w: +ow, fresh: false }; act.stop(); mx.uncacheRoot(h.model); }
+    }
     { // calibrate the blade rig in the same reference pose the grip was solved in
       const h = this.player.model, tmp = new THREE.AnimationMixer(h.model), a = tmp.clipAction(h.actions.get('gs_idle')!.getClip());
       a.play(); a.time = 0.3; tmp.update(0); h.root.updateMatrixWorld(true);
       this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); if (this.hero.oneHand) { this.rig.hero.root.updateMatrixWorld(true); const sh = this.rig.B.upperarm_r.getWorldPosition(new THREE.Vector3()).y - this.rig.hero.root.getWorldPosition(new THREE.Vector3()).y; this.rig.scale = THREE.MathUtils.clamp(sh / 1.45, 0.6, 1.3); this.rig.headLock = 0.85; } a.stop(); tmp.uncacheRoot(h.model); }
     eng.scene.add(this.player.model.root);
     this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : 0.3);
+    const look = new URLSearchParams(location.search).get('look') ?? '';
+    if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
+      const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
+      grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+      const meshes: any[] = []; this.player.model.model.traverse((o: any) => { if (o.isMesh) meshes.push(o); });
+      for (const o of meshes) {
+        if (look.includes('toon') && o.material.isMeshStandardMaterial) { const m = o.material; o.material = new THREE.MeshToonMaterial({ map: m.map ?? null, color: m.color.clone(), gradientMap: grad }); }
+        if (look.includes('ink') && o.isSkinnedMesh) {
+          this.player.model.root.updateMatrixWorld(true); const w = (look.includes('ink2') ? 0.012 : 0.007) / o.getWorldScale(new THREE.Vector3()).x;
+          const ink = new THREE.MeshBasicMaterial({ color: '#07080d', side: THREE.BackSide });
+          ink.onBeforeCompile = (sh: any) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position) + normalize(normal) * ${w.toFixed(6)};`); };
+          const hull = new THREE.SkinnedMesh(o.geometry, ink); hull.bind(o.skeleton, o.bindMatrix); hull.frustumCulled = false; o.parent.add(hull); hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale);
+        }
+      }
+    }
     if (this.hero.id === 'hound') { // aura: a cold fresnel edge on the body and a soft key light that travels with him
       const rimC = new THREE.Color('#8fb8ff');
       this.player.model.model.traverse((o: any) => { if (!o.isMesh) return; for (const m of ([] as any[]).concat(o.material)) {
@@ -88,6 +111,14 @@ export class Game {
     this.sparks = new Sparks(eng.scene); this.streaks = new Streaks(eng.scene); this.rings = new Rings(eng.scene); this.glints = new Glints(eng.scene);
     this.ghosts = new Ghosts(eng.scene, this.player.model, 6, this.hero.ghost);
     this.wire();
+    if (params.get('lab')) {
+      const all = [...clips.keys()].filter(n => n.startsWith('m_'));
+      const list = params.get('clips')?.split(',') ?? all;
+      attachOneHand(this.player.model, this.player.weapon, list.includes('m_sns_play_idle') ? 'm_sns_play_idle' : list[0], 0.5, +(params.get('roll') ?? 0) * Math.PI / 180);
+      const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:16px;bottom:16px;font:600 15px system-ui;color:#fff;background:#0009;padding:8px 12px;border-radius:6px;z-index:99;white-space:pre';
+      document.body.appendChild(el); const hud = document.getElementById('hud'); if (hud) hud.style.display = 'none'; this.lab = { list, i: 0, t: 0, cam: 0, el, cur: '' };
+      addEventListener('keydown', e => { const L = this.lab!; if (e.code === 'ArrowRight' || e.code === 'KeyD') { L.i = (L.i + 1) % L.list.length; L.t = 0; } if (e.code === 'ArrowLeft' || e.code === 'KeyA') { L.i = (L.i + L.list.length - 1) % L.list.length; L.t = 0; } if (e.code === 'KeyC') L.cam = (L.cam + 1) % 4; if (e.code === 'Space') L.t = 0; });
+    }
     const bp = params.get('boss');
     this.setFloor(bp ? Math.max(0, FLOORS.findIndex(f => f.id === bp)) : (localStorage.getItem('nb_tut') ? 1 : 0));
     eng.sim = dt => this.sim(dt);
@@ -189,6 +220,13 @@ export class Game {
     const p = this.player, b = this.boss, now = this.eng.simTime;
     this.rig.restore(); this.bpose(b).restore();
     p.savePrev(); b.savePrev(); this.modeT += dt;
+    if (this.lab) { const L = this.lab; const name = L.list[L.i];
+      b.pos.set(0, 0, -60); p.pos.set(0, 0, 0); p.vel.set(0, 0, 0); p.yaw = 0; p.hp = p.maxHp;
+      if (L.cur !== name) { p.anim.play(name, 0.12); L.cur = name; }
+      const dur = this.player.model.actions.get(name)!.getClip().duration; L.t += dt * (+(new URLSearchParams(location.search).get('speed') ?? 1));
+      p.anim.setTime(L.t % dur, new THREE.Vector2()); p.anim.update(dt, new THREE.Vector2(), T.RUN); if (this.offArm) this.offArm.fresh = true;
+      L.el.textContent = `${L.i + 1}/${L.list.length}  ${name}   (A/D or arrows: clip · C: camera · space: restart)`;
+      return; }
     { // music: the floor's theme; muffled on menus, full in the fight, a lift in phase two
       const tr = this.bot ? null : `m_${this.boss.def.id}`, ph2 = (b as any).phase >= 2;
       if (this.mode === 'fight') this.sfx.setMusic(tr, ph2 ? 1.12 : 1, 20000);
@@ -215,7 +253,7 @@ export class Game {
     separate(p, b);
     // locomotion blend from local velocity
     const lv = (f: { yaw: number; vel: THREE.Vector3 }) => { const s = Math.sin(f.yaw), c = Math.cos(f.yaw); return new THREE.Vector2(f.vel.x * c - f.vel.z * s, f.vel.x * s + f.vel.z * c); };
-    p.anim.update(dt, lv(p), T.RUN); b.anim.update(dt, lv(b), 2.2);
+    p.anim.update(dt, lv(p), T.RUN); b.anim.update(dt, lv(b), 2.2); if (this.offArm) this.offArm.fresh = true;
     // trails
     if (p.state === 'move' && !p.move?.blade && p.move?.trail && p.moveT >= p.move.trail[0] && p.moveT <= p.move.trail[1]) { p.blade(); this.trailP.push(p.bladeB, p.bladeT); }
     if (b.state === 'attack' && b.move?.trail && b.moveT >= b.move.trail[0] && b.moveT <= b.move.trail[1]) { b.blade(); this.trailB.push(b.bladeB, b.bladeT); this.trailB.boost = b.move.red ? 0.9 : 0.5; }
@@ -338,7 +376,7 @@ export class Game {
     p.applyVisual(alpha); b.applyVisual(alpha);
     p.model.root.updateMatrixWorld(true); b.model.root.updateMatrixWorld(true);
     const AN: Record<string, any> = this.hero.oneHand ? { ...BA, ...HB } : BA;
-    const loco: boolean = !p.rigWant && !!AN.CARRY && !p.move && !['hurt', 'down', 'dead'].includes(p.state as string);
+    const loco: boolean = !this.lab && !p.noRig && !p.rigWant && !!AN.CARRY && !p.move && !['hurt', 'down', 'dead'].includes(p.state as string);
     if (AN.CARRY && HB.NRUN_K) {
       const s0 = Math.sin(p.yaw), c0 = Math.cos(p.yaw); const fz = p.vel.x * s0 + p.vel.z * c0, fx = p.vel.x * c0 - p.vel.z * s0;
       const kr = THREE.MathUtils.clamp((fz - 2.0) / 2.6, 0, 1) * (Math.abs(fx) < fz ? 1 : 0.3); this.runK += (kr - this.runK) * Math.min(1, dt * 8);
@@ -346,7 +384,10 @@ export class Game {
       const side = fx > 0 ? HB.SIDE_R : HB.SIDE_L; const base: any = {}; mixKey(base, HB.CARRY_K, side, this.sideK);
       for (const k of AN.CARRY.keys) mixKey(k, base, HB.NRUN_K, this.runK);
     }
+    if (this.offArm) { const o = this.offArm; if (o.fresh) { o.bones.forEach((b, i) => o.cache[i].copy(b.quaternion)); o.fresh = false; }
+      const w = o.w * (p.state === 'move' || this.lab ? 1 : 0.6); o.bones.forEach((b, i) => b.quaternion.slerpQuaternions(o.cache[i], o.ref[i], w)); p.model.root.updateMatrixWorld(true); }
     const rov = (window as any).__rigOv as { id: string; t: number } | null;
+    if (this.lab) { (window as any).__camRel = (window as any).__labCam ?? [[2.2, 1.5, 2.8, 1.0], [3.4, 1.3, 0.2, 1.0], [0.9, 1.8, -3.4, 1.1], [-2.4, 1.5, 2.4, 1.0]][this.lab.cam]; }
     const rw: { id: string; t: number } | null = rov ?? p.rigWant ?? (loco ? { id: 'CARRY', t: (this.carryT += dt) } : null); if (p.rigWant) this.carryT = 0;
     if (rw && AN[rw.id]) {
       if (this.rig.anim !== AN[rw.id] || this.rig.fading) { this.rig.play(AN[rw.id]); this.rigTrailT = -1; this.rigTrailId = rw.id; }
@@ -360,6 +401,7 @@ export class Game {
         this.rigTrailT = Math.max(this.rigTrailT, to + 1e-4);
       }
     } else { if (this.rig.active && !this.rig.fading) this.rig.stop(0.1); this.rig.apply(dt); }
+    if (this.lab) { p.model.root.updateMatrixWorld(true); p.blade(); this.trailP.push(p.bladeB, p.bladeT); }
     { // boss body language: load on the wind-up, whip through the strike, recoil when deflected, collapse when broken
       const heavy = b.def.weapon !== 'nodachi', m = b.move; let w: PoseWant = { twist: 0, lean: 0, drop: 0, armDown: 0, headDown: 0 }, rate = 5;
       const sm = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };

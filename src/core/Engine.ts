@@ -56,7 +56,11 @@ export class Engine {
   dip(scale: number, seconds: number) { this.dipScale = scale; this.dipT = seconds; }
   start() {
     this.last = performance.now();
-    const frame = (now: number) => {
+    // frame-exact capture: window.__virt = true freezes the wall clock; window.__stepFrame(n) advances it n x 1/60 s and renders each
+    const W = window as any, realNow = performance.now.bind(performance); let virt = 0;
+    W.__stepFrame = (n = 1) => { if (!W.__virt) { W.__virt = true; virt = realNow(); performance.now = () => virt; } for (let i = 0; i < n; i++) { virt += 1000 / 60; frame(virt, true); } };
+    const frame = (now: number, manual = false) => {
+      if (W.__virt && !manual) { requestAnimationFrame(f0); return; }
       let dt = Math.min((now - this.last) / 1000, 0.1); this.last = now;
       this.fpsAcc += dt; this.fpsN++; if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
       // hitstop eats real time without advancing the sim
@@ -77,9 +81,10 @@ export class Engine {
       this.shake *= Math.exp(-dt * 9); this.kick.multiplyScalar(Math.exp(-dt * 14));
       this.render(this.acc / SIM_DT, dt);
       this.composer.render(dt);
-      requestAnimationFrame(frame);
+      if (!manual) requestAnimationFrame(f0);
     };
-    requestAnimationFrame(frame);
+    const f0 = (t: number) => frame(t);
+    requestAnimationFrame(f0);
   }
   /** camera offset from shake + kick for this frame */
   shakeOffset(out: THREE.Vector3) {

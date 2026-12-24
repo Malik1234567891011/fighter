@@ -29,7 +29,7 @@ export class Input {
       if (!acts) return;
       e.preventDefault();
       if (e.repeat || this.bot) return;
-      for (const a of acts) this.press(a, e.timeStamp);
+      for (const a of acts) this.press(a, (window as any).__virt ? performance.now() : e.timeStamp);
     });
     addEventListener('keyup', e => { const acts = this.byCode.get(e.code); if (!acts || this.bot) return; for (const a of acts) this.release(a); });
     addEventListener('blur', () => { this.held.clear(); });
