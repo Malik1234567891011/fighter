@@ -34,7 +34,7 @@ const params = new URLSearchParams(location.search);
 export class Game {
   eng: Engine; input = new Input(); sfx = new Sfx(); hud = new Hud();
   arena!: Arena; player!: Player; boss!: Boss;
-  streaks!: Streaks; carryT = 0; runK = 0; sideK = 0; bposes = new Map<Boss, BossPose>();
+  streaks!: Streaks; carryT = 0; runK = 0; sideK = 0; rimK = { value: 0.2 }; heroLight: THREE.PointLight | null = null; bposes = new Map<Boss, BossPose>();
   bpose(b: Boss) { let x = this.bposes.get(b); if (!x) { x = new BossPose(b.model); this.bposes.set(b, x); } return x; }
   pTip = new THREE.Vector3(); bTip = new THREE.Vector3(); pTipV = new THREE.Vector3(); bTipV = new THREE.Vector3();
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
@@ -74,7 +74,17 @@ export class Game {
       a.play(); a.time = 0.3; tmp.update(0); h.root.updateMatrixWorld(true);
       this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); if (this.hero.oneHand) { this.rig.hero.root.updateMatrixWorld(true); const sh = this.rig.B.upperarm_r.getWorldPosition(new THREE.Vector3()).y - this.rig.hero.root.getWorldPosition(new THREE.Vector3()).y; this.rig.scale = THREE.MathUtils.clamp(sh / 1.45, 0.6, 1.3); this.rig.headLock = 0.85; } a.stop(); tmp.uncacheRoot(h.model); }
     eng.scene.add(this.player.model.root);
-    this.trailP = new Trail(eng.scene, this.hero.trail, 0.1, this.hero.core, 0.3);
+    this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : 0.3);
+    if (this.hero.id === 'hound') { // aura: a cold fresnel edge on the body and a soft key light that travels with him
+      const rimC = new THREE.Color('#8fb8ff');
+      this.player.model.model.traverse((o: any) => { if (!o.isMesh) return; for (const m of ([] as any[]).concat(o.material)) {
+        if (!m.isMeshStandardMaterial) continue;
+        m.onBeforeCompile = (sh: any) => { sh.uniforms.rimC = { value: rimC }; sh.uniforms.rimK = this.rimK;
+          sh.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\n float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.5); totalEmissiveRadiance += rimC * rimF * rimK;'); };
+        m.needsUpdate = true; } });
+      this.heroLight = new THREE.PointLight('#cfe0ff', 1.6, 4.5, 1.6); eng.scene.add(this.heroLight);
+    }
     this.sparks = new Sparks(eng.scene); this.streaks = new Streaks(eng.scene); this.rings = new Rings(eng.scene); this.glints = new Glints(eng.scene);
     this.ghosts = new Ghosts(eng.scene, this.player.model, 6, this.hero.ghost);
     this.wire();
@@ -398,6 +408,8 @@ export class Game {
     p.model.flash(this.playerFlash * 0.25, '#ff2a1a');
     // boss weapon glows hotter in phase 2
     if (b.weapon) { const gc = new THREE.Color(b.def.glow); for (const m of b.weapon.glow) (m as THREE.MeshBasicMaterial).color.setRGB(gc.r * 1.5 + this.bossGlow * 3, gc.g * 1.5 + this.bossGlow * 0.9, gc.b * 1.5); }
+    if (this.heroLight) { const pp = this.player.pos; this.heroLight.position.set(pp.x, 2.1, pp.z).addScaledVector(this.eng.camera.getWorldDirection(new THREE.Vector3()), -0.9);
+      const hot = this.player.state === "move" ? 0.32 : 0.18; this.rimK.value += (hot - this.rimK.value) * Math.min(1, dt * 6); }
     this.arena.update(dt); this.trailP.update(dt); this.trailB.update(dt); this.sparks.update(dt); this.rings.update(dt); this.glints.update(dt); this.ghosts.update(dt);
     // post: chroma on dips
     const dip = this.eng.scaleNow < 0.9 ? 1 : 0; const ch = this.eng.chroma.offset as THREE.Vector2; ch.x += ((dip ? 0.0025 : 0) - ch.x) * Math.min(1, dt * 10); ch.y = ch.x * 0.5;
