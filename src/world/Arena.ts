@@ -39,7 +39,7 @@ function stoneTextures(size = 1024) {
     const warm = 0.02 * s;
     const i = (y * size + x) * 4;
     alb[i] = (base + warm) * 255 * (1 - wet * 0.25); alb[i + 1] = base * 0.97 * 255 * (1 - wet * 0.25); alb[i + 2] = (base * 0.93 + 0.01) * 255 * (1 - wet * 0.2); alb[i + 3] = 255;
-    const ro = THREE.MathUtils.clamp(0.82 - wet * 0.5 - (1 - grout) * -0.1 + fine * 0.1, 0.25, 1);
+    const ro = THREE.MathUtils.clamp(0.86 - wet * 0.22 - (1 - grout) * -0.1 + fine * 0.08, 0.6, 1);
     rough[i] = 255; rough[i + 1] = ro * 255; rough[i + 2] = 0; rough[i + 3] = 255;
   }
   const nrm = new Uint8ClampedArray(size * size * 4);

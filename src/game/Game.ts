@@ -10,6 +10,7 @@ import { Tutorial } from './Tutorial';
 import { baseMods, offer, resetT, MARKS, type Mods, type Mark } from './Marks';
 import { separate } from './Fighter';
 import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon } from './Weapon';
+import { BossPose, type PoseWant } from '../anim/BossPose';
 import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, DOT, impactFrame } from '../fx/Fx';
 import { Sfx } from '../audio/Sfx';
 import { Hud } from '../ui/Hud';
@@ -31,7 +32,9 @@ const params = new URLSearchParams(location.search);
 export class Game {
   eng: Engine; input = new Input(); sfx = new Sfx(); hud = new Hud();
   arena!: Arena; player!: Player; boss!: Boss;
-  streaks!: Streaks; pTip = new THREE.Vector3(); bTip = new THREE.Vector3(); pTipV = new THREE.Vector3(); bTipV = new THREE.Vector3();
+  streaks!: Streaks; bposes = new Map<Boss, BossPose>();
+  bpose(b: Boss) { let x = this.bposes.get(b); if (!x) { x = new BossPose(b.model); this.bposes.set(b, x); } return x; }
+  pTip = new THREE.Vector3(); bTip = new THREE.Vector3(); pTipV = new THREE.Vector3(); bTipV = new THREE.Vector3();
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
   mode: Mode = 'loading'; modeT = 0; paused = false;
   axis = new THREE.Vector3(0, 0, 1); camYaw = 0; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); fovKick = 0;
@@ -170,7 +173,7 @@ export class Game {
   }
   sim(dt: number) {
     const p = this.player, b = this.boss, now = this.eng.simTime;
-    this.rig.restore();
+    this.rig.restore(); this.bpose(b).restore();
     p.savePrev(); b.savePrev(); this.modeT += dt;
     this.bot?.step();
     this.stamp();
@@ -325,6 +328,19 @@ export class Game {
         this.rigTrailT = Math.max(this.rigTrailT, to + 1e-4);
       }
     } else { if (this.rig.active && !this.rig.fading) this.rig.stop(0.1); this.rig.apply(dt); }
+    { // boss body language: load on the wind-up, whip through the strike, recoil when deflected, collapse when broken
+      const heavy = b.def.weapon !== 'nodachi', m = b.move; let w: PoseWant = { twist: 0, lean: 0, drop: 0, armDown: 0, headDown: 0 }, rate = 5;
+      const sm = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+      if (b.state === 'broken') { w = { twist: 8, lean: 36, drop: 0.2, armDown: 30, headDown: 22 }; rate = 9; }
+      else if (b.state === 'stagger') { w = { twist: -14, lean: -16, drop: 0.05, armDown: -10, headDown: -8 }; rate = 22; }
+      else if (m?.active && b.state === 'attack') {
+        const t = b.moveT, a0 = m.active[0], a1 = m.active[1];
+        if (t < a0) { const k = sm(t / a0); w = { twist: (heavy ? 34 : 26) * k, lean: (heavy ? -9 : -4) * k, drop: (heavy ? 0.13 : 0.09) * k, armDown: 0, headDown: 4 * k }; rate = 16; }
+        else if (t <= a1 + 0.08) { w = { twist: heavy ? -30 : -26, lean: heavy ? 20 : 14, drop: heavy ? 0.1 : 0.06, armDown: 0, headDown: 6 }; rate = heavy ? 26 : 38; }
+        else rate = heavy ? 3.5 : 6;
+      }
+      this.bpose(b).apply(dt, w, rate);
+    }
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
@@ -339,8 +355,8 @@ export class Game {
     const f = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw)), right = new THREE.Vector3(-f.z, 0, f.x);
     // close quarters: pull back, up and wider to the side so both bodies and both blades stay readable
     const close = Math.max(0, 3.2 - dist) / 3.2;
-    const back = 4.5 + Math.min(dist, 10) * 0.14 + close * 0.6;
-    const want = pp.clone().addScaledVector(f, -back).addScaledVector(right, 1.5 + close * 1.3).setY(2.05 + Math.min(dist, 10) * 0.06 + close * 0.3);
+    const back = 3.8 + Math.min(dist, 10) * 0.16 + close * 0.5;
+    const want = pp.clone().addScaledVector(f, -back).addScaledVector(right, 1.5 + close * 1.3).setY(1.75 + Math.min(dist, 10) * 0.07 + close * 0.25);
     const lim = 15; const r = Math.hypot(want.x, want.z); if (r > lim) { want.x *= lim / r; want.z *= lim / r; }
     this.camPos.lerp(want, Math.min(1, dt * 10));
     const look = pp.clone().setY(1.3).lerp(bp.clone().setY(1.6), Math.min(0.62, 0.45 + dist * 0.03));

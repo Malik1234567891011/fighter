@@ -59,7 +59,7 @@ function sampleKeys(keys: BladeKey[], t: number) {
 }
 
 /** two-bone IK in world space: rotate `upper` and `lower` so `end` reaches `target`, elbow toward `pole` */
-function twoBone(upper: THREE.Bone, lower: THREE.Bone, end: THREE.Bone, target: THREE.Vector3, pole: THREE.Vector3) {
+export function twoBone(upper: THREE.Bone, lower: THREE.Bone, end: THREE.Bone, target: THREE.Vector3, pole: THREE.Vector3) {
   const S = upper.getWorldPosition(new THREE.Vector3()), E0 = lower.getWorldPosition(new THREE.Vector3()), W0 = end.getWorldPosition(new THREE.Vector3());
   const a = S.distanceTo(E0), b = E0.distanceTo(W0);
   const toT = target.clone().sub(S); let d = toT.length();
@@ -85,12 +85,12 @@ function alignBone(bone: THREE.Bone, from: THREE.Vector3, to: THREE.Vector3) {
   bone.quaternion.copy(pw.invert().multiply(nw));
   bone.updateWorldMatrix(false, true);
 }
-function setWorldQuat(bone: THREE.Bone, wq: THREE.Quaternion) {
+export function setWorldQuat(bone: THREE.Bone, wq: THREE.Quaternion) {
   const pw = bone.parent!.getWorldQuaternion(new THREE.Quaternion());
   bone.quaternion.copy(pw.invert().multiply(wq)); bone.updateWorldMatrix(false, true);
 }
 /** rotate a bone about a world axis by angle (keeps children) */
-function rotWorld(bone: THREE.Bone, axis: THREE.Vector3, ang: number) {
+export function rotWorld(bone: THREE.Bone, axis: THREE.Vector3, ang: number) {
   if (!ang) return;
   const bw = bone.getWorldQuaternion(new THREE.Quaternion());
   setWorldQuat(bone, new THREE.Quaternion().setFromAxisAngle(axis, ang).multiply(bw));
