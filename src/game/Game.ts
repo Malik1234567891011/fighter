@@ -301,6 +301,7 @@ export class Game {
     // clean hit
     const dmg = params.get('god') ? 0 : (m.dmg ?? 15) * b.def.dmgMul;
     p.hp = Math.max(0, p.hp - dmg); p.stats.taken++;
+    if (this.tut && !this.tut.done) p.hp = Math.max(p.hp, p.maxHp * 0.2);   // the lesson can hurt, never kill
     if (p.move) p.endMove(0.03);
     const big = dmg >= 26;
     p.setState(p.hp <= 0 ? 'dead' : big ? 'down' : 'hurt');

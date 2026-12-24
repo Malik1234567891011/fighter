@@ -41,7 +41,7 @@ export class Tutorial {
   /** final step: the sever ends the fight */
   get finale() { return this.step?.key === 'sever'; }
   private enter(i: number) {
-    this.i = i; this.n = 0; this.assists = 0;
+    i = Math.max(0, Math.min(i, STEPS.length - 1)); this.i = i; this.n = 0; this.assists = 0;
     const s = STEPS[i], b = this.g.boss;
     b.allow = s.allow; b.hpFloor = s.key === 'sever' ? 0 : b.maxHp * 0.12;
     if (s.allow && s.allow.length) b.think = Math.min(b.think, 0.6);
@@ -53,8 +53,9 @@ export class Tutorial {
   private show() {
     const s = this.step; this.g.hud.tutor(s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
   }
+  private advancing = false;
   ev(e: string, d?: any) {
-    if (this.done) return;
+    if (this.done || this.advancing) return;
     const s = this.step;
     if (s.count(e, d)) { this.n++; this.g.sfx.play('ui'); if (this.n >= s.need) this.advance(); else this.show(); }
   }
@@ -63,18 +64,19 @@ export class Tutorial {
     if (s.key === 'sever') { this.done = true; this.g.hud.tutor('', '', '', ''); return; }
     this.g.hud.judge('LEARNED', '#e8f4e8');
     this.g.hud.tutorDone();
-    setTimeout(() => { if (!this.done) this.enter(this.i + 1); }, 900);
+    this.advancing = true; const next = Math.min(this.i + 1, STEPS.length - 1);
+    setTimeout(() => { this.advancing = false; if (!this.done) this.enter(next); }, 900);
   }
   update(dtWall: number) {
     if (this.done) return;
     const g = this.g, p = g.player, b = g.boss, s = this.step;
-    if (s.key === 'move') {
+    if (s.key === 'move' && !this.advancing) {
       this.moved += Math.hypot(p.pos.x - this.last.x, p.pos.z - this.last.z);
       if (this.moved >= 6 && this.n === 0) { this.n = 1; this.advance(); }
     }
     this.last = { x: p.pos.x, z: p.pos.z };
     // if the break window closes before the sever, go back to breaking him
-    if (s.key === 'sever' && b.state !== 'broken' && !(p.move?.id === 'SEV')) this.enter(this.i - 1);
+    if (s.key === 'sever' && !this.advancing && b.state !== 'broken' && !(p.move?.id === 'SEV')) this.enter(this.i - 1);
     // posture can't break before its own lesson
     const bi = STEPS.findIndex(x => x.key === 'break');
     if (this.i < bi && b.state !== 'broken') b.posture = Math.min(b.posture, b.maxPosture * 0.7);
