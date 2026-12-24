@@ -1,0 +1,1696 @@
+{
+ "ambience_0.mp3": {
+  "fit": 7.0,
+  "punch": 3.5,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lack of crisp transient or impact",
+   "some background hiss",
+   "chains sound too faint",
+   "overall too subdued"
+  ],
+  "verdict": "Evocative but lacks punch and polish for a top-tier release."
+ },
+ "ambience_1.mp3": {
+  "fit": 6.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 5.75,
+  "issues": [
+   "lacks the creaking chain layer",
+   "wind is barely perceptible",
+   "water drips are repetitive without depth",
+   "no clear transient impact for in-game hits"
+  ],
+  "verdict": "Captures a calm dripping ambiance but misses key layers and punch for a premium sound."
+ },
+ "bell_0.mp3": {
+  "fit": 8.0,
+  "punch": 7.0,
+  "clean": 8.0,
+  "premium": 7.0,
+  "total": 7.5,
+  "issues": [
+   "resonance could be deeper",
+   "transient could be more pronounced",
+   "slightly lacking in transient clarity",
+   "resonance could be deeper"
+  ],
+  "verdict": "Strong bell tone with good reverb but lacks ultimate depth and punch."
+ },
+ "bell_1.mp3": {
+  "fit": 7.5,
+  "punch": 6.5,
+  "clean": 8.0,
+  "premium": 6.5,
+  "total": 7.12,
+  "issues": [
+   "lacks deep resonance and weight",
+   "impact transient softer than expected",
+   "reverb not fully cavernous",
+   "Slightly lacking transient crispness"
+  ],
+  "verdict": "Decent bell sound but lacks the monumental depth and punch to feel truly ancient and premium."
+ },
+ "bell_2.mp3": {
+  "fit": 7.5,
+  "punch": 6.5,
+  "clean": 7.0,
+  "premium": 6.0,
+  "total": 6.75,
+  "issues": [
+   "Transient could be crisper for more impact",
+   "Resonance is good but lacks some low-end weight",
+   "Slightly too quick decay for a cavernous hall",
+   "slight metallic ringing extended too long"
+  ],
+  "verdict": "Solid bronze bell tone but could use more power and depth for top-tier quality."
+ },
+ "block_0.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "wooden element not pronounced",
+   "impact lacks low-end weight",
+   "minor background hiss",
+   "Impact lacks distinct steel-wood character"
+  ],
+  "verdict": "Some potential, but doesn't fully convey a convincing wooden-oar-on-steel clash."
+ },
+ "block_1.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.38,
+  "issues": [
+   "impact lacks weight",
+   "transient not crisp enough",
+   "tail slightly mushy",
+   "not clearly a wood-steel clash"
+  ],
+  "verdict": "Serviceable but lacks the heft and clarity needed for a premium feel."
+ },
+ "block_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "doesn't fully capture the wood-steel clash",
+   "impact feels weak and lacks weight",
+   "slightly dull tail",
+   "impact lacks weight"
+  ],
+  "verdict": "Decent attempt but lacks the distinctive punch and heft of a premium sword-oar block."
+ },
+ "block_3.mp3": {
+  "fit": 5.0,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "transient not crisp enough",
+   "lacks distinctive wood-steel texture",
+   "minor background hiss",
+   "impact feels somewhat hollow"
+  ],
+  "verdict": "Decent but lacks the clear wood-steel definition and punch to feel truly premium."
+ },
+ "boss_die_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "The oar clatter isn't distinct",
+   "Chains are faint and muddy",
+   "Impact lacks low-end weight",
+   "Some background hiss"
+  ],
+  "verdict": "Decent attempt but needs clearer elements and heavier impact to meet top-tier standards"
+ },
+ "boss_die_1.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "exhale not clearly defined",
+   "chains are faint",
+   "slight muddiness in mix",
+   "wooden oar clatter lacks distinct texture"
+  ],
+  "verdict": "Solid attempt but lacks clarity and distinct layers to feel truly premium."
+ },
+ "break_0.mp3": {
+  "fit": 7.0,
+  "punch": 7.0,
+  "clean": 7.0,
+  "premium": 6.0,
+  "total": 6.75,
+  "issues": [
+   "slight hiss in tail",
+   "metallic crack could be more distinct",
+   "bass boom slightly muddy",
+   "impact not as deep as expected"
+  ],
+  "verdict": "Strong impact but lacks clarity and polish for a top-tier release."
+ },
+ "break_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.5,
+  "total": 5.75,
+  "issues": [
+   "lacks deep bass boom",
+   "metallic crack not distinct enough",
+   "slightly muddy tail",
+   "debris layer not pronounced"
+  ],
+  "verdict": "Has the right idea but lacks weight, clarity, and that premium polish."
+ },
+ "break_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.5,
+  "clean": 5.5,
+  "premium": 5.5,
+  "total": 6.12,
+  "issues": [
+   "slight lack of deep bass boom",
+   "some minor artifacts in the tail",
+   "not fully distinct as guard break",
+   "bass boom could be more pronounced"
+  ],
+  "verdict": "Solid impact but needs more bass and clarity to feel truly top-tier."
+ },
+ "dash_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 6.0,
+  "total": 6.25,
+  "issues": [
+   "lack of strong transient impact",
+   "slightly dull tail",
+   "could be more dynamic",
+   "lacks a distinct cloth flutter"
+  ],
+  "verdict": "Decent ninja dash effect but lacks the crisp punch and premium polish to stand out."
+ },
+ "dash_1.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "slight background hiss",
+   "lacks strong transient impact",
+   "cloth flutter not very distinct",
+   "lacks distinct cloth flutter"
+  ],
+  "verdict": "Has the right idea but lacks clarity and impact to stand out in a top-tier game."
+ },
+ "dash_2.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 4.5,
+  "total": 5.12,
+  "issues": [
+   "sound is a bit generic",
+   "lacks a strong transient impact",
+   "cloth flutter detail is minimal",
+   "overall presence is flat"
+  ],
+  "verdict": "Serviceable whoosh but lacks sharpness, weight, and polish for top-tier quality."
+ },
+ "dash_3.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 6.25,
+  "issues": [
+   "lacks strong transient impact",
+   "slight softness in cloth flutter",
+   "not dramatic enough for top-tier impression",
+   "lacks strong transient impact"
+  ],
+  "verdict": "A decent dash whoosh with noticeable air movement but lacks standout punch and premium flair."
+ },
+ "death_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "slight hiss in background",
+   "bell swell lacks depth",
+   "tail fades abruptly",
+   "lacks deep brass presence"
+  ],
+  "verdict": "Captures the mood but needs more polish and weight for a truly premium feel."
+ },
+ "death_1.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 5.5,
+  "issues": [
+   "lacks clarity in low brass swell",
+   "bell tone is muddy",
+   "weak transient impact",
+   "lingering tail fades unevenly"
+  ],
+  "verdict": "Concept is there but not executed with the clarity and impact needed for a top-tier game over sting"
+ },
+ "deflect_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 6.0,
+  "issues": [
+   "lacked a truly piercing ring",
+   "tail felt a bit short and dull",
+   "impact wasn't as crisp or weighty as needed",
+   "slight background hiss present"
+  ],
+  "verdict": "Solid attempt but not quite the bright, premium katana parry needed for a top-tier game."
+ },
+ "deflect_1.mp3": {
+  "fit": 6.5,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 6.0,
+  "issues": [
+   "slightly dull transient",
+   "needs more shimmering tail",
+   "lacks crisp spark detail",
+   "tail lacks shimmer"
+  ],
+  "verdict": "Decent clash but not yet the razor-sharp Sekiro-style standout."
+ },
+ "deflect_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.5,
+  "clean": 6.5,
+  "premium": 6.0,
+  "total": 6.5,
+  "issues": [
+   "metallic ring slightly lacks depth",
+   "could use more weight in the initial transient",
+   "tail feels a bit short for a shimmering effect",
+   "Slight background noise"
+  ],
+  "verdict": "Solid attempt but needs more weight and shimmer to feel Sekiro-quality."
+ },
+ "deflect_3.mp3": {
+  "fit": 7.0,
+  "punch": 6.5,
+  "clean": 6.0,
+  "premium": 6.0,
+  "total": 6.38,
+  "issues": [
+   "The metallic tail isn't as shimmering as expected",
+   "Slight background noise present",
+   "Transient crispness could be sharper",
+   "lacks extended metallic tail"
+  ],
+  "verdict": "Solid attempt but lacks the premium clarity and shimmer for a top-tier deflect sound."
+ },
+ "deflect_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.5,
+  "total": 5.75,
+  "issues": [
+   "slightly dull transient",
+   "tail lacks shimmer",
+   "minor background hiss",
+   "lacks strong transient impact"
+  ],
+  "verdict": "Solid parry sound, but needs more sparkle and impact to stand out."
+ },
+ "deflect_5.mp3": {
+  "fit": 7.0,
+  "punch": 6.5,
+  "clean": 6.5,
+  "premium": 6.0,
+  "total": 6.5,
+  "issues": [
+   "Transient is a bit soft",
+   "Tail lacks shimmer",
+   "Slight muddy midrange",
+   "slight muffling in the tail"
+  ],
+  "verdict": "Solid attempt but lacks the crisp impact and shimmering tail needed for a top-tier deflect."
+ },
+ "flash_0.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "The crystalline shing lacks sparkle and clarity",
+   "The reverse whoosh is too subtle",
+   "Overall impact feels muted",
+   "Could use more low-end for weight"
+  ],
+  "verdict": "Somewhat matches the concept but lacks the punch and polish for top-tier quality"
+ },
+ "flash_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "the crystalline shing lacks brightness",
+   "the reverse whoosh lacks depth",
+   "overall impact is weak",
+   "slight muddiness in the tail"
+  ],
+  "verdict": "Captures the idea but lacks the clarity and impact needed for a top-tier anime dodge sound."
+ },
+ "flash_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.62,
+  "issues": [
+   "lacks distinct bright crystalline shing",
+   "the reverse whoosh is subdued",
+   "overall impact feels weak",
+   "sound tail is slightly muddy"
+  ],
+  "verdict": "The effect hints at the concept but lacks the clarity, weight, and premium polish needed."
+ },
+ "glint_r_0.mp3": {
+  "fit": 5.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 4.5,
+  "total": 5.0,
+  "issues": [
+   "lacks clear reversed gong texture",
+   "weak transient punch",
+   "low growl not prominent",
+   "slightly muddy tail"
+  ],
+  "verdict": "Too indistinct and soft to serve as a standout boss attack warning."
+ },
+ "glint_r_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "reversed swell lacks clarity",
+   "low growl not prominent",
+   "missing crisp impact at end",
+   "lacks clear reversed swell"
+  ],
+  "verdict": "Captures some ominous tone but lacks the punch and clarity for a top-tier warning cue."
+ },
+ "glint_r_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks strong transient impact",
+   "growl is subdued",
+   "swell feels thin rather than ominous",
+   "lacks deep reversed swell clarity"
+  ],
+  "verdict": "Captures some ominous tone but lacks the power and clarity needed for a top-tier boss warning cue."
+ },
+ "glint_w_0.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 7.5,
+  "premium": 6.0,
+  "total": 6.62,
+  "issues": [
+   "lacks strong transient impact",
+   "slightly thin resonance",
+   "could use more brightness and sparkle",
+   "slightly dull transient"
+  ],
+  "verdict": "Decent glint effect but could be sharper and more impactful for top-tier quality."
+ },
+ "glint_w_1.mp3": {
+  "fit": 5.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 4.0,
+  "total": 4.88,
+  "issues": [
+   "Not as bright or metallic as required",
+   "Transient lacks sharpness",
+   "Background hiss is noticeable",
+   "Sustain tail feels slightly muddy"
+  ],
+  "verdict": "Falls short of a crisp premium glint, needs refinement for top-tier quality"
+ },
+ "glint_w_2.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 6.0,
+  "issues": [
+   "slightly dull transient",
+   "tail feels a bit flat",
+   "slightly dull attack",
+   "lacks high-frequency sparkle"
+  ],
+  "verdict": "Decent glint sound but lacks the crisp sparkle and weight for a top-tier cue."
+ },
+ "hit_h_0.mp3": {
+  "fit": 6.0,
+  "punch": 6.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.88,
+  "issues": [
+   "metallic edge is there but not deep enough bass",
+   "slight background noise",
+   "impact could be more defined",
+   "impact lacks depth"
+  ],
+  "verdict": "Decent but lacking the deep punch and pristine quality needed for a top-tier heavy hit."
+ },
+ "hit_h_1.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 7.0,
+  "premium": 5.5,
+  "total": 6.38,
+  "issues": [
+   "impact lacks deep bass",
+   "metallic edge could be sharper",
+   "tail slightly muddy",
+   "lacks deep bass weight"
+  ],
+  "verdict": "Good but not quite top-tier, needs more weight and clarity."
+ },
+ "hit_h_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "impact lacks deep bass punch",
+   "metallic edge could be sharper",
+   "transient not as crisp as desired",
+   "Lacks deep bass weight"
+  ],
+  "verdict": "Decent attempt but lacks the weight and sharpness needed for a top-tier heavy sword strike."
+ },
+ "hit_h_3.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 7.5,
+  "premium": 6.0,
+  "total": 6.62,
+  "issues": [
+   "Impact lacks deep bass punch",
+   "Metallic edge could be sharper",
+   "Slightly flat transient",
+   "transient could be sharper"
+  ],
+  "verdict": "Solid attempt but missing the deep weight and sharpness needed for top-tier impact."
+ },
+ "hit_l_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "lacks a strong impact thud",
+   "slightly dull transient",
+   "needs more weight for satisfying anime action",
+   "tail feels a bit abrupt"
+  ],
+  "verdict": "It hints at the right effect but lacks the punch and weight to feel truly premium."
+ },
+ "hit_l_1.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 4.0,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "noticeable hiss",
+   "tail is slightly mushy",
+   "impact lacks satisfying weight",
+   "some background artifacts"
+  ],
+  "verdict": "Needs more clarity and impact to feel truly premium."
+ },
+ "hit_l_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "Somewhat generic",
+   "Lacks distinct thud",
+   "Could use more impact weight",
+   "lacks distinct metallic cloth impact"
+  ],
+  "verdict": "Decent slash but missing the punchy thud and excitement for top-tier."
+ },
+ "hit_l_3.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "impact lacks weight",
+   "transient not crisp enough",
+   "slight muddiness in tail",
+   "some background noise"
+  ],
+  "verdict": "Serviceable but needs stronger punch and clarity to impress."
+ },
+ "hit_l_4.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "slightly weak impact",
+   "tail feels a bit flat",
+   "could use more metallic texture",
+   "lacks strong initial transient"
+  ],
+  "verdict": "Decent slash but lacks the premium punch and clarity to truly impress."
+ },
+ "hurt_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.5,
+  "premium": 5.5,
+  "total": 6.25,
+  "issues": [
+   "impact lacks deep weight",
+   "cloth rustle barely discernible",
+   "slightly compressed feel reducing crispness",
+   "impact feels slightly hollow"
+  ],
+  "verdict": "serviceable but lacks the heft and nuance for a top-tier hit effect"
+ },
+ "hurt_1.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 8.0,
+  "premium": 6.0,
+  "total": 6.75,
+  "issues": [
+   "impact feels slightly soft",
+   "cloth rustle could be more pronounced",
+   "lacks some low-end weight for a heavy punch",
+   "Impact lacks some low-end weight"
+  ],
+  "verdict": "Solid but not quite top-tier, could use more weight and definition."
+ },
+ "hurt_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 7.0,
+  "premium": 6.0,
+  "total": 6.5,
+  "issues": [
+   "Impact feels slightly soft",
+   "Cloth rustle is present but subtle",
+   "Needs more weight for a heavy punch",
+   "impact lacks low-end weight"
+  ],
+  "verdict": "Solid attempt but lacks the heft and crispness for a top-tier punch."
+ },
+ "hurt_3.mp3": {
+  "fit": 6.0,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "lacks clear cloth rustle",
+   "slightly muddy tail",
+   "transient not crisp enough",
+   "transient lacks crispness"
+  ],
+  "verdict": "Decent heavy hit but lacking clarity and distinctive texture for a top-tier effect."
+ },
+ "oar_swing_0.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "not enough low-end rumble",
+   "wood creaking is faint",
+   "transient lacks punch",
+   "overall sound lacks massiveness"
+  ],
+  "verdict": "Somewhat resembles a wooden swing but lacks the deep, heavy whoosh and punch needed for top-tier quality."
+ },
+ "oar_swing_1.mp3": {
+  "fit": 5.0,
+  "punch": 4.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.0,
+  "issues": [
+   "whoosh lacks depth",
+   "minimal wood creaking detail",
+   "slightly muddy low end",
+   "missing strong transient"
+  ],
+  "verdict": "Needs more weight, clarity, and character to feel like a massive wooden oar swing."
+ },
+ "oar_swing_2.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "lacks distinct creaking wood",
+   "whoosh not deep or slow enough",
+   "low-frequency rumble missing",
+   "transient feels soft"
+  ],
+  "verdict": "It captures some whoosh but lacks the heavy wooden presence and premium polish."
+ },
+ "oar_swing_3.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "lacks distinct wooden creak",
+   "whoosh not deep enough",
+   "slightly thin low rumble",
+   "lacks depth in the low rumble"
+  ],
+  "verdict": "Has some weight but not unmistakably a heavy wooden oar with deep whoosh."
+ },
+ "roar_0.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "not distinctly ghostly or undead",
+   "lacks strong transient impact",
+   "echo could be more pronounced",
+   "not clearly a ghostly undead boatman"
+  ],
+  "verdict": "Needs more distinctive character and punch to meet top-tier game standards."
+ },
+ "roar_1.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 5.0,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "not clearly ghostly or undead",
+   "lacks strong impact",
+   "noticeable background hiss",
+   "echo feels artificial"
+  ],
+  "verdict": "Captures some eerie ambience, but lacks the punch and polish for a top-tier boss phase change audio."
+ },
+ "roar_2.mp3": {
+  "fit": 5.0,
+  "punch": 4.0,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "not clearly ghostly or undead boatman",
+   "lacks impact and weight",
+   "slightly muddled midrange",
+   "echo could be more distinct"
+  ],
+  "verdict": "Needs more character definition and punch to feel like a premium boss phase change."
+ },
+ "sever_0.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 6.0,
+  "total": 6.25,
+  "issues": [
+   "boom lacks depth",
+   "slice could be sharper",
+   "ring doesn't shimmer long enough",
+   "slight background noise"
+  ],
+  "verdict": "Solid attempt but lacks the weight and polish for a top-tier finishing move."
+ },
+ "sever_1.mp3": {
+  "fit": 7.0,
+  "punch": 6.5,
+  "clean": 5.5,
+  "premium": 6.0,
+  "total": 6.25,
+  "issues": [
+   "The boom lacks depth",
+   "Shimmering ring is too subtle",
+   "Slight background hiss",
+   "slightly muddy tail"
+  ],
+  "verdict": "Decent attempt but needs more cinematic weight and polish to feel truly devastating."
+ },
+ "sever_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.88,
+  "issues": [
+   "boom lacks depth",
+   "fading ring is too subtle",
+   "background hiss present",
+   "slice transient could be sharper"
+  ],
+  "verdict": "Has the right idea but needs more weight, clarity, and polish to stand out as a finishing move."
+ },
+ "sheathe_0.mp3": {
+  "fit": 7.0,
+  "punch": 6.5,
+  "clean": 5.5,
+  "premium": 5.5,
+  "total": 6.12,
+  "issues": [
+   "slight background hiss",
+   "click lacks sharpness",
+   "tail feels slightly drawn out",
+   "slight hiss"
+  ],
+  "verdict": "Decent resemblance but needs more clarity and impact to feel truly premium."
+ },
+ "sheathe_1.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 5.0,
+  "premium": 6.0,
+  "total": 6.0,
+  "issues": [
+   "slight background hiss",
+   "tail feels a bit mushy",
+   "click not as sharp as ideal",
+   "some background hiss"
+  ],
+  "verdict": "Decent and recognizable but lacks the crisp finish and cleanliness for a top-tier release"
+ },
+ "step_0.mp3": {
+  "fit": 6.0,
+  "punch": 4.5,
+  "clean": 5.5,
+  "premium": 4.5,
+  "total": 5.12,
+  "issues": [
+   "the splash is too faint",
+   "lacks weight and crispness",
+   "slight background hiss",
+   "tail feels abrupt"
+  ],
+  "verdict": "Not convincing enough as a premium wet stone footstep, needs more punch and clarity."
+ },
+ "step_1.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.12,
+  "issues": [
+   "splash is faint",
+   "footstep lacks weight",
+   "background noise present",
+   "splash is faint"
+  ],
+  "verdict": "Decent but lacks clarity and impact for a premium feel."
+ },
+ "step_2.mp3": {
+  "fit": 6.0,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "lacks distinct splash detail",
+   "transient not crisp enough",
+   "mild background noise",
+   "slightly muddy tail"
+  ],
+  "verdict": "Close to the idea but lacks the crispness and clarity needed for a premium game-ready footstep."
+ },
+ "step_3.mp3": {
+  "fit": 6.5,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "footstep slightly ambiguous",
+   "transient lacking weight",
+   "not fully satisfying impact",
+   "lacks distinct splash"
+  ],
+  "verdict": "Close to the mark but missing the crisp weight and impressive punch needed for a top-tier release."
+ },
+ "step_4.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks distinct splash detail",
+   "transient could be crisper",
+   "slightly muted impact",
+   "ambiguous environment"
+  ],
+  "verdict": "Solid but needs more definition and presence to feel truly premium."
+ },
+ "step_5.mp3": {
+  "fit": 7.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.88,
+  "issues": [
+   "transient lacks crispness",
+   "slight tail hum",
+   "splash not clearly defined",
+   "impact feels soft"
+  ],
+  "verdict": "Has elements of a wet stone step but lacks the crisp punch and cleanliness for a top-tier game."
+ },
+ "swing_c_0.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 5.5,
+  "premium": 6.0,
+  "total": 6.12,
+  "issues": [
+   "lacks clarity in the blade whistle",
+   "wind burst feels muddy",
+   "minor background hiss",
+   "some tails feel unnatural"
+  ],
+  "verdict": "Decently evokes a spinning sword slash but needs clearer definition and polish."
+ },
+ "swing_c_1.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "Lacks distinct whistling blade character",
+   "Wind burst not pronounced enough",
+   "Slight muddiness in mid frequencies",
+   "Tail feels a bit abrupt"
+  ],
+  "verdict": "Recognizable as a sword slash, but lacks the clarity and premium polish needed for a top-tier special attack."
+ },
+ "swing_c_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 5.5,
+  "premium": 6.0,
+  "total": 6.12,
+  "issues": [
+   "slightly muddy tail",
+   "lacks strong whistling detail",
+   "some faint background noise",
+   "lacks strong wind burst"
+  ],
+  "verdict": "Passable as a special attack sound but needs more clarity and distinct character to feel truly premium."
+ },
+ "swing_h_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.5,
+  "premium": 5.5,
+  "total": 6.25,
+  "issues": [
+   "Lacks sufficient weight in the low end",
+   "Transient not as crisp as expected",
+   "Slightly too short to feel powerful",
+   "lacks deep weight"
+  ],
+  "verdict": "Solid attempt but missing the heft and sharpness of a top-tier katana slash"
+ },
+ "swing_h_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks depth",
+   "transient not crisp enough",
+   "overall weight feels light",
+   "tail slightly abrupt"
+  ],
+  "verdict": "A decent attempt but missing the heft and polish needed for a top-tier anime sword slash."
+ },
+ "swing_h_2.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "lacks deep weight",
+   "transient not crisp enough",
+   "slight hiss in tail",
+   "transient lacks real weight"
+  ],
+  "verdict": "Somewhat fits but lacks the power, clarity, and polish for a top-tier anime slash."
+ },
+ "swing_h_3.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 7.5,
+  "premium": 6.0,
+  "total": 6.62,
+  "issues": [
+   "lacks a truly powerful transient",
+   "slightly thin body",
+   "could use more depth and texture",
+   "lacks depth in low frequencies"
+  ],
+  "verdict": "Decent slash whoosh with room to beef up for a top-tier feel."
+ },
+ "swing_l_0.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.12,
+  "issues": [
+   "some hiss present",
+   "not crisp enough",
+   "lacks high-pitched swish quality",
+   "tail feels a bit mushy"
+  ],
+  "verdict": "sounds like a generic whoosh but lacks sharpness and polish"
+ },
+ "swing_l_1.mp3": {
+  "fit": 7.0,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 5.5,
+  "total": 6.25,
+  "issues": [
+   "slightly lower pitch than expected",
+   "subtle background hiss",
+   "transient lacks crisp edge",
+   "lacks crisp transient"
+  ],
+  "verdict": "Decent whoosh but not razor-sharp or polished enough for a top-tier game."
+ },
+ "swing_l_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "slightly too dull and low-pitched",
+   "lacks strong transient for crispness",
+   "tail feels a bit short and flat",
+   "Lacks sharp transient"
+  ],
+  "verdict": "Recognizable but lacks the sharp, high-pitched swish and punch needed for a top-tier katana swing."
+ },
+ "swing_l_3.mp3": {
+  "fit": 6.0,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "slight hiss",
+   "lacks crisp transient",
+   "a bit thin",
+   "lacks sharp transient"
+  ],
+  "verdict": "Close to the target but needs more punch and clarity to feel premium."
+ },
+ "swing_l_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "slightly dull transient",
+   "minor hiss in tail",
+   "lacks sharpness",
+   "slightly dull transient"
+  ],
+  "verdict": "Decent swish but needs more crispness and polish to stand out."
+ },
+ "storm_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "lacks distinct lightning chirps",
+   "transient not very crisp",
+   "slightly muddy background",
+   "weak impact"
+  ],
+  "verdict": "The sound suggests electricity but lacks clarity and punch to feel truly premium."
+ },
+ "storm_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.25,
+  "issues": [
+   "lacks crisp transient",
+   "not enough weight",
+   "slight background noise",
+   "tail feels abrupt"
+  ],
+  "verdict": "Captures some electric crackle but needs more punch and clarity to feel premium."
+ },
+ "storm_2.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "lacks pronounced electric crackle",
+   "transient not crisp enough",
+   "slight hiss in tail",
+   "Background hiss present"
+  ],
+  "verdict": "Recognizable but lacks the impact and polish for a top-tier lightning burst."
+ },
+ "storm_3.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 6.0,
+  "issues": [
+   "lacks strong transient impact",
+   "some minor background hiss",
+   "electric arcs not clearly defined",
+   "transient could be sharper"
+  ],
+  "verdict": "Decent attempt but misses the crisp punch and distinct electric character needed for top-tier quality."
+ },
+ "storm_hit_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lacked a strong thunder crack",
+   "sizzle felt muted",
+   "impact transient not very crisp",
+   "lacks a strong electric character"
+  ],
+  "verdict": "Has some electric feel but needs more punch and clarity for top-tier impact."
+ },
+ "storm_hit_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "impact lacks crisp transient",
+   "electric sizzle is subdued",
+   "slight background hiss",
+   "lacks a strong transient impact"
+  ],
+  "verdict": "Some promise, but it needs more punch and clarity to feel truly impactful."
+ },
+ "storm_hit_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 5.0,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "some hiss on tail",
+   "lack of distinct sizzling arcs",
+   "impact could be crisper",
+   "transient lacks full weight"
+  ],
+  "verdict": "Has electric intensity but needs more punch and polish to feel truly premium."
+ },
+ "deflect2_0.mp3": {
+  "fit": 7.0,
+  "punch": 7.0,
+  "clean": 6.0,
+  "premium": 6.0,
+  "total": 6.5,
+  "issues": [
+   "slight background hiss",
+   "decay feels a bit long and less crisp",
+   "impact could be sharper and more defined",
+   "slightly muddy tail decay"
+  ],
+  "verdict": "Solid steel clash but lacks the pristine punch and sparkle of a top-tier katana parry."
+ },
+ "deflect2_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 6.0,
+  "issues": [
+   "lacks crisp transient",
+   "impact feels muted",
+   "ringing tail not distinct enough",
+   "slight background hiss"
+  ],
+  "verdict": "Recognizable steel clash but missing the explosive punch and clean shimmer of a premium parry."
+ },
+ "deflect2_2.mp3": {
+  "fit": 6.5,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 6.0,
+  "issues": [
+   "slightly dull transient",
+   "decay not crisp enough",
+   "lacks enough brightness and spark",
+   "slightly muddy tail"
+  ],
+  "verdict": "Decent steel clash but needs more punch and clarity to feel truly premium."
+ },
+ "deflect2_3.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 6.25,
+  "issues": [
+   "slightly lacking in impact weight",
+   "ringing decay could be more pronounced",
+   "needs more brightness in the upper range",
+   "slight background hiss"
+  ],
+  "verdict": "Decent metallic clash but lacks the explosive punch and premium sparkle."
+ },
+ "deflect2_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "tail rings too long",
+   "slight hiss in background",
+   "not enough initial weight",
+   "impact sounds dull"
+  ],
+  "verdict": "Decent steel clash but lacks the sharp punch and clean decay needed for a top-tier parry."
+ },
+ "deflect2_5.mp3": {
+  "fit": 6.0,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "impact feels a bit dull",
+   "ringing decays too quickly",
+   "slight background noise",
+   "ringing tail is slightly too long"
+  ],
+  "verdict": "Solid attempt but lacks the sharp impact and pristine clarity needed."
+ },
+ "hit_h2_0.mp3": {
+  "fit": 5.5,
+  "punch": 6.5,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "some muddiness in the low end",
+   "slight hiss on the tail",
+   "not enough clarity in steel ring",
+   "impact lacks distinct crunch"
+  ],
+  "verdict": "Has potential as a heavy sword hit but needs more clarity and polish to feel truly premium."
+ },
+ "hit_h2_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.5,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks a deep chest-thumping boom",
+   "the steel ring is not very sharp",
+   "tail feels slightly muddy",
+   "impact lacks deep chest-thump"
+  ],
+  "verdict": "It has some impact but lacks the cinematic weight and clarity needed for a top-tier sword hit."
+ },
+ "hit_h2_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.5,
+  "clean": 6.5,
+  "premium": 6.0,
+  "total": 6.5,
+  "issues": [
+   "Impact lacks full weight and boom",
+   "Slight muddiness in mid-range",
+   "Transient could be sharper",
+   "Slight hiss in the tail"
+  ],
+  "verdict": "Solid attempt but falls short of top-tier cinematic impact."
+ },
+ "hit_h2_3.mp3": {
+  "fit": 6.0,
+  "punch": 7.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.88,
+  "issues": [
+   "slightly muddy tail",
+   "lacks distinct steel ring",
+   "some background hiss",
+   "tail sounds a bit muddy"
+  ],
+  "verdict": "Has weight but needs more clarity and a sharper metallic element to feel truly premium."
+ },
+ "hit_h2_4.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "Impact lacks depth",
+   "Transient isn't crisp enough",
+   "Noticeable noise and slight tail reverb",
+   "impact lacks deep boom"
+  ],
+  "verdict": "Some elements are on point but overall it's not strong or polished enough for a premium title."
+ },
+ "hit_h2_5.mp3": {
+  "fit": 6.5,
+  "punch": 6.5,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.88,
+  "issues": [
+   "Impact lacks deep chest-thumping boom",
+   "Crunch is subdued",
+   "Slight hiss at tail",
+   "Steel ring not pronounced"
+  ],
+  "verdict": "Decent but lacks the heft and clarity needed for a top-tier sword impact."
+ },
+ "hit_l2_0.mp3": {
+  "fit": 5.0,
+  "punch": 5.0,
+  "clean": 5.0,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "Lacks a distinct metallic ting",
+   "Transient feels somewhat soft",
+   "Slight muddy tail",
+   "slightly muddy tail"
+  ],
+  "verdict": "Decent slice effect but needs sharper punch and clearer metallic nuance to feel premium"
+ },
+ "hit_l2_1.mp3": {
+  "fit": 5.0,
+  "punch": 5.5,
+  "clean": 4.5,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "lacking distinct metallic ting",
+   "some muddiness in the low mids",
+   "slightly too long tail",
+   "minor background noise"
+  ],
+  "verdict": "Serviceable but needs more crispness and clarity to feel truly premium"
+ },
+ "hit_l2_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "metallic ting barely noticeable",
+   "transient lacks weight",
+   "slightly muddy tail",
+   "not distinctly wet enough"
+  ],
+  "verdict": "Has elements of a slice and thump but lacks the crisp punch and clarity for top-tier impact."
+ },
+ "hit_l2_3.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "lacks distinctive metallic ting",
+   "transient is a bit soft",
+   "slight muddiness in the mid frequencies",
+   "not very memorable"
+  ],
+  "verdict": "A decent slice-thump but lacks the sharpness and polish needed for a top-tier impact."
+ },
+ "hit_l2_4.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "metallic ting too faint",
+   "slightly muddy low-end",
+   "tail slightly longer than desired",
+   "slice element is too muted"
+  ],
+  "verdict": "It somewhat captures the idea but lacks the crispness, tightness, and polish needed for a top-tier hit sound."
+ },
+ "hit_l2_5.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.25,
+  "issues": [
+   "slice lacks crispness",
+   "thump feels muted",
+   "noticeable background hiss",
+   "metallic ting is too faint"
+  ],
+  "verdict": "Needs tighter transient and cleaner layers to feel truly convincing."
+ },
+ "swing_l2_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "slight tail linger",
+   "lack of crisp transient",
+   "mild background noise",
+   "lacks pronounced rising whistle"
+  ],
+  "verdict": "Recognizable but lacking the sharpness and polish for a true top-tier sword swish."
+ },
+ "swing_l2_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "Swoosh lacks sharp transient",
+   "Has slight tail decay",
+   "Some low-frequency hum present",
+   "slightly lacking in high-frequency whistle"
+  ],
+  "verdict": "Recognizable blade swish but lacks the razor-sharp precision and cleanliness needed."
+ },
+ "swing_l2_2.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 7.5,
+  "premium": 6.0,
+  "total": 6.62,
+  "issues": [
+   "slightly muddy ending",
+   "lacks crisp transient punch",
+   "minor hiss in background",
+   "Slight lack of high-frequency whistle"
+  ],
+  "verdict": "Not bad, but needs more snap and purity to feel truly top-tier."
+ },
+ "swing_l2_3.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "lacks strong transient punch",
+   "tone doesn't fully capture sharp katana whip",
+   "slight airy tail lingers",
+   "slightly dull high-frequency whistle"
+  ],
+  "verdict": "Close but lacking edge and punch for a top-tier sword swish."
+ },
+ "swing_l2_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 5.0,
+  "premium": 5.5,
+  "total": 5.62,
+  "issues": [
+   "slight hiss in the tail",
+   "lacks a strong transient impact",
+   "frequency rise is not pronounced",
+   "slight background hiss"
+  ],
+  "verdict": "Decent blade swish but falls short on clarity and punch for top-tier use."
+ },
+ "swing_l2_5.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lacks sharp transient",
+   "whistle doesn't cut off cleanly",
+   "some faint hiss in tail",
+   "slightly dull transient"
+  ],
+  "verdict": "Some elements are there, but it's not yet the razor-sharp, premium swish suitable for a top-tier game."
+ },
+ "block2_0.mp3": {
+  "fit": 6.5,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 6.0,
+  "issues": [
+   "slightly metallic ring lingering",
+   "impact lacks weight",
+   "minor background noise",
+   "scrape not very pronounced"
+  ],
+  "verdict": "Decent attempt but lacks heft and polish for a true premium sword block."
+ },
+ "block2_1.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.38,
+  "issues": [
+   "lacks deep punchy thump",
+   "slightly bright ringing tail",
+   "transient not crisp enough",
+   "some minor artifacts"
+  ],
+  "verdict": "Needs more weight and clarity to feel like a premium sword block."
+ },
+ "block2_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "lacks deep punchy thump",
+   "scrape too subtle",
+   "impact is somewhat soft",
+   "impact feels too light"
+  ],
+  "verdict": "Average clash sound but missing weight and presence for top-tier use"
+ },
+ "block2_3.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 5.5,
+  "total": 6.12,
+  "issues": [
+   "slightly metallic ring persists",
+   "impact lacks deep thump",
+   "scrape could be more pronounced",
+   "Clash lacks depth"
+  ],
+  "verdict": "Recognizable sword block with decent clarity but missing the deep punch and gritty scrape for top-tier quality."
+ },
+ "block2_4.mp3": {
+  "fit": 5.5,
+  "punch": 6.5,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "ringing tail present",
+   "scrape not gritty enough",
+   "slightly muddy transient",
+   "some ringing tail present"
+  ],
+  "verdict": "Has basic steel clash elements but lacks the punchy, gritty impact needed."
+ },
+ "block2_5.mp3": {
+  "fit": 6.0,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "presence of a faint ringing tail",
+   "slight hiss in the background",
+   "scrape is too subtle",
+   "lacks deep punchy thump"
+  ],
+  "verdict": "Solid impact but lacks the gritty scrape and pristine clarity for top-tier."
+ },
+ "flash2_0.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.25,
+  "issues": [
+   "lacks distinct crystalline brightness",
+   "whoosh is too subtle and lacks depth",
+   "slight background hiss",
+   "overall impact feels muted"
+  ],
+  "verdict": "Decent attempt but too subdued and not quite the premium, crisp magical cue needed."
+ },
+ "flash2_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "time-slow crystalline shing not prominent enough",
+   "whoosh lacks depth and presence",
+   "transient could be sharper",
+   "overall sound feels slightly generic"
+  ],
+  "verdict": "Decent but lacks the distinctive magical punch needed for a top-tier dodge cue."
+ },
+ "flash2_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks distinct crystalline brightness",
+   "whoosh is too subtle",
+   "transient lacks strong impact",
+   "whoosh is too faint"
+  ],
+  "verdict": "Serviceable but doesn't strongly convey the magical, crisp time-slow cue needed for a top-tier title."
+ },
+ "flash2_3.mp3": {
+  "fit": 5.0,
+  "punch": 6.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks a distinct crystalline shing",
+   "whoosh layer is too faint",
+   "overall impact feels generic",
+   "lacks the crisp crystalline shing clarity"
+  ],
+  "verdict": "Clean but uninspiring, it misses the magical clarity needed for a top-tier dodge cue."
+ },
+ "flash2_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.5,
+  "premium": 5.5,
+  "total": 6.25,
+  "issues": [
+   "lacked some depth in the whoosh",
+   "crystalline shing not as bright as desired",
+   "impact could be sharper",
+   "lacks depth in whoosh"
+  ],
+  "verdict": "Decent attempt, but needs more polish and punch to feel truly premium."
+ },
+ "flash2_5.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "not enough crystalline brightness",
+   "whoosh lacks depth",
+   "slightly muddy tail",
+   "lacks the bright crystalline shing"
+  ],
+  "verdict": "Suggestive of the idea but lacks the clarity and impact needed for a top-tier cue."
+ }
+}

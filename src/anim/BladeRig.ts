@@ -201,7 +201,7 @@ export class BladeRig {
     const pv = this.B.pelvis;
     rotWorld(pv, up, -k.hips[0] * D2R * w);
     rotWorld(pv, right, k.hips[2] * D2R * w);
-    const pw = pv.getWorldPosition(new THREE.Vector3()); pw.addScaledVector(up, -k.hips[1] * s * w).addScaledVector(fwd, k.step * 0.35 * s * w);
+    const pw = pv.getWorldPosition(new THREE.Vector3()); pw.addScaledVector(up, -k.hips[1] * s * w).addScaledVector(fwd, k.step * (this.oneHand ? 0.55 : 0.35) * s * w);
     pv.position.copy(pv.parent!.worldToLocal(pw)); pv.updateWorldMatrix(false, true);
     // spine twist distributed, chest lags; head counter-rotates to keep eyes on the target
     const twist = -(kLag.chest + kLag.hips[0] * 0.15) * D2R * w;

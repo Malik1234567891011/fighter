@@ -7,7 +7,7 @@ type K = BladeKey;
 const sw = (hit: number, end: number, keys: K[], blendIn = 0.035): Swing => ({ hit, end, keys, blendIn });
 
 // ready carry: blade low at the right side angled back, off hand forward at chest height as a knife-hand guard, chest lifted
-export const CARRY_K: K = { t: 0, grip: [0.32, 0.98, 0.04], yaw: 150, pitch: -40, hips: [6, 0.05, 8], chest: 4, off: [-0.10, 1.18, 0.36], offF: [15, -45], offP: [90, 0], flat: 0, arch: -2 };
+export const CARRY_K: K = { t: 0, grip: [0.34, 0.94, 0.32], yaw: 165, pitch: -50, hips: [6, 0.05, 8], chest: 4, off: [-0.10, 1.18, 0.36], offF: [15, -22], offP: [90, 0], flat: 0, arch: -2 };
 // ninja run: both arms trail straight back, blade flat behind along the line of travel, chest driven forward
 export const NRUN_K: K = { t: 0, grip: [0.30, 0.80, -0.30], yaw: 176, pitch: 22, hips: [0, 0.02, 0], chest: 0, off: [-0.28, 0.86, -0.16], offF: [180, -30], offP: [90, 0], flat: 0.7, arch: 6 };
 
@@ -20,15 +20,18 @@ export function mixKey(out: any, a: any, b: any, u: number) {
 
 // off-hand shapes
 type O = Pick<K, 'off' | 'offF' | 'offP' | 'flat'>;
-const SEAL: O = { off: [-0.10, 1.18, 0.36], offF: [15, -45], offP: [90, 0], flat: 0 };   // low half-fist guard in front of the lower chest, palm in
+const SEAL: O = { off: [-0.10, 1.18, 0.36], offF: [15, -22], offP: [90, 0], flat: 0 };   // low half-fist guard in front of the lower chest, palm in
 const AIM = (y = 1.28, z = 0.48): O => ({ off: [-0.12, y - 0.08, z - 0.06], offF: [6, 4], offP: [90, 0], flat: 0.9 });   // knife-hand pointed at him
 const MID = (x: number, y: number, z: number): O => ({ off: [x, y, z], offF: [-40, -10], offP: [60, -30], flat: 0.8 });
 const BACK = (y = 1.10): O => ({ off: [-0.26, y - 0.14, -0.16], offF: [0, -70], offP: [90, 0], flat: 0.3 });  // elbow driven back, fist by the rear hip
 const UP: O = { off: [-0.30, 1.56, 0.16], offF: [0, 84], offP: [90, 0], flat: 1 };
 const C = { ...CARRY_K };
 
+// strafing: the clip turns the torso, so carry the hilt further out by the hip and keep the guard hand in close
+export const SIDE_R: K = { ...CARRY_K, grip: [0.44, 0.92, 0.22], yaw: 165, pitch: -50, off: [-0.16, 1.14, 0.30] };
+export const SIDE_L: K = { ...CARRY_K, grip: [0.44, 0.92, 0.22], yaw: 165, pitch: -50, off: [-0.16, 1.14, 0.30] };
 export const HB: Record<string, any> = {
-  CARRY_K, NRUN_K,
+  CARRY_K, NRUN_K, SIDE_R, SIDE_L,
   CARRY: sw(0, 10, [{ ...CARRY_K }, { ...CARRY_K, t: 10 }], 0.18),
   // rising backhand: from the low carry up across to high left, arm fully out at contact
   L1: sw(0.13, 0.42, [
@@ -60,7 +63,7 @@ export const HB: Record<string, any> = {
   // finisher: rises with the blade high behind and the off hand up, then a one-handed cleave down through him
   L4: sw(0.17, 0.60, [
     { t: 0.00, grip: [-0.32, 1.26, 0.28], yaw: -116, pitch: 14, hips: [-28, 0.10, 6], chest: -24, step: 0.40, arch: 6, ...BACK(1.14) },
-    { t: 0.10, ease: 'out', grip: [0.20, 1.78, -0.10], yaw: 180, pitch: 60, hips: [10, -0.02, -10], chest: 8, step: 0.20, arch: 12, ...UP },
+    { t: 0.10, ease: 'out', grip: [0.42, 1.72, -0.04], yaw: 180, pitch: 60, hips: [10, -0.02, -10], chest: 8, step: 0.20, arch: 12, ...UP },
     { t: 0.135, ease: 'in', grip: [0.12, 1.70, 0.30], yaw: 0, pitch: 80, hips: [4, 0.04, 0], chest: 2, step: 0.38, arch: 8, ...MID(-0.30, 1.40, 0.10) },
     { t: 0.175, ease: 'lin', grip: [0.06, 1.12, 0.64], yaw: 0, pitch: -6, hips: [0, 0.18, 20], chest: 0, step: 0.52, arch: 0, ...MID(-0.40, 1.10, -0.20) },
     { t: 0.23, ease: 'snap', grip: [0.04, 0.66, 0.52], yaw: 4, pitch: -42, hips: [0, 0.28, 26], chest: 0, step: 0.56, arch: 0, ...BACK(1.0) },
@@ -110,8 +113,8 @@ export const HB: Record<string, any> = {
   // severance: rises with blade high behind and off hand up, holds, then the cleave
   SEV: sw(0.50, 1.10, [
     { ...C, t: 0 },
-    { t: 0.30, ease: 'out', grip: [0.14, 1.86, -0.16], yaw: 180, pitch: 50, hips: [10, -0.08, -14], chest: 8, step: 0.1, arch: 12, ...UP },
-    { t: 0.44, ease: 'inout', grip: [0.10, 1.92, -0.10], yaw: 180, pitch: 62, hips: [8, -0.10, -16], chest: 6, step: 0.12, arch: 14, ...UP },
+    { t: 0.30, ease: 'out', grip: [0.38, 1.80, -0.10], yaw: 180, pitch: 50, hips: [10, -0.08, -14], chest: 8, step: 0.1, arch: 12, ...UP },
+    { t: 0.44, ease: 'inout', grip: [0.36, 1.86, -0.06], yaw: 180, pitch: 62, hips: [8, -0.10, -16], chest: 6, step: 0.12, arch: 14, ...UP },
     { t: 0.48, ease: 'in', grip: [0.08, 1.62, 0.36], yaw: 0, pitch: 80, hips: [2, 0.0, 0], chest: 0, step: 0.4, arch: 8, ...MID(-0.30, 1.40, 0.10) },
     { t: 0.52, ease: 'lin', grip: [0.04, 1.00, 0.66], yaw: 0, pitch: -10, hips: [0, 0.24, 26], chest: 0, step: 0.62, arch: 0, ...MID(-0.42, 1.04, -0.20) },
     { t: 0.60, ease: 'snap', grip: [0.02, 0.50, 0.50], yaw: 0, pitch: -50, hips: [0, 0.36, 32], chest: 0, step: 0.66, arch: 0, ...BACK(0.96) },
@@ -145,7 +148,7 @@ export const HB: Record<string, any> = {
 
 // reach pass: one-handed cuts live at the end of a straight arm. Push strike keys out along the shoulder line.
 const SH = [0.19, 1.27, -0.02], ARM = 0.86;   // shoulder (key units) and full arm length
-const REACH: Record<string, number> = { lin: 0.92, snap: 0.9, in: 0.8 };
+const REACH: Record<string, number> = { lin: 0.97, snap: 0.95, in: 0.85 };
 for (const id of ['L1', 'L2', 'L3', 'L4', 'H1', 'H2', 'CH', 'FC', 'SEV']) {
   for (const k of HB[id].keys as K[]) {
     const f = REACH[k.ease ?? ''] ?? 0; if (!f) continue;

@@ -34,7 +34,7 @@ const params = new URLSearchParams(location.search);
 export class Game {
   eng: Engine; input = new Input(); sfx = new Sfx(); hud = new Hud();
   arena!: Arena; player!: Player; boss!: Boss;
-  streaks!: Streaks; carryT = 0; runK = 0; bposes = new Map<Boss, BossPose>();
+  streaks!: Streaks; carryT = 0; runK = 0; sideK = 0; bposes = new Map<Boss, BossPose>();
   bpose(b: Boss) { let x = this.bposes.get(b); if (!x) { x = new BossPose(b.model); this.bposes.set(b, x); } return x; }
   pTip = new THREE.Vector3(); bTip = new THREE.Vector3(); pTipV = new THREE.Vector3(); bTipV = new THREE.Vector3();
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
@@ -332,7 +332,9 @@ export class Game {
     if (AN.CARRY && HB.NRUN_K) {
       const s0 = Math.sin(p.yaw), c0 = Math.cos(p.yaw); const fz = p.vel.x * s0 + p.vel.z * c0, fx = p.vel.x * c0 - p.vel.z * s0;
       const kr = THREE.MathUtils.clamp((fz - 2.0) / 2.6, 0, 1) * (Math.abs(fx) < fz ? 1 : 0.3); this.runK += (kr - this.runK) * Math.min(1, dt * 8);
-      for (const k of AN.CARRY.keys) mixKey(k, HB.CARRY_K, HB.NRUN_K, this.runK);
+      const ks = THREE.MathUtils.clamp((Math.abs(fx) - 1.2) / 2.0, 0, 1) * (1 - kr); this.sideK += (ks - this.sideK) * Math.min(1, dt * 8);
+      const side = fx > 0 ? HB.SIDE_R : HB.SIDE_L; const base: any = {}; mixKey(base, HB.CARRY_K, side, this.sideK);
+      for (const k of AN.CARRY.keys) mixKey(k, base, HB.NRUN_K, this.runK);
     }
     const rov = (window as any).__rigOv as { id: string; t: number } | null;
     const rw: { id: string; t: number } | null = rov ?? p.rigWant ?? (loco ? { id: 'CARRY', t: (this.carryT += dt) } : null); if (p.rigWant) this.carryT = 0;

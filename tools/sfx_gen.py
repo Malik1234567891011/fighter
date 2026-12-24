@@ -32,9 +32,11 @@ SFX = {
   'death':     ('a slow deep tragic low brass and bell swell as the hero falls, dark and final, short game over sting', 3.5, 2, 0.5),
   'storm':     ('sharp crackling electric lightning burst charged in a hand, high chirping arcs and a snapping discharge, close, no music', 1.4, 4, 0.6),
   'storm_hit': ('violent electric discharge impact, a thunder crack and sizzling arcs on contact, punchy, close, no music', 1.0, 3, 0.6),
-  'swing_l2':  ('blade swish: a katana slicing the air in one razor-thin fast whip, tight high-frequency whistle that rises then cuts off instantly, extremely clean studio foley, no reverb', 0.5, 6, 0.75),
-  'hit_l2':    ('flesh cut impact for a fighting game: a crisp wet slice layered with a tight punchy thump and a short metallic ting, very short and dry, studio foley', 0.5, 6, 0.75),
+  'swing_l2':  ('one-handed ninjato slash: a single razor-sharp air cut, very fast bright swish with a thin metallic whistle at the end, crisp transient, dry close foley, nothing else', 0.45, 12, 0.8),
+  'hit_l2':    ('sword slash connecting with an armored enemy in an action game: instant sharp slice, punchy low thud and a tiny bright steel ring, very short, dry, satisfying, no reverb', 0.45, 12, 0.8),
   'hit_h2':    ('massive sword impact: a heavy cleaving slash with a deep chest-thumping boom, cracking crunch and a sharp steel ring, cinematic fighting game hit, short and dry', 0.8, 6, 0.75),
+  'block2':    ('a sword blocking a heavy strike: hard dull steel clash with a deep punchy thump, short gritty scrape, dry studio foley, no ringing tail', 0.6, 6, 0.8),
+  'flash2':    ('perfect dodge time-slow cue: a crisp bright crystalline shing with a soft deep whoosh underneath, clean and magical, short, game ui sound', 1.2, 6, 0.75),
   'deflect2':  ('katana parry: one hard bright steel-on-steel clash, an explosive piercing clang with sparks and a clean ringing metallic shimmer that decays quickly, studio foley, no music', 1.2, 6, 0.75),
 }
 
