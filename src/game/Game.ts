@@ -1,0 +1,367 @@
+import * as THREE from 'three';
+import { Engine } from '../core/Engine';
+import { Input } from '../core/Input';
+import { loadClipPack } from '../anim/Clips';
+import { HeroModel } from '../anim/Hero';
+import { Arena } from '../world/Arena';
+import { Player, T, KINDLING } from './Player';
+import { Boss, WARDEN, FERRYMAN, WARLORD, type BossDef } from './Boss';
+import { Tutorial } from './Tutorial';
+import { baseMods, offer, resetT, MARKS, type Mods, type Mark } from './Marks';
+import { separate } from './Fighter';
+import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon } from './Weapon';
+import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, DOT, impactFrame } from '../fx/Fx';
+import { Sfx } from '../audio/Sfx';
+import { Hud } from '../ui/Hud';
+import type { MoveDef } from './Moves';
+import { BladeRig } from '../anim/BladeRig';
+import { BA } from './BladeAnims';
+import { Bot, SKILLS, TutorBot } from './Bot';
+
+type Mode = 'loading' | 'title' | 'fight' | 'dead' | 'win' | 'marks';
+export const FLOORS: BossDef[] = [WARDEN, FERRYMAN, WARLORD];
+export interface HeroDef { id: string; name: string; model: string; weapon: 'katana' | 'ninjato'; oneHand: boolean; trail: string; core: string; ghost: string; tech: MoveDef; techName: string; ready: boolean }
+export const HEROES: HeroDef[] = [
+  { id: 'ashe', name: 'RYUGA ASHE', model: 'hv_ashe', weapon: 'katana', oneHand: false, trail: '#ff5a1f', core: '#fff1d6', ghost: '#c2401a', tech: KINDLING, techName: 'Kindling Draw', ready: true },
+  { id: 'hound', name: 'THE PALE HOUND', model: 'hound', weapon: 'ninjato', oneHand: true, trail: '#6aa8ff', core: '#eef6ff', ghost: '#3a6ac2',
+    tech: { ...KINDLING, id: 'PALM', blade: 'PALM', dmg: 26, posture: 34, reach: 2.6, arc: 0.9, lunge: [0.08, 0.17, 7.5], sfx: 'swingC' }, techName: 'Stormpalm', ready: true },
+];
+const params = new URLSearchParams(location.search);
+
+export class Game {
+  eng: Engine; input = new Input(); sfx = new Sfx(); hud = new Hud();
+  arena!: Arena; player!: Player; boss!: Boss;
+  streaks!: Streaks; pTip = new THREE.Vector3(); bTip = new THREE.Vector3(); pTipV = new THREE.Vector3(); bTipV = new THREE.Vector3();
+  trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
+  mode: Mode = 'loading'; modeT = 0; paused = false;
+  axis = new THREE.Vector3(0, 0, 1); camYaw = 0; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); fovKick = 0;
+  ghostT = 0; bossFlash = 0; playerFlash = 0;
+  bossGlow = 0;
+  canvas: HTMLCanvasElement;
+  rig!: BladeRig; rigTrailT = -1; rigTrailId = '';
+  bosses: Boss[] = []; trailsB: Trail[] = []; floor = 1; tut: Tutorial | null = null;
+  mods: Mods = baseMods(); owned: string[] = []; offers: Mark[] = []; sel = 1;
+  hero!: HeroDef;
+  bot: Bot | null = null; results: any[] = []; tally: Record<string, number> = {};
+  constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.eng = new Engine(canvas); }
+
+  async init() {
+    const { eng } = this;
+    this.arena = new Arena(eng.scene, eng.renderer);
+    const clips = await loadClipPack('assets/anim/all');
+    const hid = params.get('hero') || localStorage.getItem('nb_hero') || 'ashe';
+    this.hero = HEROES.find(h => h.id === hid && h.ready) ?? HEROES[0];
+    this.player = new Player(new HeroModel(this.hero.model), this.input); this.player.tech = this.hero.tech;
+    this.hud.setHero(this.hero.name, this.hero.techName); this.heroPick();
+    await this.player.setup(clips, { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' });
+    for (const def of FLOORS) {
+      const b = new Boss(new HeroModel(def.model), def);
+      await b.setup(clips, { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' }, def.scale);
+      b.weapon = def.weapon === 'staff' ? makeStaff() : def.weapon === 'nodachi' ? makeNodachi() : makeBellOar(); attachWeapon(b.model, b.weapon, clips, 'gs_idle', 0.3, 0.05);
+      this.bosses.push(b); this.trailsB.push(new Trail(eng.scene, def.trail, 0.12, '#ffffff', 0.62));
+    }
+    this.boss = this.bosses[1];
+    this.player.weapon = this.hero.weapon === 'ninjato' ? makeNinjato() : makeKatana(); attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3);
+    { // calibrate the blade rig in the same reference pose the grip was solved in
+      const h = this.player.model, tmp = new THREE.AnimationMixer(h.model), a = tmp.clipAction(h.actions.get('gs_idle')!.getClip());
+      a.play(); a.time = 0.3; tmp.update(0); h.root.updateMatrixWorld(true);
+      this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); a.stop(); tmp.uncacheRoot(h.model); }
+    eng.scene.add(this.player.model.root);
+    this.trailP = new Trail(eng.scene, this.hero.trail, 0.1, this.hero.core, 0.3);
+    this.sparks = new Sparks(eng.scene); this.streaks = new Streaks(eng.scene); this.rings = new Rings(eng.scene); this.glints = new Glints(eng.scene);
+    this.ghosts = new Ghosts(eng.scene, this.player.model, 6, this.hero.ghost);
+    this.wire();
+    const bp = params.get('boss');
+    this.setFloor(bp ? Math.max(0, FLOORS.findIndex(f => f.id === bp)) : (localStorage.getItem('nb_tut') ? 1 : 0));
+    eng.sim = dt => this.sim(dt);
+    eng.render = (a, dt) => this.render(a, dt);
+    addEventListener('keydown', e => this.onKey(e));
+    if (params.get('bot')) { this.bot = params.get('bot') === 'tutor' ? new TutorBot(this) : new Bot(this, SKILLS[params.get('bot')!]); if (this.floor === 0) this.reset(); }
+    if (params.get('fast')) this.eng.timeScale = +params.get('fast')!;
+    this.setMode(params.get('autostart') || this.bot ? 'fight' : 'title');
+    eng.start();
+    (window as any).__game = this;
+    (window as any).__cam = null;   // debug camera override [x,y,z,lx,ly,lz]
+    (window as any).__ready = true;
+  }
+  setFloor(i: number) {
+    if (this.boss) this.eng.scene.remove(this.boss.model.root);
+    this.floor = i; this.boss = this.bosses[i]; this.trailB = this.trailsB[i];
+    this.eng.scene.add(this.boss.model.root);
+    this.hud.setBoss(this.boss.name, this.boss.title);
+    const md = this.boss.def.mood ?? ['#b8c4e0', 1.3, '#ffc89a']; this.arena.setMood(md[0], md[1], md[2]);
+    this.boss.allow = null; this.boss.hpFloor = 0;
+    this.reset();
+    this.hud.setTitleGo(this.floor === 0 ? 'PRESS J TO BEGIN THE LESSON' : 'PRESS J TO BEGIN &nbsp;·&nbsp; T FOR THE LESSON');
+  }
+  heroPick() {
+    const ready = HEROES.filter(h => h.ready);
+    this.hud.setHeroPick(ready.length > 1 ? `<span style="opacity:.5">A</span> &nbsp; ${this.hero.name} &nbsp; <span style="opacity:.5">D</span><div style="font-size:11px;letter-spacing:.3em;color:#a8977c;margin-top:6px">${this.hero.techName.toUpperCase()} · I</div>` : '');
+  }
+  newRun() { resetT(); this.mods = baseMods(); this.owned = []; this.player.maxHp = 100; this.hud.setMarks(this.owned.map(id => MARKS.find(k => k.id === id)!.name)); }
+  setMode(m: Mode) {
+    this.mode = m; this.modeT = 0;
+    this.hud.show('title', m === 'title'); this.hud.show('death', false); this.hud.show('win', false); this.hud.showMarks(m === 'marks' ? this.offers : null, this.sel);
+  }
+  onKey(e: KeyboardEvent) {
+    this.sfx.ensure();
+    if (e.repeat) return;
+    if (this.mode === 'marks') {
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') { this.sel = (this.sel + this.offers.length - 1) % this.offers.length; this.sfx.play('ui'); this.hud.showMarks(this.offers, this.sel); }
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') { this.sel = (this.sel + 1) % this.offers.length; this.sfx.play('ui'); this.hud.showMarks(this.offers, this.sel); }
+      const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && n < this.offers.length) this.sel = n;
+      if (e.code === 'KeyJ' || e.code === 'Enter' || n >= 0) this.takeMark(this.offers[this.sel]);
+      return;
+    }
+    if (this.mode === 'title' && (e.code === 'KeyA' || e.code === 'KeyD')) {
+      const ready = HEROES.filter(h => h.ready); if (ready.length < 2) return;
+      const i = (ready.indexOf(this.hero) + (e.code === 'KeyD' ? 1 : ready.length - 1)) % ready.length;
+      localStorage.setItem('nb_hero', ready[i].id); location.reload(); return;
+    }
+    if (this.mode === 'title' && e.code === 'KeyT') { this.setFloor(0); }
+    if (this.mode === 'title') this.newRun();
+    if (this.mode === 'title' && (e.code === 'KeyJ' || e.code === 'Enter' || e.code === 'KeyT')) { this.input.clearPresses(); this.reset(); this.setMode('fight'); this.sfx.play('bell', 0.7); return; }
+    if (this.mode === 'win' && this.modeT > 2.4 && this.floor + 1 < FLOORS.length && (e.code === 'KeyJ' || e.code === 'Enter')) { this.offers = offer(this.owned); this.sel = 1 % this.offers.length; this.setMode('marks'); this.sfx.play('glintW', 0.8); return; }
+    if (e.code === 'KeyR' && (this.mode === 'dead' || this.mode === 'win' || this.mode === 'fight')) {
+      this.input.clearPresses();
+      // a death (or a finished run) starts the run over at the first real bell; the lesson just restarts itself
+      if (this.floor > 0 && this.mode !== 'fight') { this.newRun(); if (this.floor !== 1) { this.setFloor(1); } else this.reset(); } else this.reset();
+      this.setMode('fight'); return; }
+    if (e.code === 'Escape' && this.mode === 'fight') { this.paused = !this.paused; this.eng.paused = this.paused; this.hud.show('pause', this.paused); }
+  }
+  reset() {
+    const p = this.player, b = this.boss;
+    p.pos.set(0, 0, -5.5); p.yaw = 0; p.hp = p.maxHp; p.focus = 30; p.state = 'free'; p.st = 0; p.move = null; p.push.set(0, 0, 0); p.flashUntil = -9; p.invulnUntil = -9; p.deflectOpen = -1;
+    p.stats = { deflects: 0, perfect: 0, hits: 0, taken: 0, blocks: 0 };
+    b.pos.set(0, 0, 4); b.yaw = Math.PI; b.hp = b.maxHp; b.posture = 0; b.phase = 1; b.queue = []; b.move = null; b.cds.clear(); b.pressure = 0; b.think = 1.0; b.setState('intro'); b.push.set(0, 0, 0);
+    p.anim.stop(0.01); b.anim.stop(0.01);
+    p.savePrev(); b.savePrev();
+    this.camYaw = 0; this.camPos.set(0, 2.6, -11); this.camLook.set(0, 1.3, 0);
+    this.trailP.clear(); this.trailB.clear(); this.eng.timeScale = +(params.get('fast') ?? 1); this.hud.resetChips(); this.bossGlow = 0;
+    this.fightTime = 0;
+    this.tut = this.floor === 0 && (!this.bot || this.bot instanceof TutorBot) ? new Tutorial(this) : null; if (!this.tut) this.hud.tutor('', '', '', '');
+    if (this.floor === 0) b.think = 2.5;
+  }
+  fightTime = 0;
+  /** wire fighter events to fx/sfx */
+  wire() {
+    const p = this.player, b = this.boss;
+    p.onEvent = (e, m?: MoveDef) => {
+      if (e === 'swing' && m?.sfx) setTimeout(() => this.sfx.play(m.sfx!), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000));
+      if (e === 'dodge') { this.sfx.play('dodge'); this.ghostT = 0; }
+      if (e === 'charged') { this.sfx.play('charge'); this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
+      if (e === 'tech') this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2);
+    };
+    for (const bb of this.bosses) this.wireBoss(bb);
+  }
+  wireBoss(b: Boss) {
+    b.onEvent = (e, m?: MoveDef) => {
+      if (e === 'glint' && m) { this.glints.spawn(() => b.blade().clone(), m.red ? '#ff2a2a' : '#ffffff', m.red ? 1.1 : 0.75, m.red ? 0.5 : 0.36); this.sfx.play(m.red ? 'glintR' : 'glintW'); if (m.red) this.rings.spawn(b.pos.clone().setY(0.03), '#ff2020', 0.5, 4.2, 0.5); }
+      if (e === 'start' && m?.sfx) setTimeout(() => this.sfx.play('oar', m.red ? 1.2 : 1), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000 / b.moveSpeed));
+      if (e === 'roar') { this.sfx.play('roar'); this.sfx.play('bell', 1); this.arena.ring(1.6); this.eng.addShake(0.6); this.rings.spawn(b.pos.clone().setY(0.05), '#ff7a33', 0.5, 9, 0.9); this.hud.judge('THE SECOND TOLL', '#ffb07a'); this.bossGlow = 1; }
+      if (e === 'broken') { this.tut?.ev('broken'); this.sfx.play('break'); this.arena.ring(1.2); this.hud.judge('BROKEN', '#ffffff'); this.eng.addHitstop(0.11); this.streaks.emit(b.pos.clone().setY(1.3), new THREE.Vector3(0, 1, 0), 50, 9, '#ffb070', { spread: 1, life: 0.35 }); this.eng.addShake(0.8); this.rings.spawn(b.pos.clone().setY(0.04), '#ffa060', 0.4, 3.2, 0.35); }
+      if (e === 'dead') { this.sfx.play('bossDie'); this.sfx.play('bell', 1.1); this.arena.ring(2); }
+    };
+  }
+  /** stamp unstamped presses with their sim time (real key time mapped through the current time scale) */
+  stamp() {
+    const e = this.eng;
+    for (const pr of this.input.presses) if (pr.s === undefined) pr.s = e.simTime - Math.max(0, e.stepWall - pr.t) / 1000 * e.scaleNow;
+  }
+  sim(dt: number) {
+    const p = this.player, b = this.boss, now = this.eng.simTime;
+    this.rig.restore();
+    p.savePrev(); b.savePrev(); this.modeT += dt;
+    this.bot?.step();
+    this.stamp();
+    if (this.mode !== 'fight' && this.mode !== 'dead' && this.mode !== 'win') { this.input.clearPresses(); p.anim.update(dt, new THREE.Vector2(), T.RUN); b.anim.update(dt, new THREE.Vector2(), 2); return; }
+    if (this.mode === 'fight') this.fightTime += dt;
+    // lock axis from player to boss
+    const ax = b.pos.clone().sub(p.pos).setY(0); if (ax.lengthSq() > 0.01) this.axis.copy(ax.normalize());
+    const camFwd = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
+    if (this.mode === 'fight' || this.mode === 'dead') {
+      const pr = p.step(dt, now, b, camFwd);
+      p.dodgeAnim();
+      if (pr.hit && p.move && p.inSector(b, p.move.reach ?? 2.5, p.move.arc ?? 1.2) && b.state !== 'dead') this.playerHits(pr.hit, now);
+    }
+    if (this.mode === 'fight' || this.mode === 'win' || this.mode === 'dead') {
+      const br = b.step(dt, now, p);
+      if (br.hit && b.move && b.inSector(p, b.move.reach ?? 3, b.move.arc ?? 1.2) && this.mode === 'fight') this.bossHits(br.hit, now);
+    }
+    separate(p, b);
+    // locomotion blend from local velocity
+    const lv = (f: { yaw: number; vel: THREE.Vector3 }) => { const s = Math.sin(f.yaw), c = Math.cos(f.yaw); return new THREE.Vector2(f.vel.x * c - f.vel.z * s, f.vel.x * s + f.vel.z * c); };
+    p.anim.update(dt, lv(p), T.RUN); b.anim.update(dt, lv(b), 2.2);
+    // trails
+    if (p.state === 'move' && !p.move?.blade && p.move?.trail && p.moveT >= p.move.trail[0] && p.moveT <= p.move.trail[1]) { p.blade(); this.trailP.push(p.bladeB, p.bladeT); }
+    if (b.state === 'attack' && b.move?.trail && b.moveT >= b.move.trail[0] && b.moveT <= b.move.trail[1]) { b.blade(); this.trailB.push(b.bladeB, b.bladeT); this.trailB.boost = b.move.red ? 0.9 : 0.5; }
+    // afterimages during the dash
+    if (p.state === 'dodge' && p.st < 0.24) { this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.04; p.model.root.position.copy(p.pos); p.model.root.rotation.y = p.yaw; this.ghosts.snap(0.24, 0.16); } }
+    // modes
+    if (this.mode === 'fight' && p.hp <= 0) { this.mode = 'dead'; this.modeT = 0; this.record(false); }
+    if (this.mode === 'dead' && this.modeT > 1.3 && this.modeT - dt <= 1.3) this.hud.show('death', true, this.deathTip());
+    if (this.mode === 'fight' && b.state === 'dead') { this.hud.tutor('', '', '', ''); this.mode = 'win'; this.modeT = 0; this.eng.dip(0.25, 1.2); this.record(true); }
+    if (this.bot && (this.mode === 'dead' || this.mode === 'win') && this.modeT > 0.5) { this.input.clearPresses(); this.reset(); this.setMode('fight'); }
+    if (this.mode === 'win' && this.modeT > 2.4 && this.modeT - dt <= 2.4) {
+      const ORD = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH', 'NINTH'];
+      const next = FLOORS[this.floor + 1], last = !next;
+      if (this.floor === 0) localStorage.setItem('nb_tut', '1');
+      const line = this.floor === 0 ? 'the warden yields. the tower opens' : `${b.name.replace('THE ', 'the ').toLowerCase()} is still`;
+      this.hud.setWin(`THE ${ORD[this.floor]} BELL`, last ? line + '. the tower is silent, for now' : line, last ? 'R  TO CLIMB AGAIN' : `J  ONWARD, TO ${next.name.replace('THE ', 'THE ')}`);
+      const s = p.stats, m = Math.floor(this.fightTime / 60), sec = Math.floor(this.fightTime % 60);
+      this.hud.show('win', true, `${m}:${String(sec).padStart(2, '0')} &nbsp;·&nbsp; ${s.deflects} deflects &nbsp;·&nbsp; ${s.perfect} perfect dodges &nbsp;·&nbsp; ${s.taken} hits taken`);
+    }
+  }
+  takeMark(m: Mark) {
+    m.apply(this.mods, this.player); this.owned.push(m.id); this.hud.setMarks(this.owned.map(id => MARKS.find(k => k.id === id)!.name));
+    this.sfx.play('bell', 0.6); this.input.clearPresses(); this.setFloor(this.floor + 1); this.setMode('fight');
+  }
+  record(win: boolean) {
+    const p = this.player, b = this.boss;
+    this.results.push({ win, t: +this.fightTime.toFixed(1), bossHp: +(b.hp / b.maxHp).toFixed(2), phase: b.phase, hp: +(p.hp / p.maxHp).toFixed(2), ...p.stats });
+  }
+  deathTip() {
+    const tips = ['A white glint can be deflected. Tap K as the strike lands, not before.', 'Red glint: no blade can stop it. Dash through, toward him or to the side.',
+      'Dash at the very last moment to slow time, then cut: the Flash Counter.', 'Mashing K shortens your deflect window. One clean press.',
+      'His second swing waits. Watch the oar, not the rhythm.', 'Too many free hits and he answers. Strike, then step out.', 'Deflect the last swing of a string and he reels.'];
+    return tips[Math.floor(Math.random() * tips.length)];
+  }
+  contactPoint() { const p = this.player, b = this.boss; return p.pos.clone().lerp(b.pos, 0.6).setY(1.25); }
+  playerHits(m: MoveDef, now: number) {
+    const p = this.player, b = this.boss; p.hitThisMove = true;
+    const M = this.mods;
+    let dmg = (m.dmg ?? 8) * (m.id === 'FC' ? M.fc * M.light : m.weight === 'light' ? M.light : M.heavy);
+    if (m.id === 'SEV') dmg = Math.max(dmg, b.maxHp * (0.15 + M.sev));
+    if (m.id === 'SEV' && this.tut?.finale) dmg = b.hp;
+    this.tut?.ev('hit', m.id); if (m.id === 'SEV') this.tut?.ev('sever');
+    const res = b.takeHit({ ...m, dmg, posture: (m.posture ?? 0) * M.posture }, now);
+    if (M.lifesteal) p.hp = Math.min(p.maxHp, p.hp + M.lifesteal);
+    p.stats.hits++; p.focus = Math.min(p.maxFocus, p.focus + (m.weight === 'light' ? 2.5 : 5) * M.focusGain);
+    const at = this.contactPoint(), tip = p.blade().clone();
+    const hitAt = tip.distanceTo(at) < 1.2 ? tip.lerp(at, 0.5) : at;
+    const heavy = m.weight !== 'light';
+    const sw = this.pTipV.lengthSq() > 1 ? this.pTipV.clone().normalize() : this.axis.clone().cross(new THREE.Vector3(0, 1, 0));
+    this.streaks.emit(hitAt, sw, heavy ? 34 : 18, heavy ? 15 : 11, '#ff8a3a', { spread: 0.35, life: heavy ? 0.26 : 0.18 });
+    this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, '#ff5a2a', { spread: 0.6, life: 0.16 });
+    this.sparks.emit(hitAt, heavy ? 14 : 6, 2.5, '#ffb070', { size: 0.03, life: 0.5, grav: 3 });
+    this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
+    this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.streaks.emit(hitAt, this.axis, 40, 14, '#7ab8ff', { spread: 0.8, life: 0.22 }); this.glints.spawn(() => hitAt, '#bfe0ff', 1.0, 0.12, DOT()); }
+    this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
+    this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
+    this.bossFlash = 1; b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
+    if (m.id === 'SEV') { this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge('SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
+    if (res === 'phase') this.eng.addHitstop(0.18);
+    if (res === 'dead') { this.eng.addHitstop(0.3); impactFrame(this.canvas, 45); this.hud.judge('STILLED', '#ffffff'); }
+    this.fovKick = heavy ? 1.6 : 0.6;
+  }
+  bossHits(m: MoveDef, now: number) {
+    const p = this.player, b = this.boss;
+    const r = p.defend(now, !!m.red, b);
+    const tk = m.id + ':' + r; this.tally[tk] = (this.tally[tk] ?? 0) + 1;
+    this.tut?.ev(r, m.red ? 'red' : '');
+    if (r === 'evade') return;
+    b.hitThisMove = true;
+    if (r === 'perfect') {
+      const M = this.mods; const rr = M.tollFlash && m.red;
+      p.perfectDone = true; p.stats.perfect++; p.flashUntil = now + T.FLASH_WIN * (rr ? 2 : 1); p.focus = Math.min(p.maxFocus, p.focus + (10 + (rr ? 20 : 0)) * M.focusGain);
+      this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.hud.judge('FLASH', '#ffc48a', true);
+      this.ghosts.snap(0.45, 0.24); this.rings.spawn(p.pos.clone().setY(1.0), '#ffb36a', 0.3, 1.5, 0.18, this.axis.clone());
+      return;
+    }
+    if (r === 'deflect') {
+      p.stats.deflects++; p.deflectOpen = -1; p.focus = Math.min(p.maxFocus, p.focus + 12 * this.mods.focusGain); p.hp = Math.min(p.maxHp, p.hp + this.mods.deflectHeal);
+      p.setState('deflected'); p.anim.play('gs_blocked_impact', 0.03, 0.1);
+      const at = p.blade().clone().lerp(b.blade().clone(), 0.2);
+      const bd = this.bTipV.lengthSq() > 1 ? this.bTipV.clone().normalize() : this.axis.clone().negate();
+      const up = new THREE.Vector3(0, 1, 0), side = bd.clone().cross(this.axis).normalize();
+      this.streaks.emit(at, bd.clone().multiplyScalar(-0.3).add(up).addScaledVector(side, 0.8), 34, 16, '#ffd38a', { spread: 0.5, life: 0.3 });
+      this.streaks.emit(at, bd.clone().multiplyScalar(-0.3).add(up).addScaledVector(side, -0.8), 34, 16, '#ffd38a', { spread: 0.5, life: 0.3 });
+      this.sparks.emit(at, 16, 3, '#ffcf8a', { size: 0.03, life: 0.7, grav: 4 });
+      this.glints.spawn(() => at, '#fff2d8', 0.9, 0.08, DOT());
+      this.rings.spawn(at, '#ffe0b0', 0.1, 0.9, 0.12, this.axis.clone());
+      this.sfx.play('clang'); this.arena.ring(0.25);
+      this.eng.addHitstop(0.07); this.eng.addShake(0.3); this.eng.kick.addScaledVector(this.axis, -0.06);
+      p.push.addScaledVector(this.axis, -1.2);
+      const res = b.deflected({ ...m, posture: (m.posture ?? 10) * this.mods.posture });
+      if (res === 'recoil') { this.eng.addHitstop(0.03); }
+      return;
+    }
+    if (r === 'block') {
+      p.stats.blocks++; const chip = (m.dmg ?? 15) * 0.15 * b.def.dmgMul * this.mods.blockCost; p.hp -= chip; p.focus -= (m.dmg ?? 15) * 1.1 * this.mods.blockCost;
+      this.sfx.play('block'); this.streaks.emit(p.blade().clone(), new THREE.Vector3(0, 1, 0).addScaledVector(this.axis, -0.5), 12, 7, '#d08850', { spread: 0.8, life: 0.15 });
+      this.eng.addHitstop(0.05); this.eng.addShake(0.25); p.push.addScaledVector(this.axis, -2.4);
+      b.posture = Math.min(b.maxPosture, b.posture + (m.posture ?? 10) * 0.35);
+      if (p.focus <= 0) { p.focus = 0; p.setState('hurt'); p.anim.play('gs_unblocked_impact', 0.04, 0); this.hud.judge('GUARD BROKEN', '#ff9a7a'); this.sfx.play('hurt'); p.push.addScaledVector(this.axis, -2); }
+      else { p.setState('blockstun'); p.anim.play('gs_blocked_impact', 0.03, 0); }
+      return;
+    }
+    // clean hit
+    const dmg = params.get('god') ? 0 : (m.dmg ?? 15) * b.def.dmgMul;
+    p.hp = Math.max(0, p.hp - dmg); p.stats.taken++;
+    if (p.move) p.endMove(0.03);
+    const big = dmg >= 26;
+    p.setState(p.hp <= 0 ? 'dead' : big ? 'down' : 'hurt');
+    p.anim.play(p.hp <= 0 ? 'ss_death_back' : 'gs_unblocked_impact', 0.04, 0);
+    if (p.hp <= 0) { p.startMove({ id: 'death', clip: 'ss_death_back', warp: [[0, 0], [2.3, 2.3]], end: 2.3, rm: 0.6 }); this.sfx.play('death'); this.arena.ring(1.2); this.eng.dip(0.3, 0.8); }
+    p.push.addScaledVector(this.axis, big ? -5 : -3);
+    this.sparks.emit(p.pos.clone().setY(1.2), 26, 5, '#ff3a2a', { size: 0.04 });
+    this.sfx.play('hurt'); this.sfx.play('hitH', 0.7);
+    this.eng.addHitstop(m.hitstop ?? 0.07); this.eng.addShake((m.shake ?? 0.4) + 0.2); this.playerFlash = 1;
+  }
+  render(alpha: number, dt: number) {
+    const p = this.player, b = this.boss, cam = this.eng.camera;
+    p.applyVisual(alpha); b.applyVisual(alpha);
+    p.model.root.updateMatrixWorld(true); b.model.root.updateMatrixWorld(true);
+    const rw = p.rigWant;
+    if (rw && BA[rw.id]) {
+      if (this.rig.anim !== BA[rw.id] || this.rig.fading) { this.rig.play(BA[rw.id]); this.rigTrailT = -1; this.rigTrailId = rw.id; }
+      this.rig.apply(dt, rw.t);
+      // trail straight from the authored path, sampled at 240 Hz between frames
+      const m = p.move;
+      if (m?.blade === rw.id && m.trail) {
+        const from = Math.max(this.rigTrailT < 0 ? m.trail[0] : this.rigTrailT, m.trail[0]), to = Math.min(rw.t, m.trail[1]);
+        const bb = new THREE.Vector3(), tt = new THREE.Vector3();
+        for (let t = from; t <= to; t += 1 / 240) if (this.rig.bladeAt(t, bb, tt)) this.trailP.push(bb, tt, (rw.t - t) * 0.6);
+        this.rigTrailT = Math.max(this.rigTrailT, to + 1e-4);
+      }
+    } else { if (this.rig.active && !this.rig.fading) this.rig.stop(0.1); this.rig.apply(dt); }
+    p.model.spring?.update(dt); b.model.spring?.update(dt);
+    { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
+    this.streaks.update(dt);
+    // stormpalm: arcs crawling over the off-hand while it charges and strikes
+    if (p.move?.id === 'PALM' && p.moveT < 0.26) { const hp = p.model.bones.get('hand_l')?.getWorldPosition(new THREE.Vector3()); if (hp) { this.sparks.emit(hp, 4, 2.5, '#9fd0ff', { size: 0.03, life: 0.12, grav: 0 }); if (Math.random() < 0.3) this.glints.spawn(() => hp.clone(), '#cfe6ff', 0.5, 0.06); } }
+    this.tut?.update(dt);
+    // camera: behind the player on the lock axis, slight right shoulder, looking past the player to the boss
+    const pp = p.model.root.position, bp = b.model.root.position;
+    const wantYaw = Math.atan2(bp.x - pp.x, bp.z - pp.z); let d = wantYaw - this.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const dist = pp.distanceTo(bp); const rate = dist < 1.6 ? 2 : 7;
+    this.camYaw += d * Math.min(1, dt * rate);
+    const f = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw)), right = new THREE.Vector3(-f.z, 0, f.x);
+    // close quarters: pull back, up and wider to the side so both bodies and both blades stay readable
+    const close = Math.max(0, 3.2 - dist) / 3.2;
+    const back = 4.5 + Math.min(dist, 10) * 0.14 + close * 0.6;
+    const want = pp.clone().addScaledVector(f, -back).addScaledVector(right, 1.5 + close * 1.3).setY(2.05 + Math.min(dist, 10) * 0.06 + close * 0.3);
+    const lim = 15; const r = Math.hypot(want.x, want.z); if (r > lim) { want.x *= lim / r; want.z *= lim / r; }
+    this.camPos.lerp(want, Math.min(1, dt * 10));
+    const look = pp.clone().setY(1.3).lerp(bp.clone().setY(1.6), Math.min(0.62, 0.45 + dist * 0.03));
+    this.camLook.lerp(look, Math.min(1, dt * 12));
+    // backlight: the rim sits beyond the boss, facing the camera, so both fighters get an edge against the dark
+    this.arena.rim.position.copy(bp).addScaledVector(f, 9).setY(3.2).addScaledVector(right, -3); this.arena.rim.target.position.copy(pp).lerp(bp, 0.5).setY(1.2);
+    const sh = this.eng.shakeOffset(new THREE.Vector3());
+    cam.position.copy(this.camPos).add(sh); cam.lookAt(this.camLook.clone().addScaledVector(sh, 0.5));
+    const ov = (window as any).__cam as number[] | null; if (ov) { cam.position.set(ov[0], ov[1], ov[2]); cam.lookAt(ov[3], ov[4], ov[5]); }
+    this.fovKick *= Math.exp(-dt * 8); cam.fov = 38 - this.fovKick; cam.updateProjectionMatrix();
+    // flashes
+    this.bossFlash *= Math.exp(-dt * 26); this.playerFlash *= Math.exp(-dt * 16);
+    b.model.flash(this.bossFlash * 0.1 + (b.state === 'broken' ? 0.05 + 0.035 * Math.sin(performance.now() / 90) : 0), b.state === 'broken' ? '#ff8a3a' : '#ffd8b0');
+    p.model.flash(this.playerFlash * 0.25, '#ff2a1a');
+    // boss weapon glows hotter in phase 2
+    if (b.weapon) { const gc = new THREE.Color(b.def.glow); for (const m of b.weapon.glow) (m as THREE.MeshBasicMaterial).color.setRGB(gc.r * 1.5 + this.bossGlow * 3, gc.g * 1.5 + this.bossGlow * 0.9, gc.b * 1.5); }
+    this.arena.update(dt); this.trailP.update(dt); this.trailB.update(dt); this.sparks.update(dt); this.rings.update(dt); this.glints.update(dt); this.ghosts.update(dt);
+    // post: chroma on dips
+    const dip = this.eng.scaleNow < 0.9 ? 1 : 0; const ch = this.eng.chroma.offset as THREE.Vector2; ch.x += ((dip ? 0.0025 : 0) - ch.x) * Math.min(1, dt * 10); ch.y = ch.x * 0.5;
+    const sev = b.severable && p.pos.distanceTo(b.pos) < 3.6 && this.mode === 'fight';
+    this.hud.update(dt, { bossHp: b.hp / b.maxHp, posture: b.posture / b.maxPosture, broken: b.state === 'broken', hp: p.hp / p.maxHp, focus: p.focus / p.maxFocus, sever: sev,
+      bossVisible: this.mode !== 'title', stats: params.get('debug') ? `${this.eng.fps.toFixed(0)} fps\np:${p.state} ${p.move?.id ?? ''}\nb:${b.state} ${b.move?.id ?? ''} ph${b.phase}` : '' });
+  }
+}

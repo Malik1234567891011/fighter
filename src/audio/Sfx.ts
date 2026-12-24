@@ -1,0 +1,96 @@
+/** Sound: recorded/generated samples layered at runtime (random take, pitch/level variation) with a stone-hall reverb send,
+ *  plus a few synthesized sub layers for weight. Recipes map game events to layers. */
+type Layer = { s?: string; synth?: (t: number, k: number) => void; gain?: number; pitch?: [number, number]; delay?: number; wet?: number };
+
+export class Sfx {
+  ctx: AudioContext; master: GainNode; private verbIn: GainNode; private noiseBuf: AudioBuffer;
+  private bufs = new Map<string, AudioBuffer[]>(); private last = new Map<string, number>();
+  muted = false; ready = false; private amb: AudioBufferSourceNode | null = null; private ambGain!: GainNode;
+  constructor() {
+    const c = this.ctx = new AudioContext({ latencyHint: 'interactive' });
+    this.master = c.createGain(); this.master.gain.value = 0.85;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 3; comp.attack.value = 0.003; comp.release.value = 0.15; comp.knee.value = 6;
+    this.master.connect(comp).connect(c.destination);
+    const n = c.sampleRate; this.noiseBuf = c.createBuffer(1, n, c.sampleRate); const d = this.noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const ir = c.createBuffer(2, c.sampleRate * 3.4, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3.6) * (i < 300 ? i / 300 : 1); }
+    const verb = c.createConvolver(); verb.buffer = ir; this.verbIn = c.createGain(); this.verbIn.gain.value = 0.22;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+    this.verbIn.connect(lp).connect(verb).connect(this.master);
+    this.load();
+  }
+  private async load() {
+    try {
+      const man: Record<string, string[]> = await fetch('assets/sfx/manifest.json').then(r => r.json());
+      await Promise.all(Object.entries(man).map(async ([name, files]) => {
+        const list = await Promise.all(files.map(f => fetch('assets/sfx/' + f).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b))));
+        this.bufs.set(name, list);
+      }));
+      this.ready = true;
+    } catch (e) { console.warn('sfx load failed', e); }
+  }
+  ensure() { if (this.ctx.state === 'suspended') this.ctx.resume(); this.startAmbience(); }
+  startAmbience() {
+    if (this.amb || !this.ready || !this.bufs.get('ambience')) return;
+    const s = this.ctx.createBufferSource(); s.buffer = this.bufs.get('ambience')![0]; s.loop = true;
+    this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = 0.55; s.connect(this.ambGain).connect(this.master); s.start(); this.amb = s;
+  }
+  private sample(t: number, name: string, gain = 1, pitch: [number, number] = [0.96, 1.05], wet = 0.25) {
+    const list = this.bufs.get(name); if (!list?.length) return;
+    // avoid repeating the same take twice in a row
+    let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === this.last.get(name)) i = (i + 1) % list.length; this.last.set(name, i);
+    const s = this.ctx.createBufferSource(); s.buffer = list[i]; s.playbackRate.value = pitch[0] + Math.random() * (pitch[1] - pitch[0]);
+    const g = this.ctx.createGain(); g.gain.value = gain; s.connect(g); g.connect(this.master);
+    if (wet > 0) { const w = this.ctx.createGain(); w.gain.value = wet; g.connect(w).connect(this.verbIn); }
+    s.start(t);
+  }
+  private sub(t: number, f0: number, f1: number, dur: number, vol: number) {
+    const o = this.ctx.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  private tick(t: number, vol: number, f = 6000) {
+    const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = f;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    s.connect(hp).connect(g).connect(this.master); s.start(t, Math.random() * 0.5); s.stop(t + 0.04);
+  }
+  private riser(t: number, vol: number) {
+    const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.5);
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 4;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(f).connect(g).connect(this.master); o.start(t); o.stop(t + 0.65);
+  }
+  play(name: string, k = 1) {
+    if (this.muted || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime + 0.002;
+    switch (name) {
+      case 'swing1': case 'swing2': case 'swing3': this.sample(t, 'swing_l', 0.8 * k, [0.98, 1.12], 0.12); break;
+      case 'swingH': this.sample(t, 'swing_h', 0.9 * k, [0.94, 1.04], 0.15); break;
+      case 'swingC': this.sample(t, 'swing_c', 1.0 * k, [0.95, 1.03], 0.25); break;
+      case 'oar': this.sample(t, 'oar_swing', 0.95 * k, [0.9, 1.0], 0.3); break;
+      case 'hit': this.sample(t, 'hit_l', 0.95 * k, [0.96, 1.08], 0.18); this.sub(t, 140, 60, 0.12, 0.5 * k); this.tick(t, 0.25 * k); break;
+      case 'hitH': this.sample(t, 'hit_h', 1.0 * k, [0.94, 1.03], 0.25); this.sub(t, 110, 42, 0.22, 0.8 * k); this.tick(t, 0.3 * k, 4500); break;
+      case 'clang': this.sample(t, 'deflect', 1.0 * k, [0.97, 1.06], 0.45); this.sample(t, 'glint_w', 0.35 * k, [1.25, 1.4], 0.5); this.sub(t, 160, 70, 0.1, 0.55 * k); this.tick(t, 0.4 * k, 7000); break;
+      case 'block': this.sample(t, 'block', 0.95 * k, [0.95, 1.05], 0.25); this.sub(t, 120, 55, 0.14, 0.5 * k); break;
+      case 'bell': this.sample(t, 'bell', 0.8 * k, [0.99, 1.01], 0.35); break;
+      case 'glintW': this.sample(t, 'glint_w', 0.75 * k, [1.0, 1.06], 0.4); break;
+      case 'glintR': this.sample(t, 'glint_r', 0.95 * k, [0.97, 1.02], 0.4); break;
+      case 'dodge': this.sample(t, 'dash', 0.7 * k, [0.95, 1.1], 0.1); break;
+      case 'perfect': this.sample(t, 'flash', 0.9 * k, [1, 1], 0.5); break;
+      case 'hurt': this.sample(t, 'hurt', 0.9 * k, [0.94, 1.04], 0.15); this.sub(t, 100, 45, 0.18, 0.6 * k); break;
+      case 'break': this.sample(t, 'break', 1.0 * k, [0.98, 1.02], 0.4); this.sample(t, 'deflect', 0.6 * k, [0.8, 0.85], 0.5); this.sub(t, 80, 30, 0.6, 0.9 * k); break;
+      case 'sever': this.sample(t, 'sever', 1.0 * k, [0.98, 1.02], 0.45); this.sub(t, 70, 28, 0.9, 1.0 * k); break;
+      case 'step': this.sample(t, 'step', 0.35 * k, [0.9, 1.1], 0.08); break;
+      case 'charge': this.riser(t, 0.12 * k); break;
+      case 'sheathe': this.sample(t, 'sheathe', 0.8 * k, [1, 1], 0.3); break;
+      case 'roar': this.sample(t, 'roar', 1.0 * k, [0.95, 1], 0.5); break;
+      case 'bossDie': this.sample(t, 'boss_die', 1.0 * k, [1, 1], 0.5); break;
+      case 'death': this.sample(t, 'death', 0.9 * k, [1, 1], 0.4); this.sample(t + 0.4, 'bell', 0.6 * k, [0.9, 0.9], 0.6); break;
+      case 'storm': this.sample(t, 'storm', 0.95 * k, [0.97, 1.05], 0.3); break;
+      case 'stormHit': this.sample(t, 'storm_hit', 1.0 * k, [0.96, 1.04], 0.35); this.sub(t, 90, 36, 0.3, 0.8 * k); break;
+      case 'ui': this.sample(t, 'glint_w', 0.4 * k, [1.4, 1.4], 0.3); break;
+    }
+  }
+  /** layered sound (generic) */
+  layer(ls: Layer[]) { const t = this.ctx.currentTime + 0.002; for (const l of ls) { if (l.s) this.sample(t + (l.delay ?? 0), l.s, l.gain ?? 1, l.pitch, l.wet); l.synth?.(t, l.gain ?? 1); } }
+}

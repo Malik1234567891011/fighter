@@ -1,0 +1,83 @@
+import type { Warp } from '../anim/Animator';
+import { BA } from './BladeAnims';
+
+/** A move: one clip segment played through a time warp, with phases in MOVE time (seconds).
+ *  active: hit window. cancel: earliest times other actions may interrupt. rm: root-motion scale (0 = in place).
+ *  lunge: extra forward travel toward the target during [lunge[0], lunge[1]] up to lunge[2] metres, stopping at contact. */
+export interface MoveDef {
+  id: string;
+  clip: string;
+  warp: Warp;
+  end: number;
+  active?: [number, number];
+  reach?: number;          // metres from the attacker's centre
+  arc?: number;            // half-angle (radians) of the hit sector
+  dmg?: number;
+  posture?: number;        // posture damage dealt
+  hitstop?: number;        // seconds
+  shake?: number;
+  weight?: 'light' | 'heavy' | 'charged' | 'severance';
+  cancel?: { attack?: number; dodge?: number; deflect?: number };
+  next?: string;           // light chain
+  heavyBranch?: string;    // heavy pressed during the cancel window
+  rm?: number;
+  lunge?: [number, number, number];
+  turn?: number;           // max turn rate toward the target during startup (rad/s)
+  fadeIn?: number;
+  trail?: [number, number];  // when to draw the blade trail
+  /** boss-only: telegraph colour and the wind-up glint time */
+  red?: boolean;
+  glint?: number;
+  sfx?: string;
+  /** authored BladeRig swing id (pose-driven, no clip) */
+  blade?: string;
+}
+
+// Blade (Ryuga). Clip times come from tools/analyze.mjs hand-speed peaks: gs_combo strikes at 0.73 / 1.67 / 2.57 s.
+export const BLADE: Record<string, MoveDef> = {
+  L1: { id: 'L1', clip: 'gs_combo', warp: [[0, 0.3], [0.09, 0.56], [0.17, 0.98], [0.40, 1.22]], end: 0.44, active: [0.105, 0.165], reach: 2.5, arc: 1.25,
+    dmg: 7, posture: 3, hitstop: 0.045, shake: 0.18, weight: 'light', cancel: { attack: 0.19, dodge: 0.2, deflect: 0.2 }, next: 'L2', heavyBranch: 'H2',
+    rm: 0.55, lunge: [0.03, 0.15, 1.0], turn: 14, trail: [0.08, 0.24], sfx: 'swing1' },
+  L2: { id: 'L2', clip: 'gs_combo', warp: [[0, 1.24], [0.08, 1.5], [0.17, 1.92], [0.40, 2.14]], end: 0.44, active: [0.10, 0.165], reach: 2.5, arc: 1.25,
+    dmg: 7, posture: 3, hitstop: 0.045, shake: 0.18, weight: 'light', cancel: { attack: 0.19, dodge: 0.2, deflect: 0.2 }, next: 'L3', heavyBranch: 'H2',
+    rm: 0.55, lunge: [0.02, 0.15, 1.0], turn: 14, trail: [0.07, 0.24], sfx: 'swing2' },
+  L3: { id: 'L3', clip: 'gs_combo', warp: [[0, 2.16], [0.09, 2.4], [0.19, 2.84], [0.46, 3.2]], end: 0.5, active: [0.11, 0.18], reach: 2.6, arc: 1.3,
+    dmg: 8, posture: 4, hitstop: 0.055, shake: 0.22, weight: 'light', cancel: { attack: 0.22, dodge: 0.22, deflect: 0.22 }, next: 'L4', heavyBranch: 'H2',
+    rm: 0.55, lunge: [0.02, 0.16, 1.1], turn: 14, trail: [0.08, 0.26], sfx: 'swing3' },
+  L4: { id: 'L4', clip: 'gs_low_slash', warp: [[0, 0.12], [0.13, 0.46], [0.22, 0.72], [0.56, 1.28]], end: 0.6, active: [0.15, 0.21], reach: 2.8, arc: 1.4,
+    dmg: 14, posture: 7, hitstop: 0.075, shake: 0.35, weight: 'heavy', cancel: { attack: 0.42, dodge: 0.3, deflect: 0.32 },
+    rm: 0.6, lunge: [0.04, 0.18, 1.4], turn: 12, trail: [0.12, 0.3], sfx: 'swingH' },
+  H1: { id: 'H1', clip: 'gs_power_slash', warp: [[0, 0.05], [0.26, 0.56], [0.35, 0.86], [0.74, 1.75]], end: 0.78, active: [0.29, 0.35], reach: 2.9, arc: 1.2,
+    dmg: 18, posture: 10, hitstop: 0.085, shake: 0.45, weight: 'heavy', cancel: { attack: 0.55, dodge: 0.42, deflect: 0.45 },
+    rm: 0.5, lunge: [0.18, 0.33, 1.6], turn: 10, trail: [0.25, 0.42], sfx: 'swingH' },
+  /** heavy from inside a light string: faster wind-up (the string already loaded it) */
+  H2: { id: 'H2', clip: 'gs_power_slash', warp: [[0, 0.4], [0.12, 0.58], [0.21, 0.86], [0.6, 1.75]], end: 0.64, active: [0.15, 0.21], reach: 2.9, arc: 1.25,
+    dmg: 16, posture: 9, hitstop: 0.085, shake: 0.42, weight: 'heavy', cancel: { attack: 0.45, dodge: 0.32, deflect: 0.36 },
+    rm: 0.5, lunge: [0.04, 0.19, 1.5], turn: 10, trail: [0.11, 0.28], sfx: 'swingH' },
+  /** released after holding heavy: a spinning cut that travels */
+  CH: { id: 'CH', clip: 'gs_spin_attack', warp: [[0, 0.72], [0.1, 0.95], [0.2, 1.22], [0.62, 1.88]], end: 0.66, active: [0.09, 0.2], reach: 3.1, arc: 3.14,
+    dmg: 28, posture: 20, hitstop: 0.12, shake: 0.7, weight: 'charged', cancel: { dodge: 0.42, deflect: 0.48 },
+    rm: 0.45, lunge: [0, 0.18, 2.0], turn: 8, trail: [0.05, 0.3], sfx: 'swingC' },
+  /** Flash Counter: after a perfect dodge, light becomes this fast cut that closes distance */
+  FC: { id: 'FC', clip: 'gs_combo', warp: [[0, 2.3], [0.05, 2.42], [0.13, 2.84], [0.34, 3.2]], end: 0.38, active: [0.06, 0.13], reach: 3.6, arc: 1.5,
+    dmg: 22, posture: 16, hitstop: 0.09, shake: 0.4, weight: 'heavy', cancel: { attack: 0.2, dodge: 0.18, deflect: 0.2 }, next: 'L4',
+    rm: 0.5, lunge: [0, 0.1, 3.5], turn: 30, trail: [0.03, 0.2], sfx: 'swingC' },
+  /** Severance: execution on a Broken boss */
+  SEV: { id: 'SEV', clip: 'gs_jump_attack', warp: [[0, 0.35], [0.32, 0.95], [0.52, 1.2], [1.05, 2.1]], end: 1.1, active: [0.46, 0.53], reach: 4, arc: 3.14,
+    dmg: 90, posture: 0, hitstop: 0.3, shake: 1.0, weight: 'severance', rm: 0.0, lunge: [0.05, 0.46, 6], turn: 20, trail: [0.4, 0.6], sfx: 'swingC' },
+};
+
+/** derive a blade move's windows from its authored swing: contact at `hit`, cancels shortly after */
+function fromSwing(m: MoveDef, o: { act?: number; atk?: number; dodge?: number; def?: number } = {}): MoveDef {
+  const sw = BA[m.blade ?? m.id]; if (!sw) return m;
+  const h = sw.hit;
+  return { ...m, blade: m.blade ?? m.id, warp: [[0, 0], [1, 1]], end: sw.end, rm: 0, active: [h - 0.02, h + (o.act ?? 0.045)], trail: [h - 0.06, h + 0.07],
+    cancel: { attack: h + (o.atk ?? 0.09), dodge: h + (o.dodge ?? 0.06), deflect: h + (o.def ?? 0.07) } };
+}
+for (const id of ['L1', 'L2', 'L3']) BLADE[id] = fromSwing(BLADE[id]);
+BLADE.L4 = fromSwing(BLADE.L4, { atk: 0.3, dodge: 0.14, def: 0.16 });
+BLADE.H1 = fromSwing(BLADE.H1, { act: 0.06, atk: 0.26, dodge: 0.12, def: 0.15 });
+BLADE.H2 = fromSwing(BLADE.H2, { atk: 0.26, dodge: 0.12, def: 0.15 });
+BLADE.CH = fromSwing(BLADE.CH, { act: 0.16, atk: 0.4, dodge: 0.24, def: 0.3 });
+BLADE.FC = fromSwing(BLADE.FC, { atk: 0.1, dodge: 0.1, def: 0.12 });
+BLADE.SEV = fromSwing(BLADE.SEV, { act: 0.06, atk: 0.5, dodge: 0.45, def: 0.5 });

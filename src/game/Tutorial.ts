@@ -1,0 +1,102 @@
+import type { Game } from './Game';
+
+/** Floor 0. A director that runs beside a real fight with the Bell Warden: one skill per step, each step waits until the
+ *  player has actually done the thing (not just pressed the key), and the two timing skills get a slow-motion "NOW" freeze
+ *  the first few times so the window can be seen and felt. The player cannot die here; the Warden cannot fall until severed. */
+interface Step {
+  key: string; title: string; body: string; need: number;
+  allow: string[] | null;               // Warden patterns allowed ([] = he waits)
+  count: (ev: string, d?: any) => boolean;
+  assist?: 'deflect' | 'dodge';
+  enter?: (g: Game) => void;
+}
+const LIGHTS = ['L1', 'L2', 'L3', 'L4'];
+const STEPS: Step[] = [
+  { key: 'move', title: 'STANCE', body: 'Move with <b>W A S D</b>. You always face him; the world turns around the two of you.', need: 6, allow: [], count: () => false },
+  { key: 'light', title: 'THE CUT', body: 'Cut with <b>J</b>. Press again as each swing ends to flow into the next: four cuts make a string.<br><i>Land a full four-cut string.</i>', need: 1, allow: [], count: (e, d) => e === 'hit' && d === 'L4' },
+  { key: 'heavy', title: 'WEIGHT', body: '<b>L</b> is a heavy thrust. Press <b>L</b> in the middle of a string to break it into a rising cut.<br><i>Land two heavy blows.</i>', need: 2, allow: [], count: (e, d) => e === 'hit' && (d === 'H1' || d === 'H2') },
+  { key: 'charge', title: 'THE TURNING CUT', body: 'Hold <b>L</b> to coil the body. Let go once the blade flares: a full turn that cuts everything around you.', need: 1, allow: [], count: (e, d) => e === 'hit' && d === 'CH' },
+  { key: 'dodge', title: 'THE DASH', body: 'Now he answers. <b>SPACE</b> dashes in the direction you hold; mid-dash, nothing touches you.<br><i>Dash through three blows.</i>', need: 3, allow: ['sweep', 'one'],
+    count: e => e === 'evade' || e === 'perfect' },
+  { key: 'perfect', title: 'FLASH', body: 'Dash at the last instant, as the blow arrives, and time breaks open. Cut with <b>J</b> inside that moment: the Flash Counter.<br><i>Land two Flash Counters.</i>', need: 2,
+    allow: ['one', 'sweep'], assist: 'dodge', count: (e, d) => e === 'hit' && d === 'FC' },
+  { key: 'deflect', title: 'THE DEFLECT', body: 'A <span class="w">white glint</span> means the blow can be turned. Tap <b>K</b> as it lands, not before. One clean press: mashing narrows the window.<br><i>Deflect four blows.</i>', need: 4,
+    allow: ['one', 'str2'], assist: 'deflect', count: e => e === 'deflect' },
+  { key: 'red', title: 'THE RED TOLL', body: 'A <span class="r">red glint</span> cannot be stopped by any blade. Do not deflect it: dash through, or out.<br><i>Survive two red tolls.</i>', need: 2, allow: ['toll'],
+    count: (e, d) => (e === 'evade' || e === 'perfect') && d === 'red' },
+  { key: 'guard', title: 'GUARD', body: 'Hold <b>K</b> to block. Safe, but each block costs Focus, and empty Focus breaks your guard. A shield, not a plan.<br><i>Block two blows.</i>', need: 2, allow: ['one', 'sweep'],
+    count: e => e === 'block' },
+  { key: 'tech', title: 'KINDLING', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: your technique, a lunging strike nothing interrupts.', need: 1, allow: [],
+    count: (e, d) => e === 'hit' && (d === 'KD' || d === 'PALM'), enter: g => { g.player.focus = g.player.maxFocus; } },
+  { key: 'break', title: 'POSTURE', body: 'Every deflect and every cut fills the bar beneath his name. Deflecting the last blow of a string staggers him. Fill it.<br><i>Break his posture.</i>', need: 1, allow: null,
+    count: e => e === 'broken' },
+  { key: 'sever', title: 'SEVER', body: 'He is broken. Close in and press <b>J</b>.', need: 1, allow: [], count: e => e === 'sever' },
+];
+
+export class Tutorial {
+  i = 0; n = 0; done = false; moved = 0; private last = { x: 0, z: 0 };
+  assists = 0; frozen = false; freezeT = 0; freezeAt = 0; private frozenMove: any = null; private armedMove: any = null; private lastBossMove: any = null;
+  constructor(private g: Game) { this.enter(0); }
+  get step() { return STEPS[this.i]; }
+  /** final step: the sever ends the fight */
+  get finale() { return this.step?.key === 'sever'; }
+  private enter(i: number) {
+    this.i = i; this.n = 0; this.assists = 0;
+    const s = STEPS[i], b = this.g.boss;
+    b.allow = s.allow; b.hpFloor = s.key === 'sever' ? 0 : b.maxHp * 0.12;
+    if (s.allow && s.allow.length) b.think = Math.min(b.think, 0.6);
+    this.g.player.hp = this.g.player.maxHp;
+    if (s.key === 'break') b.posture = 25;
+    s.enter?.(this.g);
+    this.show();
+  }
+  private show() {
+    const s = this.step; this.g.hud.tutor(s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
+  }
+  ev(e: string, d?: any) {
+    if (this.done) return;
+    const s = this.step;
+    if (s.count(e, d)) { this.n++; this.g.sfx.play('ui'); if (this.n >= s.need) this.advance(); else this.show(); }
+  }
+  private advance() {
+    const s = this.step;
+    if (s.key === 'sever') { this.done = true; this.g.hud.tutor('', '', '', ''); return; }
+    this.g.hud.judge('LEARNED', '#e8f4e8');
+    this.g.hud.tutorDone();
+    setTimeout(() => { if (!this.done) this.enter(this.i + 1); }, 900);
+  }
+  update(dtWall: number) {
+    if (this.done) return;
+    const g = this.g, p = g.player, b = g.boss, s = this.step;
+    if (s.key === 'move') {
+      this.moved += Math.hypot(p.pos.x - this.last.x, p.pos.z - this.last.z);
+      if (this.moved >= 6 && this.n === 0) { this.n = 1; this.advance(); }
+    }
+    this.last = { x: p.pos.x, z: p.pos.z };
+    // if the break window closes before the sever, go back to breaking him
+    if (s.key === 'sever' && b.state !== 'broken' && !(p.move?.id === 'SEV')) this.enter(this.i - 1);
+    // posture can't break before its own lesson
+    const bi = STEPS.findIndex(x => x.key === 'break');
+    if (this.i < bi && b.state !== 'broken') b.posture = Math.min(b.posture, b.maxPosture * 0.7);
+    // the player is never killed here
+    if (p.hp < p.maxHp * 0.25) p.hp = p.maxHp * 0.25;
+    // slow-motion teaching freeze
+    if (s.assist && !this.frozen && this.assists < 3 && this.n < 2 && b.state === 'attack' && b.move?.active && !b.move.red) {
+      const m = b.move;
+      if (m !== this.lastBossMove) { this.lastBossMove = m; this.armedMove = m; }
+      if (this.armedMove === m && b.moveT >= m.active![0] - 0.055) {
+        this.armedMove = null; this.frozenMove = m; this.frozen = true; this.freezeT = 0; this.freezeAt = performance.now(); this.assists++;
+        g.eng.timeScale = 0.05; g.hud.callout(s.assist === 'deflect' ? 'K' : 'SPACE', s.assist === 'deflect' ? 'deflect' : 'dash');
+      }
+    }
+    if (b.state !== 'attack') this.lastBossMove = null;
+    if (this.frozen) {
+      this.freezeT += dtWall;
+      const key = s.assist === 'deflect' ? 'deflect' : 'dodge';
+      const pressed = g.input.presses.some(pr => pr.action === key && pr.t >= this.freezeAt - 120);
+      if (pressed || this.freezeT > 3.5 || b.state !== 'attack' || b.move !== this.frozenMove || b.hitThisMove) {
+        this.frozen = false; g.hud.callout('', ''); g.eng.timeScale = 1;
+      }
+    }
+  }
+}

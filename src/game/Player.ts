@@ -1,0 +1,219 @@
+import * as THREE from 'three';
+import { Fighter, angDiff } from './Fighter';
+import { BLADE, type MoveDef } from './Moves';
+import type { Input, Action } from '../core/Input';
+import { warp } from '../anim/Animator';
+
+export const T = {
+  BUFFER: 0.12, DEFLECT: 0.16, DEFLECT_MIN: 0.07, MASH_WIN: 0.4, MASH_PEN: 0.03,
+  DODGE: 0.38, IFR0: 0.03, IFR1: 0.25, DODGE_CANCEL: 0.30, PERFECT: 0.12, DODGE_DIST: 3.4,
+  FLASH_WIN: 0.65, CHARGE_MIN: 0.3, CHARGE_MAX: 1.0, RUN: 5.2, WALK: 2.0,
+};
+
+/** Kindling Draw (technique, I): a sheathed dash-cut through the target. Costs Focus. */
+export const KINDLING: MoveDef = { id: 'KD', blade: 'KD', clip: 'ss_high_attack', warp: [[0, 0], [1, 1]], end: 0.5, active: [0.11, 0.18], reach: 3.2, arc: 1.3,
+  dmg: 20, posture: 26, hitstop: 0.1, shake: 0.5, weight: 'heavy', cancel: { dodge: 0.3, deflect: 0.32, attack: 0.34 }, rm: 0, lunge: [0.06, 0.16, 5.2], turn: 30, trail: [0.07, 0.22], sfx: 'swingC' };
+
+export type PState = 'free' | 'move' | 'charge' | 'dodge' | 'guard' | 'deflected' | 'blockstun' | 'hurt' | 'down' | 'dead';
+
+export class Player extends Fighter {
+  state: PState = 'free'; st = 0;            // state time
+  focus = 30; maxFocus = 100;
+  tech: MoveDef = KINDLING;
+  // deflect bookkeeping
+  deflectOpen = -1; deflectWin = T.DEFLECT;  // sim time the current deflect window opened
+  // dodge
+  dodgeStart = -9; dodgeDir = new THREE.Vector3(); dodgeFrom = new THREE.Vector3(); perfectDone = false;
+  flashUntil = -9;
+  chargeT = 0;
+  invulnUntil = -9;
+  lastHitBy = -9;
+  combo = 0;                                  // hits landed in the current string (score)
+  edge = 0;                                   // style meter (visual/score only)
+  stats = { deflects: 0, perfect: 0, hits: 0, taken: 0, blocks: 0 };
+  onEvent: (e: string, data?: any) => void = () => {};
+  /** pose the BladeRig should show this frame */
+  rigWant: { id: string; t: number } | null = null;
+  constructor(model: any, public input: Input) { super(model); this.radius = 0.42; this.hp = this.maxHp = 100; }
+
+  /** world move direction from WASD relative to the lock axis (camera looks along `axis`) */
+  wish(axis: THREE.Vector3) {
+    const [x, y] = this.input.move(); if (!x && !y) return null;
+    const fwd = axis.clone().setY(0).normalize(), right = new THREE.Vector3(fwd.z, 0, -fwd.x).negate();
+    return fwd.multiplyScalar(y).addScaledVector(right, x).normalize();
+  }
+  private take(a: Action, now: number, win = T.BUFFER) {
+    for (const p of this.input.presses) if (!p.used && p.action === a && p.s !== undefined && now - p.s <= win && p.s <= now + 1e-6) { p.used = true; return p; }
+    return null;
+  }
+  get invulnerable() { const t = this.st; return (this.state === 'dodge' && t >= T.IFR0 && t <= T.IFR1) || this.invulnUntil > this.nowCache; }
+  nowCache = 0;
+  canAct(kind: 'attack' | 'dodge' | 'deflect') {
+    if (this.state === 'free' || this.state === 'guard') return true;
+    if (this.state === 'move' && this.move?.cancel) { const c = this.move.cancel[kind]; return c !== undefined && this.moveT >= c; }
+    if (this.state === 'dodge') return kind === 'dodge' ? false : this.st >= T.DODGE_CANCEL || (kind === 'attack' && this.st >= 0.22);
+    if (this.state === 'deflected') return kind === 'deflect' || this.st >= 0.08;
+    if (this.state === 'blockstun') return kind === 'deflect';
+    if (this.state === 'charge') return kind !== 'attack';
+    return false;
+  }
+  setState(s: PState) { this.state = s; this.st = 0; }
+
+  step(dt: number, now: number, target: Fighter & { brokenT?: number; severable?: boolean }, axis: THREE.Vector3): { hit?: MoveDef } {
+    this.nowCache = now; this.st += dt; this.vel.set(0, 0, 0);
+    const out: { hit?: MoveDef } = {};
+    if (this.state === 'dead') { if (this.move && this.moveT < this.move.end) this.stepMove(dt, null); return out; }
+
+    // --- defensive inputs first (they cancel offense)
+    if (this.canAct('dodge') && this.state !== 'hurt') {
+      const p = this.take('dodge', now);
+      if (p) { this.startDodge(now, axis); }
+    }
+    if (this.state !== 'dodge' && this.canAct('deflect')) {
+      const p = this.take('deflect', now);
+      if (p) {
+        // anti-mash: each extra press in the last 400 ms shortens the window
+        const n = this.input.countRecent('deflect', p.t, T.MASH_WIN * 1000) - 1;
+        this.deflectWin = Math.max(T.DEFLECT_MIN, T.DEFLECT - Math.max(0, n) * T.MASH_PEN);
+        this.deflectOpen = p.s!;
+        if (this.move) this.endMove(0.04);
+        this.setState('guard'); this.onEvent('guard');
+      }
+    }
+
+    switch (this.state) {
+      case 'free': {
+        // offense
+        const sev = target.severable && target.pos.distanceTo(this.pos) < 3.6;
+        const l = this.take('light', now), h = this.take('heavy', now), te = this.take('tech', now);
+        if (l) { if (sev) this.begin(BLADE.SEV, target); else if (now < this.flashUntil) { this.flashUntil = -9; this.begin(BLADE.FC, target); } else this.begin(BLADE.L1, target); }
+        else if (h) { this.chargeT = 0; this.setState('charge'); }
+        else if (te && this.focus >= 35) { this.focus -= 35; this.begin(this.tech, target); this.invulnUntil = now + 0.2; this.onEvent('tech'); }
+        else {
+          const w = this.wish(axis), walk = this.input.isDown('walk');
+          if (w) this.vel.copy(w).multiplyScalar(walk ? T.WALK : T.RUN);
+          // always face the locked target (strafe), turning fast
+          this.faceToward(target.pos, 14 * dt);
+        }
+        break;
+      }
+      case 'charge': {
+        this.chargeT += dt;
+        // hold in the anticipation, slowly coiling; release (or max) fires
+        this.faceToward(target.pos, 10 * dt);
+        const held = this.input.isDown('heavy');
+        if (this.chargeT > T.CHARGE_MIN && Math.abs(this.chargeT - T.CHARGE_MIN) < dt * 1.01) this.onEvent('charged');
+        if (!held || this.chargeT >= T.CHARGE_MAX) { if (this.chargeT >= T.CHARGE_MIN) this.begin(BLADE.CH, target); else this.begin(BLADE.H1, target, Math.max(0.0, this.chargeT * 0.6)); }
+        break;
+      }
+      case 'move': {
+        const m = this.move!;
+        // cancels into offense
+        if (m.cancel?.attack !== undefined && this.moveT >= m.cancel.attack) {
+          const l = this.take('light', now), h = l ? null : this.take('heavy', now), te = l || h ? null : this.take('tech', now);
+          const sev = target.severable && target.pos.distanceTo(this.pos) < 3.6;
+          if (l) { if (sev) this.begin(BLADE.SEV, target); else if (now < this.flashUntil) { this.flashUntil = -9; this.begin(BLADE.FC, target); } else this.begin(BLADE[m.next ?? 'L1'] ?? BLADE.L1, target); break; }
+          if (h) { const hb = m.heavyBranch ? BLADE[m.heavyBranch] : null; if (hb) this.begin(hb, target); else { this.chargeT = 0; this.setState('charge'); } break; }
+          if (te && this.focus >= 35) { this.focus -= 35; this.begin(this.tech, target); this.invulnUntil = now + 0.2; this.onEvent('tech'); break; }
+        }
+        if (this.stepMove(dt, target)) out.hit = m;
+        if (m.trail && this.moveT >= m.trail[0] && this.moveT <= m.trail[1]) this.onEvent('trail');
+        if (this.moveT >= m.end) { this.endMove(0.14); this.setState('free'); this.combo = 0; }
+        break;
+      }
+      case 'dodge': {
+        const k = Math.min(this.st / T.DODGE, 1);
+        // fast-out ease: most distance in the first half
+        const e = 1 - Math.pow(1 - Math.min(this.st / 0.3, 1), 3);
+        const want = this.dodgeFrom.clone().addScaledVector(this.dodgeDir, T.DODGE_DIST * e);
+        this.pos.x = want.x; this.pos.z = want.z;
+        this.faceToward(target.pos, 8 * dt);
+        if (this.st < 0.22) this.onEvent('ghost');
+        if (k >= 1) { this.anim.stop(0.1); this.setState('free'); }
+        // dodge recovery can be cancelled into attacks/deflect
+        if (this.st >= 0.22) {
+          const l = this.take('light', now), h = l ? null : this.take('heavy', now);
+          if (l) { if (now < this.flashUntil) { this.flashUntil = -9; this.begin(BLADE.FC, target); } else this.begin(BLADE.L1, target); }
+          else if (h) this.begin(BLADE.H2, target);
+        }
+        break;
+      }
+      case 'guard': {
+        this.faceToward(target.pos, 12 * dt);
+        const w = this.wish(axis); if (w) this.vel.copy(w).multiplyScalar(T.WALK * 0.7);
+        if (!this.input.isDown('deflect') && this.st > 0.1) { this.setState('free'); }
+        // attack from guard
+        const l = this.take('light', now); if (l) this.begin(now < this.flashUntil ? BLADE.FC : BLADE.L1, target);
+        break;
+      }
+      case 'deflected': {
+        if (this.st > 0.08) { const l = this.take('light', now), h = l ? null : this.take('heavy', now);
+          if (l) this.begin(BLADE.L1, target); else if (h) this.begin(BLADE.H2, target); }
+        if (this.state === 'deflected' && this.st > 0.26) { const g = this.input.isDown('deflect'); this.setState(g ? 'guard' : 'free'); }
+        break;
+      }
+      case 'blockstun': {
+        if (this.st > 0.28) { const g = this.input.isDown('deflect'); this.setState(g ? 'guard' : 'free'); }
+        break;
+      }
+      case 'hurt': {
+        this.anim.setTime(Math.min(this.st * 1.4, 1.2), new THREE.Vector2());
+        if (this.st > 0.42) { this.anim.stop(0.14); this.setState('free'); }
+        break;
+      }
+      case 'down': {
+        this.anim.setTime(Math.min(this.st, 1.1), new THREE.Vector2());
+        if (this.st > 1.0) { this.anim.stop(0.2); this.setState('free'); this.invulnUntil = now + 0.4; }
+        break;
+      }
+    }
+    this.rigWant = this.state === 'move' && this.move?.blade ? { id: this.move.blade, t: this.moveT }
+      : this.state === 'charge' ? { id: 'CHARGE', t: this.chargeT }
+      : this.state === 'dodge' ? { id: 'DASH', t: this.st }
+      : this.state === 'guard' ? { id: 'GUARDHOLD', t: this.st }
+      : this.state === 'deflected' ? { id: 'DEF', t: this.st }
+      : this.state === 'blockstun' ? { id: 'DEF', t: this.st * 0.6 } : null;
+    this.physics(dt);
+    if (this.focus < this.maxFocus && this.state !== 'guard') this.focus = Math.min(this.maxFocus, this.focus + dt * 1.2);
+    this.edge = Math.max(0, this.edge - dt * 2);
+    return out;
+  }
+  begin(m: MoveDef, target: Fighter, skip = 0) {
+    this.setState('move'); this.startMove(m); if (skip) this.moveT = skip;
+    // snap facing toward the target on the first frame of any attack (soft aim)
+    const want = Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z);
+    const d = angDiff(this.yaw, want); this.yaw += Math.max(-0.9, Math.min(0.9, d));
+    this.onEvent('swing', m);
+  }
+  startDodge(now: number, axis: THREE.Vector3) {
+    if (this.move) this.endMove(0.03);
+    const w = this.wish(axis);
+    // no direction: dash backward from the target
+    this.dodgeDir.copy(w ?? axis.clone().setY(0).normalize().negate());
+    this.dodgeFrom.copy(this.pos); this.dodgeStart = now; this.perfectDone = false;
+    this.setState('dodge');
+    // pick a clip by direction relative to facing
+    const rel = angDiff(this.yaw, Math.atan2(this.dodgeDir.x, this.dodgeDir.z));
+    const clip = Math.abs(rel) < 0.8 ? 'gs_run' : Math.abs(rel) > 2.3 ? 'gs_back_run' : rel > 0 ? 'gs_strafe_l' : 'gs_strafe_r';
+    this.anim.play(clip, 0.03, 0.1);
+    this.onEvent('dodge');
+  }
+  /** during the dodge, drive its clip forward fast (called by the game each step) */
+  dodgeAnim() { if (this.state === 'dodge') this.anim.setTime(0.1 + this.st * 1.6, new THREE.Vector2()); }
+  /** combat outcomes ------------------------------------------------------- */
+  /** returns how an incoming hit at sim time `now` resolves */
+  defend(now: number, red: boolean, from: Fighter): 'deflect' | 'block' | 'evade' | 'perfect' | 'hit' {
+    if (this.state === 'dead') return 'evade';
+    if (this.state === 'dodge' && this.st >= T.IFR0 && this.st <= T.IFR1) {
+      return (!this.perfectDone && now - this.dodgeStart <= T.PERFECT + T.IFR0) ? 'perfect' : 'evade';
+    }
+    if (this.invulnUntil > now) return 'evade';
+    const facing = Math.abs(angDiff(this.yaw, Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z))) < 1.6;
+    if (!red && facing && (this.state === 'guard' || this.state === 'deflected' || this.state === 'blockstun')) {
+      if (this.deflectOpen >= 0 && now - this.deflectOpen <= this.deflectWin && now - this.deflectOpen >= -0.01) return 'deflect';
+      return 'block';
+    }
+    return 'hit';
+  }
+}
+export { warp };

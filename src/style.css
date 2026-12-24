@@ -1,0 +1,3 @@
+html,body{margin:0;height:100%;background:#07070a;overflow:hidden;font-family:"Avenir Next","Helvetica Neue",sans-serif;color:#eee}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;pointer-events:none}

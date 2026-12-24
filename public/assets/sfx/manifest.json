@@ -1,0 +1,106 @@
+{
+ "swing_l": [
+  "swing_l_0.mp3",
+  "swing_l_1.mp3",
+  "swing_l_2.mp3",
+  "swing_l_3.mp3"
+ ],
+ "swing_h": [
+  "swing_h_0.mp3",
+  "swing_h_1.mp3",
+  "swing_h_2.mp3"
+ ],
+ "swing_c": [
+  "swing_c_0.mp3",
+  "swing_c_1.mp3"
+ ],
+ "hit_l": [
+  "hit_l_0.mp3",
+  "hit_l_1.mp3",
+  "hit_l_2.mp3",
+  "hit_l_3.mp3"
+ ],
+ "hit_h": [
+  "hit_h_0.mp3",
+  "hit_h_1.mp3",
+  "hit_h_2.mp3"
+ ],
+ "deflect": [
+  "deflect_0.mp3",
+  "deflect_1.mp3",
+  "deflect_2.mp3"
+ ],
+ "block": [
+  "block_0.mp3",
+  "block_1.mp3",
+  "block_2.mp3"
+ ],
+ "dash": [
+  "dash_0.mp3",
+  "dash_1.mp3",
+  "dash_2.mp3"
+ ],
+ "flash": [
+  "flash_0.mp3",
+  "flash_1.mp3"
+ ],
+ "oar_swing": [
+  "oar_swing_0.mp3",
+  "oar_swing_1.mp3",
+  "oar_swing_2.mp3"
+ ],
+ "glint_w": [
+  "glint_w_0.mp3",
+  "glint_w_1.mp3"
+ ],
+ "glint_r": [
+  "glint_r_0.mp3",
+  "glint_r_1.mp3"
+ ],
+ "bell": [
+  "bell_0.mp3",
+  "bell_1.mp3"
+ ],
+ "break": [
+  "break_0.mp3",
+  "break_1.mp3"
+ ],
+ "sever": [
+  "sever_0.mp3",
+  "sever_1.mp3"
+ ],
+ "hurt": [
+  "hurt_0.mp3",
+  "hurt_1.mp3",
+  "hurt_2.mp3"
+ ],
+ "step": [
+  "step_0.mp3",
+  "step_1.mp3",
+  "step_2.mp3",
+  "step_3.mp3"
+ ],
+ "sheathe": [
+  "sheathe_0.mp3"
+ ],
+ "storm": [
+  "storm_0.mp3",
+  "storm_1.mp3"
+ ],
+ "storm_hit": [
+  "storm_hit_0.mp3",
+  "storm_hit_1.mp3"
+ ],
+ "roar": [
+  "roar_0.mp3"
+ ],
+ "boss_die": [
+  "boss_die_0.mp3"
+ ],
+ "ambience": [
+  "ambience_0.mp3"
+ ],
+ "death": [
+  "death_0.mp3"
+ ]
+}
