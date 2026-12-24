@@ -101,18 +101,43 @@ export function makeNodachi(): Weapon {
 
 /** the Hound's blade: short, straight, square guard, cord-wrapped, a cold blue line along the edge */
 export function makeNinjato(): Weapon {
-  const g = new THREE.Group(); const L = 0.74;
-  const sh = new THREE.Shape(); sh.moveTo(-0.016, 0); sh.lineTo(0.016, 0); sh.lineTo(0.016, L - 0.07); sh.lineTo(-0.004, L); sh.lineTo(-0.016, L - 0.02); sh.lineTo(-0.016, 0);
-  const steel = new THREE.MeshStandardMaterial({ color: '#50545e', metalness: 0.95, roughness: 0.2, emissive: '#06080e', emissiveIntensity: 0.6 });
+  const g = new THREE.Group(); const L = 0.78, W = 0.017;
+  // straight blade, chisel tip; polished steel bright enough to read against a dark floor
+  const sh = new THREE.Shape(); sh.moveTo(-W, 0); sh.lineTo(W, 0); sh.lineTo(W, L - 0.085); sh.lineTo(-0.003, L); sh.lineTo(-W, L - 0.03); sh.lineTo(-W, 0);
+  const steel = new THREE.MeshStandardMaterial({ color: '#c3c9d4', metalness: 0.78, roughness: 0.24, emissive: '#1b2436', emissiveIntensity: 0.55 });
   const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1 }), steel);
   blade.position.z = -0.0025; blade.castShadow = true; g.add(blade);
-  const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#7ab8ff').multiplyScalar(1.8) });
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(0.0025, L - 0.08, 0.008), edgeMat); edge.position.set(0.0125, (L - 0.08) / 2 + 0.01, 0); g.add(edge);
-  const iron = new THREE.MeshStandardMaterial({ color: '#15161a', metalness: 0.8, roughness: 0.5 });
-  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.008, 0.075), iron); guard.position.y = 0.004; g.add(guard);
-  const wrap = new THREE.MeshStandardMaterial({ color: '#1b1e2a', roughness: 0.95 });
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.22, 10), wrap); grip.scale.z = 0.8; grip.position.y = -0.115; grip.castShadow = true; g.add(grip);
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.026), iron); cap.position.y = -0.235; g.add(cap);
+  // dark spine (mune) gives the blade a silhouette edge from every angle
+  const spineM = new THREE.MeshStandardMaterial({ color: '#2a2e38', metalness: 0.9, roughness: 0.35 });
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.005, L - 0.06, 0.0095), spineM); spine.position.set(-W + 0.001, (L - 0.06) / 2, 0); g.add(spine);
+  // temper line: a pale wavy band just off the cutting edge, both faces
+  const hamonM = new THREE.MeshBasicMaterial({ color: '#e8f0ff', transparent: true, opacity: 0.55 });
+  for (const z of [0.0047, -0.0047]) {
+    const pts: THREE.Vector2[] = []; const n = 26;
+    for (let k = 0; k <= n; k++) { const y = 0.03 + (L - 0.13) * k / n; pts.push(new THREE.Vector2(W * 0.25 + Math.sin(k * 1.7) * 0.0035, y)); }
+    const hs = new THREE.Shape(); hs.moveTo(W - 0.001, 0.03); pts.forEach(p => hs.lineTo(p.x, p.y)); hs.lineTo(W - 0.001, L - 0.1); hs.lineTo(W - 0.001, 0.03);
+    const hm = new THREE.Mesh(new THREE.ShapeGeometry(hs), hamonM); hm.position.z = z; if (z < 0) hm.rotation.y = Math.PI, hm.scale.x = -1; g.add(hm);
+  }
+  // cutting edge glow (the trail colour)
+  const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#8cc8ff').multiplyScalar(1.6) });
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(0.003, L - 0.09, 0.0085), edgeMat); edge.position.set(W - 0.0005, (L - 0.09) / 2 + 0.01, 0); g.add(edge);
+  // copper collar
+  const copper = new THREE.MeshStandardMaterial({ color: '#b0703e', metalness: 0.9, roughness: 0.3 });
+  const hab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.014), copper); hab.position.y = 0.024; g.add(hab);
+  // square guard with a silver rim
+  const iron = new THREE.MeshStandardMaterial({ color: '#17181d', metalness: 0.8, roughness: 0.45 });
+  const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.009, 4), iron); tsuba.rotation.y = Math.PI / 4; tsuba.position.y = 0.004; g.add(tsuba);
+  const silver = new THREE.MeshStandardMaterial({ color: '#d8dde6', metalness: 0.95, roughness: 0.2 });
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.004, 4, 1, true), silver); rim.rotation.y = Math.PI / 4; rim.position.y = 0.004; g.add(rim);
+  // grip: black ray-skin under a charcoal diamond wrap
+  const wrap = new THREE.MeshStandardMaterial({ color: '#16181f', roughness: 0.95 });
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0155, 0.23, 10), wrap); grip.scale.z = 0.8; grip.position.y = -0.12; grip.castShadow = true; g.add(grip);
+  const skin = new THREE.MeshStandardMaterial({ color: '#c9c3b2', roughness: 0.8 });
+  for (let k = 0; k < 7; k++) for (const sd of [1, -1]) {
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.011, 0.002), skin); d.rotation.z = Math.PI / 4;
+    d.position.set(0, -0.025 - k * 0.03, sd * 0.0122); g.add(d);
+  }
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.022, 0.027), silver); cap.position.y = -0.245; g.add(cap);
   return { obj: g, base: new THREE.Vector3(0, 0.06, 0), tip: new THREE.Vector3(0, L, 0), length: L, glow: [edgeMat] };
 }
 

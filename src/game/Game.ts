@@ -27,7 +27,7 @@ export const HEROES: HeroDef[] = [
   { id: 'ashe', name: 'RYUGA ASHE', model: 'hv_ashe', weapon: 'katana', oneHand: false, trail: '#ff5a1f', core: '#fff1d6', ghost: '#c2401a', tech: KINDLING, techName: 'Kindling Draw', ready: true },
   { id: 'hound', name: 'THE PALE HOUND', model: 'hound', weapon: 'ninjato', oneHand: true, trail: '#6aa8ff', core: '#eef6ff', ghost: '#3a6ac2',
     tech: { ...KINDLING, id: 'PALM', blade: 'PALM', dmg: 26, posture: 34, reach: 2.6, arc: 0.9, lunge: [0.08, 0.17, 7.5], sfx: 'swingC' }, techName: 'Stormpalm', ready: true,
-    loco: { idle: 'sns_idle', fwd: 'sprint', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } },
+    loco: { idle: 'gs_idle', fwd: 'sprint', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } },
 ];
 const params = new URLSearchParams(location.search);
 
@@ -165,7 +165,7 @@ export class Game {
     b.onEvent = (e, m?: MoveDef) => {
       if (e === 'glint' && m) { this.glints.spawn(() => b.blade().clone(), m.red ? '#ff2a2a' : '#ffffff', m.red ? 1.1 : 0.75, m.red ? 0.5 : 0.36); this.sfx.play(m.red ? 'glintR' : 'glintW'); if (m.red) this.rings.spawn(b.pos.clone().setY(0.03), '#ff2020', 0.5, 4.2, 0.5); }
       if (e === 'start' && m?.sfx) setTimeout(() => this.sfx.play('oar', m.red ? 1.2 : 1), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000 / b.moveSpeed));
-      if (e === 'roar') { this.sfx.play('roar'); this.sfx.play('bell', 1); this.arena.ring(1.6); this.eng.addShake(0.6); this.rings.spawn(b.pos.clone().setY(0.05), '#ff7a33', 0.5, 9, 0.9); this.hud.judge('THE SECOND TOLL', '#ffb07a'); this.bossGlow = 1; }
+      if (e === 'roar') { this.sfx.duck(0.2, 1.6); this.sfx.play('roar'); this.sfx.play('bell', 1); this.arena.ring(1.6); this.eng.addShake(0.6); this.rings.spawn(b.pos.clone().setY(0.05), '#ff7a33', 0.5, 9, 0.9); this.hud.judge('THE SECOND TOLL', '#ffb07a'); this.bossGlow = 1; }
       if (e === 'broken') { this.tut?.ev('broken'); this.sfx.play('break'); this.arena.ring(1.2); this.hud.judge('BROKEN', '#ffffff'); this.eng.addHitstop(0.11); this.streaks.emit(b.pos.clone().setY(1.3), new THREE.Vector3(0, 1, 0), 50, 9, '#ffb070', { spread: 1, life: 0.35 }); this.eng.addShake(0.8); this.rings.spawn(b.pos.clone().setY(0.04), '#ffa060', 0.4, 3.2, 0.35); }
       if (e === 'dead') { this.sfx.play('bossDie'); this.sfx.play('bell', 1.1); this.arena.ring(2); }
     };
@@ -179,6 +179,13 @@ export class Game {
     const p = this.player, b = this.boss, now = this.eng.simTime;
     this.rig.restore(); this.bpose(b).restore();
     p.savePrev(); b.savePrev(); this.modeT += dt;
+    { // music: the floor's theme; muffled on menus, full in the fight, a lift in phase two
+      const tr = this.bot ? null : `m_${this.boss.def.id}`, ph2 = (b as any).phase >= 2;
+      if (this.mode === 'fight') this.sfx.setMusic(tr, ph2 ? 1.12 : 1, 20000);
+      else if (this.mode === 'title') this.sfx.setMusic(tr, 0.5, 700);
+      else if (this.mode === 'win') this.sfx.setMusic(tr, this.modeT < 1.2 ? 0.0001 : 0.35, 900);
+      else this.sfx.setMusic(tr, 0.4, 600);
+    }
     this.bot?.step();
     this.stamp();
     if (this.mode !== 'fight' && this.mode !== 'dead' && this.mode !== 'win') { this.input.clearPresses(); p.anim.update(dt, new THREE.Vector2(), T.RUN); b.anim.update(dt, new THREE.Vector2(), 2); return; }
@@ -271,7 +278,7 @@ export class Game {
     if (r === 'perfect') {
       const M = this.mods; const rr = M.tollFlash && m.red;
       p.perfectDone = true; p.stats.perfect++; p.flashUntil = now + T.FLASH_WIN * (rr ? 2 : 1); p.focus = Math.min(p.maxFocus, p.focus + (10 + (rr ? 20 : 0)) * M.focusGain);
-      this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.hud.judge('FLASH', '#ffc48a', true);
+      this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.sfx.duck(0.35, 0.8); this.hud.judge('FLASH', '#ffc48a', true);
       this.ghosts.snap(0.45, 0.24); this.rings.spawn(p.pos.clone().setY(1.0), '#ffb36a', 0.3, 1.5, 0.18, this.axis.clone());
       return;
     }

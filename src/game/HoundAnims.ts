@@ -7,7 +7,7 @@ type K = BladeKey;
 const sw = (hit: number, end: number, keys: K[], blendIn = 0.035): Swing => ({ hit, end, keys, blendIn });
 
 // ready carry: blade low at the right side angled back, off hand forward at chest height as a knife-hand guard, chest lifted
-export const CARRY_K: K = { t: 0, grip: [0.40, 1.07, 0.00], yaw: 150, pitch: -40, hips: [6, 0.03, 0], chest: 4, off: [-0.02, 1.36, 0.31], offF: [0, 78], offP: [90, 0], flat: 1, arch: 10 };
+export const CARRY_K: K = { t: 0, grip: [0.32, 0.98, 0.04], yaw: 150, pitch: -40, hips: [6, 0.05, 8], chest: 4, off: [-0.10, 1.18, 0.36], offF: [15, -45], offP: [90, 0], flat: 0, arch: -2 };
 // ninja run: both arms trail straight back, blade flat behind along the line of travel, chest driven forward
 export const NRUN_K: K = { t: 0, grip: [0.30, 0.80, -0.30], yaw: 176, pitch: 22, hips: [0, 0.02, 0], chest: 0, off: [-0.28, 0.86, -0.16], offF: [180, -30], offP: [90, 0], flat: 0.7, arch: 6 };
 
@@ -20,10 +20,10 @@ export function mixKey(out: any, a: any, b: any, u: number) {
 
 // off-hand shapes
 type O = Pick<K, 'off' | 'offF' | 'offP' | 'flat'>;
-const SEAL: O = { off: [-0.02, 1.22, 0.28], offF: [0, 78], offP: [90, 0], flat: 1 };
-const AIM = (y = 1.28, z = 0.48): O => ({ off: [-0.12, y, z], offF: [4, 6], offP: [90, 0], flat: 1 });   // knife-hand pointed at him
+const SEAL: O = { off: [-0.10, 1.18, 0.36], offF: [15, -45], offP: [90, 0], flat: 0 };   // low half-fist guard in front of the lower chest, palm in
+const AIM = (y = 1.28, z = 0.48): O => ({ off: [-0.12, y - 0.08, z - 0.06], offF: [6, 4], offP: [90, 0], flat: 0.9 });   // knife-hand pointed at him
 const MID = (x: number, y: number, z: number): O => ({ off: [x, y, z], offF: [-40, -10], offP: [60, -30], flat: 0.8 });
-const BACK = (y = 1.10): O => ({ off: [-0.40, y - 0.18, -0.30], offF: [-170, -40], offP: [-90, -20], flat: 0.55 });  // swept back low, knife-edge trailing  // thrown back, open, balancing
+const BACK = (y = 1.10): O => ({ off: [-0.26, y - 0.14, -0.16], offF: [0, -70], offP: [90, 0], flat: 0.3 });  // elbow driven back, fist by the rear hip
 const UP: O = { off: [-0.30, 1.56, 0.16], offF: [0, 84], offP: [90, 0], flat: 1 };
 const C = { ...CARRY_K };
 
@@ -36,12 +36,12 @@ export const HB: Record<string, any> = {
     { t: 0.07, ease: 'out', grip: [0.42, 0.90, -0.12], yaw: 160, pitch: -30, hips: [26, 0.06, 4], chest: 16, step: 0.05, arch: 8, ...AIM() },
     { t: 0.10, ease: 'in', grip: [0.34, 1.02, 0.34], yaw: 70, pitch: -10, hips: [12, 0.08, 10], chest: 6, step: 0.22, arch: 6, ...AIM(1.24, 0.42) },
     { t: 0.14, ease: 'lin', grip: [0.06, 1.32, 0.58], yaw: -15, pitch: 28, hips: [-10, 0.08, 12], chest: -12, step: 0.34, arch: 4, ...MID(-0.30, 1.12, 0.05) },
-    { t: 0.20, ease: 'snap', grip: [-0.32, 1.46, 0.30], yaw: -150, pitch: 22, hips: [-24, 0.06, 10], chest: -22, step: 0.36, arch: 4, ...BACK() },
-    { t: 0.42, ease: 'inout', grip: [-0.26, 1.40, 0.26], yaw: -140, pitch: 16, hips: [-18, 0.05, 6], chest: -16, step: 0.30, arch: 6, ...BACK(1.14) },
+    { t: 0.20, ease: 'snap', grip: [-0.50, 1.50, 0.40], yaw: -118, pitch: 26, hips: [-42, 0.06, 10], chest: -38, step: 0.36, arch: 4, ...BACK() },
+    { t: 0.42, ease: 'inout', grip: [-0.44, 1.42, 0.36], yaw: -112, pitch: 20, hips: [-36, 0.05, 6], chest: -32, step: 0.30, arch: 6, ...BACK(1.14) },
   ]),
   // falling diagonal: high left down through him to low right
   L2: sw(0.10, 0.42, [
-    { t: 0.00, grip: [-0.26, 1.40, 0.26], yaw: -140, pitch: 16, hips: [-18, 0.05, 6], chest: -16, step: 0.30, arch: 6, ...BACK(1.14) },
+    { t: 0.00, grip: [-0.44, 1.42, 0.36], yaw: -112, pitch: 20, hips: [-36, 0.05, 6], chest: -32, step: 0.30, arch: 6, ...BACK(1.14) },
     { t: 0.05, ease: 'out', grip: [-0.26, 1.66, 0.16], yaw: -150, pitch: 62, hips: [-28, 0.05, 4], chest: -24, step: 0.30, arch: 8, ...MID(-0.20, 1.20, 0.20) },
     { t: 0.085, ease: 'in', grip: [-0.06, 1.50, 0.52], yaw: -40, pitch: 30, hips: [-10, 0.08, 10], chest: -8, step: 0.34, arch: 6, ...AIM(1.22, 0.36) },
     { t: 0.12, ease: 'lin', grip: [0.26, 1.10, 0.60], yaw: 40, pitch: -16, hips: [14, 0.12, 14], chest: 12, step: 0.44, arch: 2, ...MID(-0.38, 1.10, -0.10) },
@@ -71,7 +71,7 @@ export const HB: Record<string, any> = {
     { ...C, t: 0 },
     { t: 0.24, ease: 'out', grip: [0.34, 1.18, -0.26], yaw: 2, pitch: 2, hips: [38, 0.16, -6], chest: 26, step: 0.0, arch: 8, ...AIM(1.30, 0.52) },
     { t: 0.29, ease: 'in', grip: [0.20, 1.26, 0.40], yaw: 0, pitch: 0, hips: [10, 0.18, 12], chest: 4, step: 0.50, arch: 6, ...MID(-0.30, 1.16, 0.10) },
-    { t: 0.33, ease: 'snap', grip: [0.06, 1.30, 0.94], yaw: -2, pitch: 0, hips: [-6, 0.22, 22], chest: -6, step: 0.78, arch: 6, off: [-0.48, 1.22, -0.42], offF: [180, 8], offP: [-90, 0], flat: 1 },
+    { t: 0.33, ease: 'snap', grip: [0.04, 1.20, 1.14], yaw: -2, pitch: -3, hips: [-12, 0.40, 36], chest: -10, step: 1.15, arch: -10, off: [-0.48, 1.22, -0.42], offF: [180, 8], offP: [-90, 0], flat: 1 },
     { t: 0.74, ease: 'inout', grip: [0.14, 1.20, 0.56], yaw: -2, pitch: 10, hips: [0, 0.12, 10], chest: 0, step: 0.50, arch: 8, ...BACK(1.14) },
   ]),
   // heavy rising cut from low left, off hand aims first
@@ -85,7 +85,7 @@ export const HB: Record<string, any> = {
   ]),
   // charged: full turn, blade flat, off hand tucked to the chest through the spin, flung out at the end
   CH: sw(0.12, 0.66, [
-    { t: 0.00, grip: [0.40, 1.10, -0.10], yaw: 150, pitch: 4, hips: [40, 0.18, 6], chest: 30, step: 0.1, arch: 6, ...AIM(1.26, 0.48) },
+    { t: 0.00, grip: [0.36, 0.95, -0.34], yaw: 180, pitch: -8, hips: [56, 0.50, 12], chest: 52, step: 0.34, arch: -6, ...SEAL },
     { t: 0.06, ease: 'in', grip: [0.30, 1.12, 0.44], yaw: 60, pitch: 0, hips: [20, 0.18, 8], chest: 14, step: 0.3, spin: -60, arch: 4, ...SEAL },
     { t: 0.22, ease: 'lin', grip: [-0.10, 1.12, 0.60], yaw: -30, pitch: 0, hips: [-10, 0.16, 8], chest: -10, step: 0.36, spin: -390, arch: 4, ...SEAL },
     { t: 0.30, ease: 'snap', grip: [-0.44, 1.08, 0.16], yaw: -140, pitch: -4, hips: [-36, 0.16, 8], chest: -30, step: 0.36, spin: -360, arch: 4, ...BACK() },
@@ -120,8 +120,8 @@ export const HB: Record<string, any> = {
   // charge: coil, off hand aimed at him the whole time
   CHARGE: sw(0, 10, [
     { ...C, t: 0 },
-    { t: 0.18, ease: 'out', grip: [0.40, 1.10, -0.10], yaw: 150, pitch: 4, hips: [40, 0.18, 6], chest: 30, step: 0.1, arch: 6, ...AIM(1.26, 0.48) },
-    { t: 10, grip: [0.42, 1.08, -0.12], yaw: 155, pitch: 2, hips: [44, 0.22, 8], chest: 32, step: 0.1, arch: 6, ...AIM(1.26, 0.48) },
+    { t: 0.20, ease: 'out', grip: [0.36, 0.96, -0.32], yaw: 178, pitch: -8, hips: [52, 0.46, 10], chest: 48, step: 0.32, arch: -6, ...SEAL },
+    { t: 10, grip: [0.36, 0.95, -0.34], yaw: 180, pitch: -8, hips: [56, 0.50, 12], chest: 52, step: 0.34, arch: -6, ...SEAL },
   ], 0.04),
   // dash: low, both arms trailing, blade back along the body
   DASH: sw(0, 0.38, [
@@ -153,3 +153,16 @@ for (const id of ['L1', 'L2', 'L3', 'L4', 'H1', 'H2', 'CH', 'FC', 'SEV']) {
     const want = Math.max(L, ARM * f); k.grip = [SH[0] + d[0] / L * want, SH[1] + d[1] / L * want, SH[2] + d[2] / L * want];
   }
 }
+
+// tall, not squatting: halve the pelvis drop on every key
+for (const id of Object.keys(HB)) { const a = HB[id]; if (!a?.keys) continue; for (const k of a.keys as K[]) if (k.hips) k.hips = [k.hips[0], k.hips[1] * 0.5, k.hips[2]]; }
+
+// pelvis drives the cut: more hip/chest turn on contact + follow-through keys, compressed wind-ups
+for (const id of ['L1', 'L2', 'L3', 'H2', 'FC']) for (const k of HB[id].keys as K[]) {
+  if (k.ease === 'snap' || k.ease === 'inout') { k.hips = [k.hips![0] * 1.45, k.hips![1], k.hips![2]]; k.chest = (k.chest ?? 0) * 1.35; }
+  if (k.ease === 'out') { k.hips = [k.hips![0] * 1.25, k.hips![1] + 0.03, k.hips![2]]; }
+}
+
+// contact vs rest: impacts widen, drop and lean; the rest pose stays compact
+for (const id of ['L1', 'L2', 'L3', 'L4', 'H2', 'FC', 'SEV']) for (const k of HB[id].keys as K[])
+  if (k.ease === 'snap' || k.ease === 'lin') { k.hips = [k.hips![0], k.hips![1] + 0.07, k.hips![2] + 6]; k.step = (k.step ?? 0) + 0.16; }

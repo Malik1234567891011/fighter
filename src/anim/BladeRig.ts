@@ -150,7 +150,7 @@ export class BladeRig {
   }
   headFwd = new THREE.Vector3(0, 0, 1);
   /** one-handed hero: eyes level on the target whatever the spine does (0 = off) */
-  headLock = 0; headTilt = 6;   // + = chin down (deg)
+  headLock = 0; headTilt = 22;   // + = chin down (deg)
   /** blade line (world) at time t of the current anim, from the keys alone (no IK): used for smooth trails */
   bladeAt(t: number, base: THREE.Vector3, tip: THREE.Vector3) {
     if (!this.anim) return false;
@@ -248,14 +248,14 @@ export class BladeRig {
       // off hand: low and back, counter to the blade (balance), or a straight palm strike when keyed
       const gOff = G.clone().sub(chest);
       const bal = chest.clone().addScaledVector(right, -0.26 * s).addScaledVector(up, -0.32 * s).addScaledVector(fwd, 0.08 * s).addScaledVector(gOff, -0.3);
-      const palmP = chest.clone().addScaledVector(fwd, 0.72 * s).addScaledVector(right, -0.08 * s).addScaledVector(up, 0.02 * s);
+      const palmP = chest.clone().addScaledVector(fwd, 0.84 * s).addScaledVector(right, -0.08 * s).addScaledVector(up, 0.02 * s);
       const pk = k.palm ?? 0;
       if (k.off) bal.copy(toWorld(k.off));
       hlP.lerpVectors(baseL, bal.lerp(palmP, pk), w);
       const palmQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd.clone().negate(), up));
       hlQ.copy(baseLQ).slerp(palmQ, w * pk);
     }
-    const poleOff = this.oneHand && k.off ? chest.clone().addScaledVector(right, -0.7 * s).addScaledVector(up, -0.5 * s).addScaledVector(fwd, -0.3 * s) : poleL;
+    const poleOff = this.oneHand && k.off ? chest.clone().addScaledVector(right, -0.3 * s).addScaledVector(up, -0.9 * s).addScaledVector(fwd, -0.15 * s) : poleL;
     twoBone(this.B.upperarm_l, this.B.lowerarm_l, this.B.hand_l, hlP, poleOff); setWorldQuat(this.B.hand_l, hlQ);
     if (this.oneHand && k.offF && k.offP) {
       const tw = (d: number[]) => { const c = dirFrom(d[0], d[1]); return new THREE.Vector3(-c.x, c.y, c.z).applyQuaternion(rootQ).normalize(); };

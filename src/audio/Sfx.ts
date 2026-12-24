@@ -35,6 +35,34 @@ export class Sfx {
     const s = this.ctx.createBufferSource(); s.buffer = this.bufs.get('ambience')![0]; s.loop = true;
     this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = 0.55; s.connect(this.ambGain).connect(this.master); s.start(); this.amb = s;
   }
+  // music: decoded loops per boss (gapless), crossfaded; level and a low-pass shape menus vs. fights
+  private mus = new Map<string, { buf?: AudioBuffer; src?: AudioBufferSourceNode; g: GainNode; f: BiquadFilterNode }>(); private musCur = ''; private musKey = '';
+  musicVol = 0.5;
+  setMusic(track: string | null, level = 1, cutoff = 20000) {
+    if (this.ctx.state !== 'running') return;
+    const key = `${track}|${level.toFixed(2)}|${Math.round(cutoff)}`; if (key === this.musKey) return; this.musKey = key;
+    const t = this.ctx.currentTime;
+    if (track && !this.mus.has(track)) {
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.5;
+      const g = this.ctx.createGain(); g.gain.value = 0.0001; f.connect(g).connect(this.master);
+      const m: { buf?: AudioBuffer; src?: AudioBufferSourceNode; g: GainNode; f: BiquadFilterNode } = { g, f }; this.mus.set(track, m);
+      fetch(`assets/music/${track}.mp3`).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(buf => { m.buf = buf; this.musKey = ''; }).catch(() => {});
+    }
+    for (const [name, m] of this.mus) {
+      const on = name === track && !this.muted;
+      m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(on ? level * this.musicVol : 0.0001, t, on && name === this.musCur ? 0.5 : 0.9);
+      if (on) {
+        m.f.frequency.setTargetAtTime(cutoff, t, 0.6);
+        if (!m.src && m.buf) { const s = this.ctx.createBufferSource(); s.buffer = m.buf; s.loop = true; s.connect(m.f); s.start(); m.src = s; }
+      } else if (m.src) { const s = m.src; m.src = undefined; s.stop(t + 4); }
+    }
+    this.musCur = track ?? '';
+  }
+  /** brief dip under big moments so they punch through */
+  duck(amount = 0.5, dur = 0.5) {
+    const m = this.mus.get(this.musCur); if (!m) return; const t = this.ctx.currentTime, v = m.g.gain.value;
+    m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(v, t); m.g.gain.linearRampToValueAtTime(v * amount, t + 0.03); m.g.gain.setTargetAtTime(v, t + 0.06, dur / 3);
+  }
   private sample(t: number, name: string, gain = 1, pitch: [number, number] = [0.96, 1.05], wet = 0.25) {
     const list = this.bufs.get(name); if (!list?.length) return;
     // avoid repeating the same take twice in a row
