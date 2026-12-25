@@ -3,7 +3,7 @@ import { Engine } from '../core/Engine';
 import { Input } from '../core/Input';
 import { loadClipPack } from '../anim/Clips';
 import { loadYaw } from '../anim/Yaw';
-import { applyLook } from './Look';
+import { applyLook, pocketHands } from './Look';
 import { HeroModel } from '../anim/Hero';
 import { Arena } from '../world/Arena';
 import { Player, T, KINDLING } from './Player';
@@ -472,8 +472,7 @@ export class Game {
     const want = free && !guardish && p.state !== 'charge' && !(p.victoryT >= 0.6) ? 0 : 1;
     this.handK += (want - this.handK) * Math.min(1, dt * (want ? 30 : 12));
     this.handL += ((guardish ? 0 : want) - this.handL) * Math.min(1, dt * 20);
-    p.model.bones.get('hand_r')?.scale.setScalar(Math.max(0.001, this.handK * this.handK));
-    p.model.bones.get('hand_l')?.scale.setScalar(Math.max(0.001, this.handL * this.handL));
+    pocketHands(p.model, this.handL, this.handK);
     // a faint ripple left in the air beneath him as he glides
     if (this.glideK > 0.3) { this.rippleT -= dt; if (this.rippleT <= 0) { this.rippleT = 0.22; this.rings.spawn(p.pos.clone().setY(0.04), '#7fa8ff', 0.15, 0.9, 0.35, new THREE.Vector3(0, 1, 0)); } }
   }

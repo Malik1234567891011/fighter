@@ -2,7 +2,51 @@ import * as THREE from 'three';
 import type { HeroModel } from '../anim/Hero';
 
 /** The in-game look of a hero (anime cel bands, ink outline, cold rim), shared by the fight and the select screen. */
+/** The auto-rig gave half of each hand to the forearm, so the hand bone can't move or hide the whole hand.
+ *  Every arm vertex past the wrist plane (in bind pose) goes fully to the hand. Geometry is shared by clones, so this runs once. */
+const fixed = new WeakSet<object>();
+export function rigidHands(model: HeroModel) {
+  model.model.traverse((o: any) => {
+    if (!o.isSkinnedMesh || fixed.has(o.geometry)) return; fixed.add(o.geometry);
+    const sk = o.skeleton, names: string[] = sk.bones.map((b: any) => b.name), g = o.geometry;
+    const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    // skin vs sleeve: read the albedo under each vertex
+    const img: any = o.material?.map?.image; let px: Uint8ClampedArray | null = null, iw = 0, ih = 0;
+    if (img && g.attributes.uv) { iw = img.width; ih = img.height; const c = document.createElement('canvas'); c.width = iw; c.height = ih; const cx = c.getContext('2d')!; cx.drawImage(img, 0, 0); px = cx.getImageData(0, 0, iw, ih).data; }
+    const uv = g.attributes.uv, flipY = o.material?.map?.flipY ?? false;
+    const lum = (v: number) => { if (!px) return 1; let u = uv.getX(v) % 1, w = uv.getY(v) % 1; if (u < 0) u += 1; if (w < 0) w += 1; const x = Math.min(iw - 1, Math.floor(u * iw)), y = Math.min(ih - 1, Math.floor((flipY ? 1 - w : w) * ih)); const i = (y * iw + x) * 4; return (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) / 255; };
+    const bind = (i: number) => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+    let moved = 0;
+    for (const side of ['l', 'r']) {
+      const hi = names.indexOf('hand_' + side), li = names.indexOf('lowerarm_' + side); if (hi < 0 || li < 0) continue;
+      const H = bind(hi), ax = H.clone().sub(bind(li)).normalize(), armRe = new RegExp(`(hand|lowerarm|index|middle|ring|pinky|thumb)\\w*_${side}$`);
+      const P = new THREE.Vector3();
+      for (let v = 0; v < pos.count; v++) {
+        P.fromBufferAttribute(pos, v).applyMatrix4(o.bindMatrix); if (P.distanceTo(H) > 0.3) continue;
+        if (lum(v) < 0.2) {  // sleeve cloth: belongs to the forearm, so the cuff stays a clean tube when the hand moves or hides
+          let arm = 0; for (let k = 0; k < 4; k++) if (armRe.test(names[si.getComponent(v, k)] ?? '')) arm += sw.getComponent(v, k);
+          if (arm > 0.6) { si.setXYZW(v, li, 0, 0, 0); sw.setXYZW(v, 1, 0, 0, 0); moved++; } continue; }
+        const t = P.clone().sub(H).dot(ax); if (t < -0.012 && (t < -0.22 || lum(v) < 0.3)) continue;  // past the wrist, or skin-coloured just before it
+        let arm = 0; for (let k = 0; k < 4; k++) if (armRe.test(names[si.getComponent(v, k)] ?? '')) arm += sw.getComponent(v, k);
+        if (arm < 0.6) continue;  // a thigh or hip vertex that happens to be near the hand in bind pose
+        si.setXYZW(v, hi, 0, 0, 0); sw.setXYZW(v, 1, 0, 0, 0); moved++;
+      }
+    }
+    si.needsUpdate = true; sw.needsUpdate = true; (window as any).__rigidHands = moved;
+  });
+}
+
+const rest = new WeakMap<object, THREE.Vector3>();
+/** hands into the pockets: k = 1 out, 0 tucked away. The hand shrinks into the cuff (its pivot pulled back inside the sleeve). Absolute every call. */
+export function pocketHands(model: HeroModel, kl: number, kr = kl) {
+  for (const [n, k] of [['hand_l', kl], ['hand_r', kr]] as const) {
+    const b = model.bones.get(n); if (!b) continue; if (!rest.has(b)) rest.set(b, b.position.clone());
+    const e = k * k * (3 - 2 * k); b.scale.setScalar(Math.max(0.001, e)); b.position.copy(rest.get(b)!).multiplyScalar(0.7 + 0.3 * e);
+  }
+}
+
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
+  if (fist) rigidHands(model);
     const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'hound' || fist ? 'toon_ink' : '');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);

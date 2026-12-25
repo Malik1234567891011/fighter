@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HeroModel } from '../anim/Hero';
 import { Fist } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
-import { applyLook } from '../game/Look';
+import { applyLook, pocketHands } from '../game/Look';
 import { makeKatana, makeNinjato, attachWeapon } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -121,7 +121,6 @@ export class CharSelect {
       if (info.weapon === 'katana') attachWeapon(hero, makeKatana(), clips, 'gs_idle', 0.3);
       if (info.weapon === 'ninjato') { attachWeapon(hero, makeNinjato(), clips, 'gs_idle', 0.3); f = new Fist(hero, 'r', 1); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
-      if (fist) for (const n of ['hand_l', 'hand_r']) hero.bones.get(n)?.scale.setScalar(0.001);  // hands in his pockets
       hero.root.visible = false; this.scene.add(hero.root);
       this.shown.set(info.id, { info, hero, fist: f, idle });
     }));
@@ -260,6 +259,7 @@ export class CharSelect {
     this.col.lerp(new THREE.Color(s.color), Math.min(1, dt * 6)); this.col2.lerp(new THREE.Color(s.color2), Math.min(1, dt * 6));
     this.rim1.color.copy(this.col); this.rim2.color.copy(this.col2).lerp(this.col, 0.5);
     sh.hero.mixer.update(dt); sh.fist?.apply();
+    if (s.weapon === 'none') pocketHands(sh.hero, (window as any).__hs ?? 0);  // hands stay in his pockets
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);
     sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
