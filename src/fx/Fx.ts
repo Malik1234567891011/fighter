@@ -55,7 +55,7 @@ export class Sparks {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); this.geo.setAttribute('color', new THREE.BufferAttribute(this.col, 3)); this.geo.setAttribute('size', new THREE.BufferAttribute(this.size, 1));
     const mat = new THREE.ShaderMaterial({
       vertexShader: `attribute float size; attribute vec3 color; varying vec3 vC; void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=size*300.0/-mv.z; gl_Position=projectionMatrix*mv; }`,
-      fragmentShader: `varying vec3 vC; void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d); float a=smoothstep(0.5,0.0,r); gl_FragColor=vec4(vC*a, a); }`,
+      fragmentShader: `varying vec3 vC; void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d); float a=1.0-smoothstep(0.0,0.5,r); gl_FragColor=vec4(vC*a, a); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     this.points = new THREE.Points(this.geo, mat); this.points.frustumCulled = false; scene.add(this.points);

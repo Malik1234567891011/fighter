@@ -3,7 +3,7 @@ import { HeroModel } from '../anim/Hero';
 import { Fist } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
 import { applyLook, pocketHands } from '../game/Look';
-import { makeKatana, makeNinjato, makeCleaver, attachWeapon } from '../game/Weapon';
+import { makeKatana, makeNinjato, makeCleaver, attachWeapon, gripCleaver } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Sfx } from '../audio/Sfx';
@@ -127,7 +127,7 @@ export class CharSelect {
       if (info.weapon === 'katana') attachWeapon(hero, makeKatana(), clips, 'gs_idle', 0.3);
       let blade: THREE.Object3D | undefined, f2: Fist | undefined;
       if (info.weapon === 'light') { const sg = (window as any).__fsg ?? [1, 1]; f = new Fist(hero, 'r', sg[0], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', sg[1], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); }
-      if (info.weapon === 'cleaver') { const w = makeCleaver(); attachWeapon(hero, w, clips, 'gs_idle', 0.3); blade = w.obj; }
+      if (info.weapon === 'cleaver') { const w = makeCleaver(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'ninjato') { attachWeapon(hero, makeNinjato(), clips, 'gs_idle', 0.3); f = new Fist(hero, 'r', 1); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
       hero.root.visible = false; this.scene.add(hero.root);
@@ -170,7 +170,7 @@ export class CharSelect {
     this.rim1 = mk(-2.2); this.rim2 = mk(2.4);
     sc.add(this.key, new THREE.HemisphereLight('#c8d2ff', '#201a24', 0.55));
     // floor: a pool of the fighter's colour, rings and a soft shadow catcher
-    const fm = softMat(`float r = length(vP.xy) / 2.2; float ring = exp(-pow((r - 0.62 - 0.02 * sin(uT * 1.3)) * 40.0, 2.0)) * 0.7 + exp(-pow((r - 0.9) * 60.0, 2.0)) * 0.35;
+    const fm = softMat(`float r = length(vP.xy) / 2.2; float ring = exp(-pow(abs((r - 0.62 - 0.02 * sin(uT * 1.3)) * 40.0), 2.0)) * 0.7 + exp(-pow(abs((r - 0.9) * 60.0), 2.0)) * 0.35;
       float pool = exp(-r * r * 5.0) * 0.55; a = (pool + ring) * (1.0 - smoothstep(0.92, 1.0, r)); col = mix(uC, uC2, clamp(ring, 0.0, 1.0));`,
       { uC: { value: this.col }, uC2: { value: this.col2 } }, { additive: true });
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), fm); this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = 0.005; sc.add(this.floor);
@@ -293,14 +293,14 @@ const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _d = new THREE.
 function restOnShoulder(hero: HeroModel, blade: THREE.Object3D) {
   hero.root.updateMatrixWorld(true);
   const rq = hero.root.getWorldQuaternion(new THREE.Quaternion());
-  const a = (window as any).__ubRest ?? [-0.8, 0.5, -0.45];   // model-space: right, up, back
+  const a = (window as any).__ubRest ?? [-0.6, 0.35, -0.75];   // model-space: right, up, back
   _d.set(a[0], a[1], a[2]).normalize().applyQuaternion(rq);
   _q.setFromUnitVectors(_Y, _d);
   // keep the edge facing outward: roll so the blade's flat faces sideways
   blade.parent!.getWorldQuaternion(_pq); blade.quaternion.copy(_pq.invert().multiply(_q));
-  // held near the pommel, so the grip runs back toward the shoulder instead of across his face
-  if (!blade.userData.p0) blade.userData.p0 = blade.position.clone();
-  blade.position.copy(blade.userData.p0); blade.updateMatrixWorld(true);
-  const w = blade.getWorldPosition(new THREE.Vector3()).addScaledVector(_d, (window as any).__ubSlide ?? 0.4);
-  blade.position.copy(blade.parent!.worldToLocal(w));
+  // pivot about the fist, not the guard: the palm point stays exactly where gripCleaver put it, so the grip never leaves his hand
+  if (!blade.userData.p0) { blade.userData.p0 = blade.position.clone(); blade.userData.q0 = blade.quaternion.clone(); }
+  const palm = new THREE.Vector3(0.03, -0.07, 0.025);   // the fist's hole in blade space (inverse of gripCleaver's offset)
+  const keep = palm.clone().applyQuaternion(blade.userData.q0).multiply(blade.scale).add(blade.userData.p0);
+  blade.position.copy(keep).sub(palm.clone().multiply(blade.scale).applyQuaternion(blade.quaternion));
 }

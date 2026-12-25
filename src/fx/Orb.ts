@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const VS = `varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
 const FS = `uniform vec3 uC; uniform float uT; uniform float uA; uniform float uSpin; varying vec3 vN; varying vec3 vP;
 void main(){
-  float f = 1.0 - abs(vN.z);
+  float f = max(0.0, 1.0 - abs(vN.z));
   float a = atan(vP.y, vP.x);
   float sw = 0.5 + 0.5 * sin(a * 5.0 + vP.z * 9.0 - uT * uSpin);
   float sw2 = 0.5 + 0.5 * sin(a * 3.0 - vP.y * 7.0 + uT * uSpin * 0.7);
@@ -50,7 +50,7 @@ export class Beam {
     const g = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true); g.translate(0, 0.5, 0); g.rotateX(Math.PI / 2);   // along +z, from 0 to 1
     this.mat = new THREE.ShaderMaterial({ vertexShader: VS, uniforms: { uC: { value: new THREE.Color(color) }, uT: { value: 0 }, uA: { value: 0 }, uSpin: { value: 30 } },
       fragmentShader: `uniform vec3 uC; uniform float uT; uniform float uA; varying vec3 vN; varying vec3 vP;
-        void main(){ float f = 1.0 - abs(vN.z);
+        void main(){ float f = max(0.0, 1.0 - abs(vN.z));
           float st = 0.55 + 0.45 * sin(vP.z * 26.0 - uT * 70.0) * sin(atan(vP.y, vP.x) * 3.0 + vP.z * 9.0 - uT * 25.0);
           float tip = (1.0 - smoothstep(0.7, 1.0, vP.z)) * smoothstep(0.0, 0.03, vP.z);
           vec3 col = vec3(1.0, 0.85, 0.85) * pow(1.0 - f, 9.0) * 1.1 + uC * (0.45 + 1.8 * pow(f, 0.7)) * st;
@@ -74,11 +74,11 @@ export class Shell {
       vertexShader: `varying vec3 vN; varying vec3 vL; varying vec3 vV; void main(){ vL = normalize(position); vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform vec3 uC; uniform vec3 uHit; uniform float uT; uniform float uIdle; uniform float uTime; varying vec3 vN; varying vec3 vL; varying vec3 vV;
         void main(){
-          float rim = pow(1.0 - abs(dot(vN, vV)), 2.5);
+          float rim = pow(max(0.0, 1.0 - abs(dot(vN, vV))), 2.5);
           float ang = acos(clamp(dot(vL, normalize(uHit)), -1.0, 1.0));            // distance from the impact over the surface
           float front = uT * 6.0;                                                   // ripple front racing outward
-          float ring = exp(-pow((ang - front) * 7.0, 2.0)) * exp(-uT * 4.0);
-          float ring2 = exp(-pow((ang - front * 0.6) * 10.0, 2.0)) * exp(-uT * 6.0) * 0.6;
+          float ring = exp(-pow(abs((ang - front) * 7.0), 2.0)) * exp(-uT * 4.0);
+          float ring2 = exp(-pow(abs((ang - front * 0.6) * 10.0), 2.0)) * exp(-uT * 6.0) * 0.6;
           float core = exp(-ang * ang * 18.0) * exp(-uT * 10.0) * 2.0;
           float hex = 0.5 + 0.5 * sin(vL.x * 40.0 + uTime * 2.0) * sin(vL.y * 40.0) * sin(vL.z * 40.0 - uTime);
           float a = (ring + ring2) * (0.6 + 0.4 * hex) + core + rim * (uIdle * (0.12 + 0.05 * sin(uTime * 5.0)) + exp(-uT * 5.0) * 0.8);

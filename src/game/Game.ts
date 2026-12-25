@@ -11,7 +11,7 @@ import { Boss, WARDEN, FERRYMAN, WARLORD, type BossDef } from './Boss';
 import { Tutorial } from './Tutorial';
 import { baseMods, offer, resetT, MARKS, type Mods, type Mark } from './Marks';
 import { separate } from './Fighter';
-import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, makeCleaver, attachWeapon, attachOneHand, bladeWorld } from './Weapon';
+import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, makeCleaver, attachWeapon, attachOneHand, gripCleaver, bladeWorld } from './Weapon';
 import { HB, mixKey } from './HoundAnims';
 import { BossPose, type PoseWant } from '../anim/BossPose';
 import { UnblessedFx, UB_TECH, useUnblessed } from './Unblessed';
@@ -50,7 +50,7 @@ const params = new URLSearchParams(location.search);
 export class Game {
   eng: Engine; input = new Input(); sfx = new Sfx(); hud = new Hud();
   arena!: Arena; player!: Player; boss!: Boss;
-  streaks!: Streaks; carryT = 0; runK = 0; sideK = 0; fist: Fist | null = null; offArm: { bones: THREE.Bone[]; ref: THREE.Quaternion[]; cache: THREE.Quaternion[]; handR: THREE.Quaternion; w: number; fresh: boolean } | null = null; lab: { list: string[]; i: number; t: number; cam: number; el: HTMLDivElement; cur: string } | null = null; rimK = { value: 0.2 }; heroLight: THREE.PointLight | null = null; bposes = new Map<Boss, BossPose>();
+  streaks!: Streaks; carryT = 0; runK = 0; sideK = 0; fist: Fist | null = null; fist2: Fist | null = null; offArm: { bones: THREE.Bone[]; ref: THREE.Quaternion[]; cache: THREE.Quaternion[]; handR: THREE.Quaternion; w: number; fresh: boolean } | null = null; lab: { list: string[]; i: number; t: number; cam: number; el: HTMLDivElement; cur: string } | null = null; rimK = { value: 0.2 }; heroLight: THREE.PointLight | null = null; bposes = new Map<Boss, BossPose>();
   bpose(b: Boss) { let x = this.bposes.get(b); if (!x) { x = new BossPose(b.model); this.bposes.set(b, x); } return x; }
   pTip = new THREE.Vector3(); bTip = new THREE.Vector3(); pTipV = new THREE.Vector3(); bTipV = new THREE.Vector3();
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
@@ -90,7 +90,7 @@ export class Game {
     }
     this.boss = this.bosses[1];
     if (this.hero.id === 'hound') this.fist = new Fist(this.player.model, 'r', +(params.get('fsign') ?? 1));
-    this.player.weapon = fist || light ? makeLimb() : this.hero.weapon === 'ninjato' ? makeNinjato() : this.hero.weapon === 'cleaver' ? makeCleaver() : makeKatana(); if (fist) attachLimb(this.player.model, this.player.weapon, 'hand_r'); else attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined);
+    this.player.weapon = fist || light ? makeLimb() : this.hero.weapon === 'ninjato' ? makeNinjato() : this.hero.weapon === 'cleaver' ? makeCleaver() : makeKatana(); if (fist) attachLimb(this.player.model, this.player.weapon, 'hand_r'); else if (heavy) { this.fist = new Fist(this.player.model, 'r', 1, [1.25, 1.45, 1.05]); this.fist2 = new Fist(this.player.model, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(this.player.model, this.player.weapon, this.fist, this.fist2); } else attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined);
     if (mocap || (params.get('lab') && !fist)) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
       const [oc, ot, ow] = (params.get('off') ?? 'box_idle:0.5:0.85').split(':'); const h = this.player.model;
       const names = ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l']; const bones = names.map(n => h.bones.get(n)!).filter(Boolean);
@@ -115,7 +115,8 @@ export class Game {
     if (fist) { this.bd = new BoundlessFx(this); const pr = document.querySelector('#hud .prompt'); if (pr) pr.innerHTML = 'HOLLOW<b>J</b>'; }
     this.wire();
     (window as any).__regrip = (o: { sign?: number; amt?: number[]; thumb?: number[]; roll?: number; off?: number[] } = {}) => {  // debug: live grip tuning
-      const h = this.player.model; this.fist?.joints.forEach(j => j.b.quaternion.copy(j.base));
+      const h = this.player.model; this.fist?.joints.forEach(j => j.b.quaternion.copy(j.base)); this.fist2?.joints.forEach(j => j.b.quaternion.copy(j.base));
+      if (this.player.heavy) { this.fist = new Fist(h, 'r', o.sign ?? 1, o.amt ?? [1.25, 1.45, 1.05], o.thumb); this.fist2 = new Fist(h, 'l', o.sign ?? 1, o.amt ?? [1.25, 1.45, 1.05], o.thumb); gripCleaver(h, this.player.weapon!, this.fist, this.fist2, o); return; }
       this.fist = new Fist(h, 'r', o.sign ?? 1, o.amt, o.thumb);
       attachOneHand(h, this.player.weapon!, 'sns_idle', 0.5, (o.roll ?? 0) * Math.PI / 180, () => this.fist!.apply(), o.off);
     };
@@ -625,7 +626,7 @@ export class Game {
         setWorldQuat(nk, dq.multiply(nk.getWorldQuaternion(new THREE.Quaternion()))); }
       p.model.root.updateMatrixWorld(true);
     }
-    if (this.fist) { this.fist.apply(); p.model.root.updateMatrixWorld(true); }
+    if (this.fist) { this.fist.apply(); this.fist2?.apply(); p.model.root.updateMatrixWorld(true); }
     const rov = (window as any).__rigOv as { id: string; t: number } | null;
     if (this.lab) { (window as any).__camRel = (window as any).__labCam ?? [[2.2, 1.5, 2.8, 1.0], [3.4, 1.3, 0.2, 1.0], [0.9, 1.8, -3.4, 1.1], [-2.4, 1.5, 2.4, 1.0]][this.lab.cam]; }
     const rw: { id: string; t: number } | null = rov ?? p.rigWant ?? (loco ? { id: 'CARRY', t: (this.carryT += dt) } : null); if (p.rigWant) this.carryT = 0;

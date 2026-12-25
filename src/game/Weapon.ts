@@ -212,6 +212,13 @@ export function attachOneHand(hero: HeroModel, w: Weapon, refClip: string, refT 
   if (act) { act.stop(); tmpMixer.uncacheRoot(hero.model); }
 }
 
+/** the Unblessed's slab: both hands closed, the grip run through the right fist just under the guard (the left fist rides below it on the long wrapped grip).
+ *  Attached from the fist itself, not from the two-hand midpoint, so it can never drift off the palm when the AI takes pull the hands apart. */
+export function gripCleaver(hero: HeroModel, w: Weapon, fr: { apply(w?: number): void }, fl: { apply(w?: number): void }, o: { roll?: number; off?: number[] } = {}) {
+  const g = window as any; const roll = o.roll ?? g.__ubRoll ?? 0, off = o.off ?? g.__ubOff ?? [-0.03, 0.07, -0.025];
+  attachOneHand(hero, w, 'gs_idle', 0.3, roll * Math.PI / 180, () => { fr.apply(); fl.apply(); }, off);
+}
+
 /** a weapon with no mesh: the striking limb itself. Base at the joint, tip just past the knuckles / toes. */
 export function makeLimb(): Weapon {
   const g = new THREE.Group(); g.name = 'limb';
@@ -248,8 +255,11 @@ export function makeCleaver(): Weapon {
   iron.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     { vec3 p = vViewPosition * 6.0; float n = fract(sin(dot(floor(p.xy * 3.0), vec2(12.9898, 78.233))) * 43758.5453);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.09, 0.05), smoothstep(0.82, 1.0, n) * 0.45); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    { float fr = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 4.0); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.14; }`); };
-  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }), iron);
+    { float fr = pow(max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition)))), 4.0); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.14; }`); };
+  const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 });
+  // duplicate outline points leave zero-length normals; normalize(0) is NaN in the lighting shader and bloom smears it into a black frame
+  { const nA = bg.attributes.normal, pA = bg.attributes.position; for (let i = 0; i < nA.count; i++) if (Math.hypot(nA.getX(i), nA.getY(i), nA.getZ(i)) < 0.5) nA.setXYZ(i, Math.sign(pA.getX(i)) || 1, 0, 0); nA.needsUpdate = true; }
+  const blade = new THREE.Mesh(bg, iron);
   blade.position.z = -0.012; blade.castShadow = true; g.add(blade);
   // a raised spine ridge down the centre so the slab reads as forged, not flat
   const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, L * 0.86, 0.04), new THREE.MeshStandardMaterial({ color: '#0d0c0f', metalness: 0.8, roughness: 0.45 }));
