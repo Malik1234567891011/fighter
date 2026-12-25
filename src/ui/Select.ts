@@ -27,28 +27,28 @@ const ALL_SEL: SelInfo[] = [
   { id: 'hound', model: 'hound', name: 'THE PALE HOUND', epithet: 'a storm held in one palm', color: '#5aa2ff', color2: '#cfe6ff', weapon: 'ninjato', idle: 'gs_idle', yaw: -0.32,
     arms: 'Ninjato', style: 'One hand · fast', blurb: 'Never seen arriving. A short blade in one hand, lightning in the other, and a red eye that reads the blow before it is thrown.',
     stats: [3, 5, 2, 4], diff: 2, moves: [['J', 'Ninjato string'], ['L', 'Rising cut'], ['hold L', 'Storm coil'], ['I', 'Stormpalm']], sig: ['STORMPALM', 'Gathered lightning driven straight through the guard.'] },
-  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'bd_idle2',
+  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'sel_gojo',
     arms: 'Bare hands', style: 'Technique · reach', blurb: 'Blindfolded, hands in his pockets, untouchable. The space between you and him is his to fold: pull you in, throw you away, or erase it.',
     stats: [5, 4, 5, 2], diff: 3, moves: [['J', 'Strike string'], ['L', 'Red palm'], ['hold L', 'Repel'], ['I', 'Draw']], sig: ['HOLLOW', 'Blue and red, folded into one. What it touches is gone.'] },
-  { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'ub_idle', yaw: -0.5,
+  { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'sel_asta', yaw: -0.5,
     arms: 'Anti-magic greatsword', style: 'Two hands · heavy', blurb: 'Not one drop of magic in him. So he trained until his arms could swing a slab of black iron that cuts spells, and anything else, clean in half.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Greatsword string'], ['L', 'Splitting slam'], ['hold L', 'Black crescent'], ['I', 'Anti-magic surge']], sig: ['SURGE', 'Black power floods the blade. One lunge through anything in the way.'] },
-  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'ad_idle', yaw: -0.25,
+  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru', yaw: -0.25,
     arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
     stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
-  { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sns_idle', yaw: -0.3,
+  { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sel_shanks', yaw: -0.3,
     arms: 'Sabre', style: 'One hand · will', blurb: 'He gave an arm for a promise and never once regretted it. He smiles, he drinks, he waits. When he finally draws, the sea itself goes quiet.',
     stats: [5, 4, 3, 4], diff: 2, moves: [['J', 'Sabre string'], ['L', 'Overhead cut'], ['hold L', 'Haki coil'], ['I', 'Divine Departure']], sig: ['DIVINE DEPARTURE', 'One cut wrapped in black lightning, thrown clean across the arena.'] },
-  { id: 'shadow', model: 'shadow', name: 'THE NIGHT CAPTAIN', epithet: 'surpass your limits, right here, right now', color: '#9a6bff', color2: '#e0d0ff', weapon: 'dark', idle: 'ub_idle', yaw: -0.25,
+  { id: 'shadow', model: 'shadow', name: 'THE NIGHT CAPTAIN', epithet: 'surpass your limits, right here, right now', color: '#9a6bff', color2: '#e0d0ff', weapon: 'dark', idle: 'sel_yami', yaw: -0.25,
     arms: 'Katana', style: 'Two hands · darkness', blurb: 'A huge, bored man who would rather be anywhere else. His blade drinks the light around it; whatever it cuts stays cut, even the space in between.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Katana string'], ['L', 'Iai draw'], ['hold L', 'Dark crescent'], ['I', 'Dimension Slash']], sig: ['DIMENSION SLASH', 'One draw. A black line opens across the arena, and space itself parts along it.'] },
-  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff5a1a', color2: '#bfe8ff', weapon: 'fire', idle: 'mg_onehand', yaw: -0.2,
+  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff5a1a', color2: '#bfe8ff', weapon: 'fire', idle: 'sel_beni', yaw: -0.2,
     arms: 'Fire', style: 'Fists · flame', blurb: 'He yawns through every briefing. Then the fire starts, and nobody on either side of it can keep up with him.',
     stats: [4, 4, 4, 3], diff: 1, moves: [['J', 'Strike string'], ['L', 'Fire blast'], ['hold L', 'Falling flame'], ['I', 'Flame Jet']], sig: ['FLAME JET', 'Fire bursts from his heels and he arrives as a burning kick.'] },
-  { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'ub_idle', yaw: -0.25,
+  { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'sel_kisame', yaw: -0.25,
     arms: 'Scaled blade', style: 'Two hands · water', blurb: 'All teeth and grin. His bandaged blade does not cut, it shaves; and when he is tired of land he brings the sea with him.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Shaving string'], ['L', 'Crushing swing'], ['hold L', 'Tidal wall'], ['I', 'Shark Bomb']], sig: ['SHARK BOMB', 'A shark of water as big as a boat, thrown down the arena.'] },
-  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'fight_idle_empty', yaw: 0.5, size: 0.68,
+  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'fight_idle_empty', yaw: 0.3, size: 0.56,
     arms: 'Earth', style: 'Four fists · stone', blurb: 'A king of giants who fights with his fists and lets the earth do the rest. When he strikes the floor, the floor strikes back.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Hook string'], ['L', 'Rock spikes'], ['hold L', 'Stone pillars'], ['I', 'Gaia Rupture']], sig: ['GAIA RUPTURE', 'He charges, and the ground rips open behind him in a wave of stone.'] },
 ];
@@ -302,11 +302,11 @@ export class CharSelect {
       this.palmFire ??= new Orb(this.scene, '#ff6a1a', 0.8); sh.hero.root.updateMatrixWorld(true);
       const hb = sh.hero.bones.get('hand_r'); if (hb) { const at = hb.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0)); this.palmFire.set(at, 0.07 + 0.01 * Math.sin(this.t * 9), 1.3, this.t); }
     } else this.palmFire?.hide();
-    if (sh.blade && sh.idle.getClip().name.endsWith('ub_idle')) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : undefined);
+    if (sh.blade && /ub_idle|sel_asta|sel_yami|sel_kisame/.test(sh.idle.getClip().name)) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : s.id === 'unblessed' ? [-0.3, 0.3, 0.9] : undefined);
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);
-    sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.scale.setScalar(s.size ?? 1); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
-    sh.hero.root.scale.setScalar(0.94 + 0.06 * ee);
+    sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
+    sh.hero.root.scale.setScalar((s.size ?? 1) * (0.94 + 0.06 * ee));
     (this.floor.material as THREE.ShaderMaterial).uniforms.uT.value = this.t; (this.aura.material as THREE.ShaderMaterial).uniforms.uT.value = this.t;
     this.motes.update(this.t); this.motes.mat.uniforms.uC.value.copy(this.col2);
     // camera: low and close, drifting with the mouse; on pick it pushes in
