@@ -27,7 +27,7 @@ def vo(t, name, a=0, b=None, g=0): cues.append((t, f'{VO}/{name}.mp3', g, a, b))
 def fx(t, name, g=-6): cues.append((t, f'{SFX}/{name}.mp3', g, 0, None))
 
 Z = 'crop=914:514:183:110,scale=1280:720,setsar=1'  # 1.4x punch-in (wide footage)
-K = 'crop=1142:642:69:38,scale=1280:720,setsar=1,eq=gamma=1.28:saturation=1.12:contrast=1.04'  # close fight: lift the dim arena, crop the HUD bars
+K = 'crop=920:518:180:112,scale=1280:720,setsar=1,eq=gamma=1.28:saturation=1.12:contrast=1.04'  # close fight: lift the dim arena, crop the HUD bars
 FL = lambda *ts: ','.join(f"eq=brightness=0.32:enable='between(t,{x:.2f},{x+0.05:.2f})'" for x in ts)  # white flash frame on each parry
 # ---- 0. cold open: a fire burst under a bell strike
 t = now(); clip('kill', 24.1, 0.65, vf=K + ',fade=out:st=0.5:d=0.15'); fx(t, 'bell_0', -4); fx(t + 0.05, 'sever_1', -8)
@@ -36,7 +36,7 @@ black(0.15)
 t = now(); clip('bell', 0.2, 1.8, vf='fade=in:st=0:d=0.3'); vo(t + 0.2, 'l1'); fx(t + 0.1, 'bell_1', -12)
 # ---- 2. "Each one kept by something that will not die." three keepers, three arenas
 t = now(); vo(t + 1.7, 'l2')
-clip('ashe_warden', 0.5, 1.8); clip('kill', 14.9, 1.5, vf=K); clip('bf_warlord', 0.0, 1.7, vf=FL(0.05, 0.87))
+clip('wkeep', 0.3, 1.8, vf='eq=saturation=1.08'); clip('kill', 14.9, 1.5, vf=K); clip('bf_warlord', 0.0, 1.7, vf=FL(0.05, 0.87))
 fx(t + 2.3, 'roar_0', -12)
 # ---- 3. "Ten fighters answer the toll." select flash-montage
 t = now(); vo(t + 0.4, 'l3')
