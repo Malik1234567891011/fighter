@@ -272,6 +272,11 @@ export class Game {
     if (this.mode === 'dead' && this.modeT > 1.3 && this.modeT - dt <= 1.3) this.hud.show('death', true, this.deathTip());
     if (this.mode === 'fight' && b.state === 'dead') { this.hud.tutor('', '', '', ''); this.mode = 'win'; this.modeT = 0; this.eng.dip(0.25, 1.2); this.record(true); }
     if (this.bot && (this.mode === 'dead' || this.mode === 'win') && this.modeT > 0.5) { this.input.clearPresses(); this.reset(); this.setMode('fight'); }
+    if (this.mode === 'win' && p.aiAnim && !this.bot) {  // chiburi: once he is still, a calm raise, one sharp flick of the blade, then stillness
+      const v = this.modeT - 0.5; if (v >= 0) { this.input.clearPresses(); if (p.state !== 'free') { p.setState('free'); p.move = null; } p.vel.set(0, 0, 0); const was = p.victoryT; p.victoryT = v; p.mocapPose();
+        if (was < 1.0 && v >= 1.0 && p.weapon) { this.sfx.play('swing1', 0.9); this.sfx.play('zap', 1); bladeWorld(p.weapon, this.bladeB, this.bladeT); const a = this.bladeB.clone(), e = this.bladeT.clone(); for (let i = 0; i < 3; i++) this.bolts.spawn(() => a, () => e, { life: 0.18, w: 0.03, jag: 0.3, branch: 0.6 }); }
+      }
+    } else if (this.mode !== 'win') p.victoryT = -1;
     if (this.mode === 'win' && this.modeT > 2.4 && this.modeT - dt <= 2.4) {
       const ORD = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH', 'SEVENTH', 'EIGHTH', 'NINTH'];
       const next = FLOORS[this.floor + 1], last = !next;

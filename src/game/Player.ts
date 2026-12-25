@@ -36,19 +36,21 @@ export class Player extends Fighter {
   rigWant: { id: string; t: number } | null = null;
   noRig = false;
   aiAnim = false;
+  victoryT = -1;  // >= 0: playing the post-fight blade flick
   private pose: string | null = null;
   private dodgeClip: [string, number, number] = ['sprint', 0.1, 1];
   /** mocap Hound: guard / parry / charge / dash as held or scrubbed slices of real takes */
-  private mocapPose() {
+  mocapPose() {
     const st = this.st, c = Math.min;
     const want: [string, number] | null =
       this.state === 'guard' ? ['m_sns_powerup', 0.18 + c(st / 0.08, 1) * 0.16]
       : this.state === 'blockstun' ? ['m_sns_powerup', 0.34 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.08]
       : this.state === 'deflected' ? ['m_sns_cross', 0.62 + c(st / 0.12, 1) * 0.26]
       : this.state === 'charge' ? (this.aiAnim ? ['ai_ch2', 0.2 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.4] : ['m_spin_run', 0.08 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.24])
-      : this.state === 'dodge' ? [this.dodgeClip[0], this.dodgeClip[1] + st * this.dodgeClip[2]] : null;
+      : this.state === 'dodge' ? [this.dodgeClip[0], this.dodgeClip[1] + st * this.dodgeClip[2]]
+      : this.victoryT >= 0 && this.state === 'free' ? ['ai_chiburi', warp([[0, 0.2], [0.9, 1.6], [1.22, 2.6], [3.2, 3.45]], this.victoryT)] : null;
     if (want) {
-      if (this.pose !== want[0]) { this.anim.play(want[0], 0.05, want[1]); this.pose = want[0]; }
+      if (this.pose !== want[0]) { this.anim.play(want[0], this.victoryT >= 0 ? 0.4 : 0.05, want[1]); this.pose = want[0]; }
       this.anim.setTime(want[1], new THREE.Vector2());
     } else if (this.pose) { if (this.state !== 'move') this.anim.stop(0.12); this.pose = null; }
   }
