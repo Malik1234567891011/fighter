@@ -70,6 +70,15 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
                   outgoingLight += vec3(0.75, 0.85, 0.7) * fr * 0.22; }
                 #include <opaque_fragment>`); }; }
+          if ((heroId === 'shadow' || heroId === 'unblessed' || heroId === 'captain') && o.material.map) { // Tripo scribbles thin dark strokes over white cloth: fill them from the bright neighbours
+            const prev = o.material.onBeforeCompile; o.material.onBeforeCompile = (sh: any, r: any) => { prev?.call(o.material, sh, r);
+              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                { vec2 tx = 2.6 / vec2(textureSize(map, 0)); vec3 c0 = diffuseColor.rgb; vec3 mx = c0; vec3 sm = vec3(0.0);
+                  for (int i = 0; i < 8; i++) { float a = float(i) * 0.785398; vec3 q = texture2D(map, vMapUv + vec2(cos(a), sin(a)) * tx).rgb; sm += q;
+                    if (dot(q, vec3(0.333)) > dot(mx, vec3(0.333))) mx = q; }
+                  sm /= 8.0; float lm = dot(sm, vec3(0.333)), l0 = dot(c0, vec3(0.333)), sat = max(max(sm.r, sm.g), sm.b) - min(min(sm.r, sm.g), sm.b);
+                  float cloth = smoothstep(0.3, 0.42, lm) * (1.0 - smoothstep(0.12, 0.25, sat));
+                  diffuseColor.rgb = mix(c0, mix(sm, mx, 0.5), cloth * smoothstep(0.03, 0.12, dot(mx, vec3(0.333)) - l0)); ${(window as any).__clothDbg ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.0, 0.0), cloth * 0.7);' : ''} }`); }; }
           if (heroId === 'flame') { // a warm fire edge on the silhouette
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);

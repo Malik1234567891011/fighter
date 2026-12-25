@@ -314,8 +314,8 @@ export function makeCleaver(): Weapon {
     varying vec3 vOP; float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
     { vec2 p = vOP.xy * vec2(9.0, 5.0); float n = vn(p) * 0.55 + vn(p * 2.3 + 7.0) * 0.3 + vn(p * 5.1 + 3.0) * 0.15;
-      diffuseColor.rgb = mix(vec3(0.04, 0.038, 0.045), vec3(0.15, 0.15, 0.16), smoothstep(0.52, 0.78, n));      // stone-grey patches over black iron
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.24, 0.12, 0.07), smoothstep(0.86, 0.95, vn(p * 3.7 + 21.0)) * 0.6); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      diffuseColor.rgb = mix(vec3(0.035, 0.034, 0.04), vec3(0.075, 0.074, 0.08), smoothstep(0.45, 0.8, n));      // faint worn-stone mottling over black iron
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.07, 0.05), smoothstep(0.9, 0.97, vn(p * 3.7 + 21.0)) * 0.35); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     { float fr = pow(max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition)))), 4.0); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.14; }`); };
   const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 });
   // duplicate outline points leave zero-length normals; normalize(0) is NaN in the lighting shader and bloom smears it into a black frame
