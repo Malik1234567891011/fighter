@@ -338,8 +338,9 @@ export class Game {
     if (r === 'perfect') {
       const M = this.mods; const rr = M.tollFlash && m.red;
       p.perfectDone = true; p.stats.perfect++; p.flashUntil = now + T.FLASH_WIN * (rr ? 2 : 1); p.focus = Math.min(p.maxFocus, p.focus + (10 + (rr ? 20 : 0)) * M.focusGain);
-      this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.sfx.duck(0.35, 0.8); this.hud.judge('FLASH', '#ffc48a', true);
-      this.ghosts.snap(0.45, 0.24); this.rings.spawn(p.pos.clone().setY(1.0), '#ffb36a', 0.3, 1.5, 0.18, this.axis.clone());
+      this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.sfx.duck(0.35, 0.8); const cool = this.hero.id === 'hound'; this.hud.judge('FLASH', cool ? '#cfe6ff' : '#ffc48a', true);
+      this.ghosts.snap(0.45, 0.24); this.rings.spawn(p.pos.clone().setY(1.0), cool ? '#7ab8ff' : '#ffb36a', 0.3, 1.5, 0.18, this.axis.clone());
+      if (cool) { const c = p.pos.clone().setY(1.1); for (let i = 0; i < 6; i++) { const a = c.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.35)), e = c.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.9 + Math.random() * 0.5)); this.bolts.spawn(() => a, () => e, { life: 0.12, w: 0.03, jag: 0.35, branch: 0.6 }); } this.palmLight.position.copy(c); this.palmLight.intensity = 9; }
       return;
     }
     if (r === 'deflect') {
