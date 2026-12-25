@@ -84,11 +84,19 @@ BLADE.SEV = fromSwing(BLADE.SEV, { act: 0.06, atk: 0.5, dodge: 0.45, def: 0.5 })
 
 /** "mocap" variant: real one-handed sword captures played through time warps (move time -> clip time).
  *  [0, start] anticipation, [hit, strike peak], [end, settle]. Strike peaks from tools/analyze.mjs. */
-export function useMocap(tech: MoveDef) {
+export function useMocap(tech: MoveDef, ai = false) {
   const W = (id: string, clip: string, a: number, wind: number, strike: number, settle: number, rm = 0.35) => {
     const m = BLADE[id]; const h = m.active![0] + 0.02;
     BLADE[id] = { ...m, blade: undefined, clip, rm, fadeIn: 0.05, warp: [[0, a], [h * 0.55, wind], [h, strike], [m.end, settle]], trail: [h - 0.09, h + 0.07] };
   };
+  if (ai) { // text-to-motion takes (Hunyuan Motion via fal): strike peaks from tools/analyze.mjs
+    W('L1', 'ai_l1', 0.2, 0.34, 0.47, 0.85, 0.3); W('L2', 'ai_l2', 0.3, 0.48, 0.63, 1.0, 0.3); W('L3', 'ai_l3', 0.7, 0.88, 1.03, 1.4, 0.3);
+    W('L4', 'ai_l4', 0.6, 0.92, 1.17, 1.75, 0.3); W('H1', 'ai_h1', 0.45, 0.95, 1.23, 1.9, 0.25); W('H2', 'ai_h1', 0.8, 1.02, 1.23, 1.9, 0.25);
+    W('CH', 'ai_ch', 0.0, 0.3, 0.5, 1.4, 0.3); W('FC', 'ai_fc', 0.15, 0.4, 0.55, 1.1, 0.3); W('SEV', 'ai_sev', 0.1, 0.7, 1.15, 2.2, 0);
+    const h = tech.active![0] + 0.02;
+    Object.assign(tech, { blade: undefined, clip: 'm_sns_hilt', rm: 0.3, warp: [[0, 0.05], [h * 0.6, 0.3], [h, 0.45], [tech.end, 0.95]], trail: [h - 0.08, h + 0.06] });
+    return;
+  }
   W('L1', 'm_sns_high', 0.12, 0.33, 0.55, 0.95);
   W('L2', 'm_sns_cross', 0.45, 0.62, 0.86, 1.25);
   W('L3', 'm_sns_low', 0.3, 0.55, 0.79, 1.2);

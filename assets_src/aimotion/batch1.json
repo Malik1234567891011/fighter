@@ -1,0 +1,18 @@
+{
+ "ai_idle": ["An anime ninja stands in a low, wide combat ready stance, knees bent, a short sword held low in his right hand pointing forward, left hand raised in front of his chest, breathing calmly and shifting weight slightly.", 4],
+ "ai_l1": ["A ninja holding a short sword in his right hand does one very fast diagonal slash from his upper right shoulder down to lower left while stepping forward with his left foot, then recovers to a ready stance.", 2],
+ "ai_l2": ["A ninja holding a short sword in his right hand does one very fast horizontal backhand slash from left to right at chest height, twisting his hips, then recovers to a ready stance.", 2],
+ "ai_l3": ["A ninja holding a short sword in his right hand does a fast rising upward slash from low left to high right, rising up onto his toes, then recovers to a ready stance.", 2],
+ "ai_l4": ["A ninja holding a short sword in his right hand spins around once on the spot and finishes with a powerful wide horizontal slash, ending in a low crouch.", 2.5],
+ "ai_h1": ["A swordsman raises a sword high above his head with his right hand and brings it down in a powerful vertical overhead chop while lunging forward deeply, ending low.", 2.5],
+ "ai_ch": ["A swordsman crouches low winding his sword arm behind his back, then explodes forward in a full 360 degree spinning slash, ending in a low crouch.", 3],
+ "ai_fc": ["A ninja dashes forward extremely fast, low to the ground, and does a single quick horizontal sword slash with his right hand as he passes, ending crouched with the sword extended behind him.", 2],
+ "ai_sev": ["A ninja leaps high into the air, raises his sword overhead with his right hand, and lands while stabbing the sword straight down into the ground in front of him, kneeling on one knee.", 3],
+ "ai_palm": ["A martial artist steps forward and thrusts his open left palm straight forward in a powerful palm strike at chest height, right hand held back at his hip.", 2],
+ "ai_thrust": ["A fencer lunges forward deeply and thrusts a sword straight forward with his right arm fully extended, then pulls back to a ready stance.", 2],
+ "ai_run": ["A ninja runs forward fast, leaning his torso forward, with both arms swept back behind his body, anime ninja run.", 2],
+ "ai_dash": ["A ninja does a fast low dash forward a few meters, bent low, then stops sharply in a crouch.", 1.5],
+ "ai_backstep": ["A fighter does a quick light backward hop, landing in a crouched ready stance.", 1.5],
+ "ai_sidestep": ["A fighter in a combat stance quickly side-steps to his left twice, keeping his body facing forward and knees bent.", 2],
+ "ai_draw": ["A samurai performs a lightning-fast iaido quick draw: crouches, draws a sword from his left hip with his right hand in one horizontal cut, and freezes in the finished pose.", 2.5]
+}

@@ -60,8 +60,8 @@ export class Game {
     this.hud.setHero(this.hero.name, this.hero.techName); this.heroPick();
     const lo = (params.get('loco') ?? '').split(','); const HL = this.hero.loco;
     const mocap = this.hero.id === 'hound' && params.get('anim') !== 'rig';
-    if (mocap) { useMocap(this.hero.tech); this.player.noRig = true; }
-    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
+    const aiAnim = params.get('anim') === 'ai'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; }
+    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
     await this.player.setup(clips, ls);
     for (const def of FLOORS) {
       const b = new Boss(new HeroModel(def.model), def);
@@ -72,7 +72,7 @@ export class Game {
     this.boss = this.bosses[1];
     this.player.weapon = this.hero.weapon === 'ninjato' ? makeNinjato() : makeKatana(); attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180);
     if (mocap || params.get('lab')) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
-      const [oc, ot, ow] = (params.get('off') ?? 'box_idle:0.5:0.85').split(':'); const h = this.player.model;
+      const [oc, ot, ow] = (params.get('off') ?? (params.get('anim') === 'ai' ? 'box_idle:0.5:0' : 'box_idle:0.5:0.85')).split(':'); const h = this.player.model;
       const names = ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l']; const bones = names.map(n => h.bones.get(n)!).filter(Boolean);
       const mx = new THREE.AnimationMixer(h.model), act = h.actions.get(oc) ? mx.clipAction(h.actions.get(oc)!.getClip()) : null;
       if (act && +ow > 0) { act.play(); act.time = +ot; mx.update(0); this.offArm = { bones, ref: bones.map(b => b.quaternion.clone()), cache: bones.map(b => b.quaternion.clone()), handR: new THREE.Quaternion(), w: +ow, fresh: false }; act.stop(); mx.uncacheRoot(h.model); }
