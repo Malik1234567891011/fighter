@@ -166,7 +166,7 @@ export function crossingStage(): Stage {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 9.5, 62, 48, 1, true), softMat(`
     float y = (vP.y + 31.0) / 62.0; float edge = pow(abs(dot(vN, vV)), 1.6);
     float rays = 0.55 + 0.45 * fbm(vec2(atan(vP.z, vP.x) * 5.0, y * 2.0 - uT * 0.05));
-    a = edge * rays * smoothstep(0.0, 0.25, y) * (1.0 - smoothstep(0.8, 1.0, y)) * 0.075 * uK; col = vec3(0.62, 0.74, 1.0) * a * 5.0;`, { uK: { value: 1 } }));
+    a = edge * rays * smoothstep(0.0, 0.25, y) * (1.0 - smoothstep(0.8, 1.0, y)) * 0.045 * uK; col = vec3(0.62, 0.74, 1.0) * 1.1;`, { uK: { value: 1 } }));
   beam.position.y = 30.5; beam.renderOrder = 5; group.add(beam);
   const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(3.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#cfe0ff').multiplyScalar(3), fog: false })); moonDisc.rotation.x = Math.PI / 2; moonDisc.position.y = 61.9; group.add(moonDisc);
   const roof = new THREE.Mesh(new THREE.RingGeometry(3.4, 47, 64), new THREE.MeshStandardMaterial({ color: '#0d0c10', roughness: 1, side: THREE.DoubleSide })); roof.rotation.x = Math.PI / 2; roof.position.y = 62; group.add(roof);
@@ -174,7 +174,7 @@ export function crossingStage(): Stage {
   group.add(dust.points);
   // mist on the water: two thin layers drifting against each other
   const mistBody = (k: number) => `float r = length(vW.xz); vec2 p = vW.xz * 0.07 + vec2(uT * ${(0.03 * k).toFixed(3)}, uT * ${(-0.02 * k).toFixed(3)});
-    float n = fbm(p) ; a = smoothstep(0.42, 0.85, n) * smoothstep(11.5, 16.0, r) * (1.0 - smoothstep(30.0, 44.0, r)) * 0.32; col = mix(vec3(0.45, 0.42, 0.5), vec3(0.85, 0.62, 0.45), n) * 1.0;`;
+    float n = fbm(p) * 0.7 + fbm3(p * 2.7 - uT * 0.02) * 0.3; a = smoothstep(0.5, 0.85, n) * smoothstep(11.5, 16.0, r) * (1.0 - smoothstep(26.0, 42.0, r)) * 0.22; col = mix(vec3(0.16, 0.14, 0.2), vec3(0.55, 0.36, 0.24), smoothstep(0.5, 0.9, n));`;
   for (const [y, k] of [[-0.45, 1], [0.05, -1.4]] as [number, number][]) { const m = new THREE.Mesh(new THREE.RingGeometry(10.8, 46, 96, 1), softMat(mistBody(k), {}, { additive: false })); m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = 4; group.add(m); }
   // paper lanterns drifting on the water, and lanterns rising forever into the dark
   const lanternGeo = new THREE.CylinderGeometry(0.16, 0.2, 0.32, 10), lanternMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb070').multiplyScalar(3.2) });
@@ -182,11 +182,26 @@ export function crossingStage(): Stage {
   for (let i = 0; i < 46; i++) { const a = lr() * Math.PI * 2, d = ARENA_R + 2.5 + lr() * 22; const m = new THREE.Mesh(lanternGeo, lanternMat); m.position.set(Math.cos(a) * d, -0.45, Math.sin(a) * d); group.add(m); floating.push({ m, base: m.position.clone(), ph: lr() * 10 }); }
   const rising = new Drift({ n: 520, r: 42, rMin: 13, y0: -0.4, y1: 58, vel: [0.04, 0.45, 0.02], sway: 0.8, size: 1.15, color: '#ffa040', intensity: 1.5, tex: sprite('lantern'), additive: true, seed: 13, flicker: 0.12 });
   group.add(rising.points);
+  // empty ferries drifting through the mist, each with one lantern on a pole
+  const hullShape = new THREE.Shape(); hullShape.moveTo(-2.6, 0.35); hullShape.quadraticCurveTo(-2.2, -0.35, -0.8, -0.42); hullShape.lineTo(0.9, -0.42); hullShape.quadraticCurveTo(2.4, -0.3, 3.0, 0.5); hullShape.lineTo(2.6, 0.45); hullShape.quadraticCurveTo(1.8, 0.05, 0.8, 0.0); hullShape.lineTo(-1.6, 0.0); hullShape.quadraticCurveTo(-2.3, 0.05, -2.6, 0.35);
+  const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: 1.1, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.08, bevelSegments: 2, curveSegments: 10 }); hullGeo.translate(0, 0, -0.55);
+  const woodMat = new THREE.MeshStandardMaterial({ color: '#1e1814', roughness: 0.9 }), glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb070').multiplyScalar(4) });
+  const ferries: { g: THREE.Group; r: number; w: number; ph: number }[] = [];
+  for (const [rr, w, ph] of [[15.5, 0.05, 0.4], [21, -0.034, 2.2], [29, 0.022, 4.4]] as [number, number, number][]) {
+    const fg = new THREE.Group(); const hull = new THREE.Mesh(hullGeo, woodMat); hull.position.y = -0.3; fg.add(hull);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.4, 6), woodMat); pole.position.set(2.3, 1.0, 0); pole.rotation.z = -0.15; fg.add(pole);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 5), woodMat); arm.position.set(2.65, 2.1, 0); arm.rotation.z = Math.PI / 2; fg.add(arm);
+    const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 10), glowMat); lan.position.set(2.9, 1.85, 0); fg.add(lan);
+    const pl = new THREE.PointLight('#ff9a50', 3, 7, 2); pl.position.copy(lan.position); fg.add(pl);
+    const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3.4, 5), woodMat); oar.position.set(-2.2, 0.3, 0.5); oar.rotation.set(0.5, 0, 0.9); fg.add(oar);
+    group.add(fg); ferries.push({ g: fg, r: rr, w, ph });
+  }
   let surge = 0, ph2 = 0;
   return {
     group, bell, floor: { tint: [1.0, 0.97, 0.93], bright: 1.0, wet: 1 },
     mood: { key: ['#ffd2a6', 2.0, [-9, 16, -6]], rim: ['#b8c4e0', 1.4], hemi: ['#4a4a66', '#120e0c', 0.75], pool: ['#c8d4ff', 42], fog: ['#08070a', 0.016], bg: '#07070b' },
     update(dt, t) {
+      for (const f of ferries) { const a = f.ph + t * f.w; f.g.position.set(Math.cos(a) * f.r, -0.32 + Math.sin(t * 0.9 + f.ph) * 0.04, Math.sin(a) * f.r); f.g.rotation.set(Math.sin(t * 0.7 + f.ph) * 0.03, -a - Math.sign(f.w) * Math.PI / 2, Math.sin(t * 0.6 + f.ph) * 0.04); }
       for (const l of floating) { l.m.position.y = l.base.y + Math.sin(t * 1.3 + l.ph) * 0.03; l.m.position.x = l.base.x + Math.sin(t * 0.2 + l.ph) * 0.3; }
       group.traverse(o => { const m = (o as THREE.Mesh).material as THREE.ShaderMaterial; if (m?.uniforms?.uT && !(o as THREE.Points).isPoints) m.uniforms.uT.value = t; });
       surge = Math.max(0, surge - dt * 0.6);

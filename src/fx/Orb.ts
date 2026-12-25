@@ -52,7 +52,7 @@ export class Beam {
       fragmentShader: `uniform vec3 uC; uniform float uT; uniform float uA; varying vec3 vN; varying vec3 vP;
         void main(){ float f = 1.0 - abs(vN.z);
           float st = 0.55 + 0.45 * sin(vP.z * 26.0 - uT * 70.0) * sin(atan(vP.y, vP.x) * 3.0 + vP.z * 9.0 - uT * 25.0);
-          float tip = smoothstep(1.0, 0.7, vP.z) * smoothstep(0.0, 0.03, vP.z);
+          float tip = (1.0 - smoothstep(0.7, 1.0, vP.z)) * smoothstep(0.0, 0.03, vP.z);
           vec3 col = vec3(1.0, 0.85, 0.85) * pow(1.0 - f, 9.0) * 1.1 + uC * (0.45 + 1.8 * pow(f, 0.7)) * st;
           gl_FragColor = vec4(min(col * uA * tip, vec3(4.0)), 1.0); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
