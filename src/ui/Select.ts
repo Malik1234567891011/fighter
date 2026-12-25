@@ -298,4 +298,9 @@ function restOnShoulder(hero: HeroModel, blade: THREE.Object3D) {
   _q.setFromUnitVectors(_Y, _d);
   // keep the edge facing outward: roll so the blade's flat faces sideways
   blade.parent!.getWorldQuaternion(_pq); blade.quaternion.copy(_pq.invert().multiply(_q));
+  // held near the pommel, so the grip runs back toward the shoulder instead of across his face
+  if (!blade.userData.p0) blade.userData.p0 = blade.position.clone();
+  blade.position.copy(blade.userData.p0); blade.updateMatrixWorld(true);
+  const w = blade.getWorldPosition(new THREE.Vector3()).addScaledVector(_d, (window as any).__ubSlide ?? 0.4);
+  blade.position.copy(blade.parent!.worldToLocal(w));
 }

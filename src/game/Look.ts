@@ -47,6 +47,7 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
   if (fist || heroId === 'admiral') rigidHands(model);
+  if (heroId === 'unblessed' && !model.model.userData.stocky) { model.model.userData.stocky = true; model.model.scale.multiply(new THREE.Vector3(1.08, 0.93, 1.08)); }  // short and thick, not a tall cosplay
     const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'hound' || heroId === 'unblessed' || heroId === 'admiral' || fist ? 'toon_ink' : '');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
@@ -65,9 +66,11 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                 #include <opaque_fragment>`); }; }
           if (heroId === 'admiral') { // the suit is lemon yellow, not khaki: lift the yellow cloth, keep shirt/tie/hair, and give him a warm gold edge
             o.material.onBeforeCompile = (sh: any) => {
-              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+              sh.vertexShader = 'varying vec3 vBP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP = position;');
+              sh.fragmentShader = 'varying vec3 vBP;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
                 { vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.299, 0.587, 0.114)); float yel = smoothstep(0.03, 0.12, (c.r + c.g) * 0.5 - c.b) * smoothstep(0.18, 0.4, lum) * smoothstep(0.74, 0.8, c.g / max(c.r, 0.001)) * (1.0 - smoothstep(0.5, 0.58, c.b / max(c.r, 0.001)));
                   vec3 lifted = clamp(vec3(c.r * 1.22, c.g * 1.16, c.b * 0.62) * 1.12, 0.0, 1.0); diffuseColor.rgb = mix(c, lifted, yel);
+                  float pin = smoothstep(0.78, 0.96, abs(fract((abs(vBP.x) > ${(window as any).__armX ?? 0.24} ? vBP.z + vBP.y * 0.0 : vBP.x) * ${(window as any).__pinS ?? 30}.0) - 0.5) * 2.0); diffuseColor.rgb *= 1.0 - pin * yel * 0.32;
                   diffuseColor.rgb *= 1.0 - 0.6 * (1.0 - smoothstep(0.03, 0.09, lum)); }`)
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                   outgoingLight += vec3(1.0, 0.78, 0.3) * fr * 0.28; }
