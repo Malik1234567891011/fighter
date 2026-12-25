@@ -5,6 +5,7 @@ import { BA } from './BladeAnims';
  *  active: hit window. cancel: earliest times other actions may interrupt. rm: root-motion scale (0 = in place).
  *  lunge: extra forward travel toward the target during [lunge[0], lunge[1]] up to lunge[2] metres, stopping at contact. */
 export interface MoveDef {
+  invuln?: number;
   id: string;
   clip: string;
   warp: Warp;
@@ -107,5 +108,5 @@ export function useMocap(tech: MoveDef, ai = false) {
   W('FC', 'm_sns_high', 0.25, 0.38, 0.55, 0.95);
   W('SEV', 'm_sns_jump', 0.15, 0.8, 1.15, 2.1, 0);
   const h = tech.active![0] + 0.02;
-  Object.assign(tech, { blade: undefined, clip: 'm_sns_hilt', rm: 0.3, warp: [[0, 0.05], [h * 0.6, 0.3], [h, 0.45], [tech.end, 0.95]], trail: [h - 0.08, h + 0.06] });
+  Object.assign(tech, { blade: undefined, clip: 'ai_palm3', rm: 0.3, warp: [[0, 0.0], [h * 0.6, 0.3], [h, 0.53], [tech.end, 1.3]], trail: [h - 0.08, h + 0.06] });
 }

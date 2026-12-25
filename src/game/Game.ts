@@ -12,7 +12,7 @@ import { separate } from './Fighter';
 import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon, attachOneHand } from './Weapon';
 import { HB, mixKey } from './HoundAnims';
 import { BossPose, type PoseWant } from '../anim/BossPose';
-import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, DOT, impactFrame } from '../fx/Fx';
+import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, Bolts, DOT, impactFrame } from '../fx/Fx';
 import { Sfx } from '../audio/Sfx';
 import { Hud } from '../ui/Hud';
 import { useMocap, type MoveDef } from './Moves';
@@ -27,7 +27,7 @@ export interface HeroDef { id: string; name: string; model: string; weapon: 'kat
 export const HEROES: HeroDef[] = [
   { id: 'ashe', name: 'RYUGA ASHE', model: 'hv_ashe', weapon: 'katana', oneHand: false, trail: '#ff5a1f', core: '#fff1d6', ghost: '#c2401a', tech: KINDLING, techName: 'Kindling Draw', ready: true },
   { id: 'hound', name: 'THE PALE HOUND', model: 'hound', weapon: 'ninjato', oneHand: true, trail: '#6aa8ff', core: '#eef6ff', ghost: '#3a6ac2',
-    tech: { ...KINDLING, id: 'PALM', blade: 'PALM', dmg: 26, posture: 34, reach: 2.6, arc: 0.9, lunge: [0.08, 0.17, 7.5], sfx: 'swingC' }, techName: 'Stormpalm', ready: true,
+    tech: { ...KINDLING, id: 'PALM', blade: 'PALM', dmg: 30, posture: 40, reach: 2.6, arc: 0.9, end: 0.86, active: [0.3, 0.38], lunge: [0.2, 0.33, 8], hitstop: 0.17, shake: 0.9, invuln: 0.34, cancel: { dodge: 0.5, deflect: 0.52, attack: 0.58 }, trail: [0.27, 0.4], sfx: 'swingC' }, techName: 'Stormpalm', ready: true,
     loco: { idle: 'gs_idle', fwd: 'sprint', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } },
 ];
 const params = new URLSearchParams(location.search);
@@ -112,6 +112,7 @@ export class Game {
     }
     this.sparks = new Sparks(eng.scene); this.streaks = new Streaks(eng.scene); this.rings = new Rings(eng.scene); this.glints = new Glints(eng.scene);
     this.ghosts = new Ghosts(eng.scene, this.player.model, 6, this.hero.ghost);
+    this.bolts = new Bolts(eng.scene, eng.camera); this.palmLight = new THREE.PointLight('#7ab8ff', 0, 5, 1.4); eng.scene.add(this.palmLight);
     this.wire();
     (window as any).__regrip = (o: { sign?: number; amt?: number[]; thumb?: number[]; roll?: number; off?: number[] } = {}) => {  // debug: live grip tuning
       const h = this.player.model; this.fist?.joints.forEach(j => j.b.quaternion.copy(j.base));
@@ -314,14 +315,14 @@ export class Game {
     this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, '#ff5a2a', { spread: 0.6, life: 0.16 });
     this.sparks.emit(hitAt, heavy ? 14 : 6, 2.5, '#ffb070', { size: 0.03, life: 0.5, grav: 3 });
     this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
-    this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.streaks.emit(hitAt, this.axis, 40, 14, '#7ab8ff', { spread: 0.8, life: 0.22 }); this.glints.spawn(() => hitAt, '#bfe0ff', 1.0, 0.12, DOT()); }
+    this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.palmBurst(hitAt.clone(), true); }
     this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
     this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
-    this.bossFlash = 1; b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
+    this.bossFlash = Math.max(this.bossFlash, 1); b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
     if (m.id === 'SEV') { this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge('SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
     if (res === 'phase') this.eng.addHitstop(0.18);
     if (res === 'dead') { this.eng.addHitstop(0.3); impactFrame(this.canvas, 45); this.hud.judge('STILLED', '#ffffff'); }
-    this.fovKick = heavy ? 1.6 : 0.6;
+    this.fovKick = Math.max(this.fovKick, heavy ? 1.6 : 0.6);
   }
   bossHits(m: MoveDef, now: number) {
     const p = this.player, b = this.boss;
@@ -379,6 +380,43 @@ export class Game {
     this.eng.addHitstop(m.hitstop ?? 0.07); this.eng.addShake((m.shake ?? 0.4) + 0.2); this.playerFlash = 1;
   }
   /** mocap off hand: the takes were shot with a shield, so place the empty hand by IK in the chest's frame */
+  bolts!: Bolts; palmLight!: THREE.PointLight; palmHist: THREE.Vector3[] = []; palmWhiff = false; palmGhostT = 0;
+  /** Stormpalm, readable in three beats: lightning gathers on the off-hand (0-0.3s), he blinks forward trailing arcs, then the palm detonates */
+  palmFx(dt: number) {
+    const p = this.player, on = p.move?.id === 'PALM' && p.state === 'move', t = p.moveT;
+    const hand = p.model.bones.get('hand_l'), fore = p.model.bones.get('lowerarm_l'), V = () => new THREE.Vector3();
+    if (!on || !hand) { this.palmLight.intensity *= Math.exp(-dt * 14); this.palmHist.length = 0; this.palmWhiff = false; return; }
+    const hp = hand.getWorldPosition(V()); const at = () => hand.getWorldPosition(V());
+    const charge = THREE.MathUtils.clamp(t / 0.3, 0, 1);
+    this.palmLight.position.copy(hp); this.palmLight.intensity = (2 + charge * 9) * (0.7 + 0.3 * Math.random()) * (t < 0.42 ? 1 : Math.max(0, 1 - (t - 0.42) * 5));
+    if (t < 0.42) {
+      const n = 1 + Math.floor(charge * 2.5 + Math.random());  // crackle: short arcs leaping off the hand, longer as it charges
+      for (let i = 0; i < n; i++) { const r = 0.12 + charge * 0.38 * Math.random(); const off = V().randomDirection().multiplyScalar(r); this.bolts.spawn(at, () => at().add(off), { life: 0.05 + Math.random() * 0.04, w: 0.025 + charge * 0.02, jag: 0.35, branch: 0.6 }); }
+      if (fore && Math.random() < 0.5) this.bolts.spawn(() => fore.getWorldPosition(V()), at, { life: 0.06, w: 0.02, jag: 0.3, branch: 0.3 });
+      if (Math.random() < 0.6) this.glints.spawn(at, '#cfe6ff', 0.25 + charge * 0.55, 0.07, DOT());
+      if (charge > 0.5 && Math.random() < 0.25) { const g = p.pos.clone().add(V().set((Math.random() - 0.5) * 1.4, 0.02, (Math.random() - 0.5) * 1.4)); this.bolts.spawn(at, () => g, { life: 0.06, w: 0.03, jag: 0.3, branch: 0.5 }); }  // grounding arcs
+    }
+    this.palmHist.push(hp.clone()); if (this.palmHist.length > 8) this.palmHist.shift();
+    if (t > 0.19 && t < 0.36) {  // the blink: afterimages + an arc trailing from where the hand was
+      this.palmGhostT -= dt; if (this.palmGhostT <= 0) { this.palmGhostT = 0.05; this.ghosts.snap(0.2, 0.12); }
+      const old = this.palmHist[0].clone(); this.bolts.spawn(() => old, at, { life: 0.08, w: 0.05, jag: 0.12, branch: 0.4 });
+      if (t - dt <= 0.2) { this.rings.spawn(p.pos.clone().setY(0.05), '#7ab8ff', 0.3, 2.2, 0.25); this.fovKick = Math.max(this.fovKick, 4); }
+    }
+    if (t >= 0.38 && t - dt < 0.38 && !this.palmWhiff) { this.palmWhiff = true; this.palmBurst(hp, false); }  // missed: still discharges forward
+  }
+  palmBurst(at: THREE.Vector3, hit: boolean) {
+    const p = this.player, V = () => new THREE.Vector3(); this.palmWhiff = true;
+    const fwd = V().set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
+    const n = hit ? 12 : 6;
+    for (let i = 0; i < n; i++) {  // discharge: arcs thrown out through and past the target, biased forward
+      const d = V().randomDirection().multiplyScalar(0.6).add(fwd).normalize(); const L = (hit ? 1.4 : 0.9) + Math.random() * (hit ? 1.8 : 1.0); const end = at.clone().addScaledVector(d, L);
+      this.bolts.spawn(() => at, () => end, { life: 0.1 + Math.random() * 0.1, w: hit ? 0.07 : 0.05, jag: 0.25, branch: 0.7 });
+    }
+    this.glints.spawn(() => at, '#e6f2ff', hit ? 0.6 : 0.4, 0.07, DOT());
+    this.streaks.emit(at, fwd, hit ? 50 : 20, hit ? 16 : 10, '#9fd0ff', { spread: 0.7, life: 0.25 });
+    this.palmLight.position.copy(at); this.palmLight.intensity = hit ? 14 : 8;
+    if (hit) { impactFrame(this.canvas, 40); this.rings.spawn(this.boss.pos.clone().setY(0.05), '#7ab8ff', 0.4, 4.5, 0.4); this.fovKick = Math.max(this.fovKick, 7); this.bossFlash = 1.4; }
+  }
   offHandIK(w: number, g: string) {
     if (w <= 0) return;
     const B = this.rig.B, s = this.rig.scale, V = () => new THREE.Vector3();
@@ -461,8 +499,7 @@ export class Game {
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
-    // stormpalm: arcs crawling over the off-hand while it charges and strikes
-    if (p.move?.id === 'PALM' && p.moveT < 0.26) { const hp = p.model.bones.get('hand_l')?.getWorldPosition(new THREE.Vector3()); if (hp) { this.sparks.emit(hp, 4, 2.5, '#9fd0ff', { size: 0.03, life: 0.12, grav: 0 }); if (Math.random() < 0.3) this.glints.spawn(() => hp.clone(), '#cfe6ff', 0.5, 0.06); } }
+    this.palmFx(dt);
     this.tut?.update(dt);
     // camera: behind the player on the lock axis, slight right shoulder, looking past the player to the boss
     const pp = p.model.root.position, bp = b.model.root.position;
@@ -497,6 +534,7 @@ export class Game {
     if (b.weapon) { const gc = new THREE.Color(b.def.glow); for (const m of b.weapon.glow) (m as THREE.MeshBasicMaterial).color.setRGB(gc.r * 1.5 + this.bossGlow * 3, gc.g * 1.5 + this.bossGlow * 0.9, gc.b * 1.5); }
     if (this.heroLight) { const pp = this.player.pos; this.heroLight.position.set(pp.x, 2.1, pp.z).addScaledVector(this.eng.camera.getWorldDirection(new THREE.Vector3()), -0.9);
       const hot = this.player.state === "move" ? 0.32 : 0.18; this.rimK.value += (hot - this.rimK.value) * Math.min(1, dt * 6); }
+    this.bolts.update(this.eng.rawDt);
     this.arena.update(dt); this.trailP.update(dt); this.trailB.update(dt); this.sparks.update(dt); this.rings.update(dt); this.glints.update(dt); this.ghosts.update(dt);
     // post: chroma on dips
     const dip = this.eng.scaleNow < 0.9 ? 1 : 0; const ch = this.eng.chroma.offset as THREE.Vector2; ch.x += ((dip ? 0.0025 : 0) - ch.x) * Math.min(1, dt * 10); ch.y = ch.x * 0.5;

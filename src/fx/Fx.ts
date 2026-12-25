@@ -222,3 +222,66 @@ function dotTexture() {
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 export const DOT = (() => { let t: THREE.Texture | null = null; return () => t ??= dotTexture(); })();
+
+/** lightning: jagged camera-facing ribbons (blue glow + white core) that re-roll their shape every few frames */
+export class Bolts {
+  private list: { a: () => THREE.Vector3; b: () => THREE.Vector3; t: number; life: number; w: number; jag: number; seed: number; roll: number; branch: number }[] = [];
+  private max = 6000; private pos: Float32Array; private al: Float32Array; private side: Float32Array;
+  private geo = new THREE.BufferGeometry(); mesh: THREE.Mesh; private n = 0;
+  constructor(scene: THREE.Scene, private cam: THREE.Camera, glow: THREE.ColorRepresentation = '#5aa8ff') {
+    this.pos = new Float32Array(this.max * 3); this.al = new Float32Array(this.max); this.side = new Float32Array(this.max);
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); this.geo.setAttribute('a', new THREE.BufferAttribute(this.al, 1)); this.geo.setAttribute('s', new THREE.BufferAttribute(this.side, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uGlow: { value: new THREE.Color(glow).multiplyScalar(2.2) } },
+      vertexShader: `attribute float a; attribute float s; varying float vA; varying float vS; void main(){ vA=a; vS=s; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `uniform vec3 uGlow; varying float vA; varying float vS;
+        void main(){ float d=abs(vS); float core=smoothstep(0.32,0.0,d); float glow=pow(1.0-d,2.2);
+          vec3 c=uGlow*glow+vec3(1.6,1.75,2.0)*core; gl_FragColor=vec4(c*vA, (glow*0.6+core)*vA); }`,
+      transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    });
+    this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9; scene.add(this.mesh);
+  }
+  /** a bolt between two (moving) points. jag: sideways wander as a fraction of length; branch: chance of side forks */
+  spawn(a: () => THREE.Vector3, b: () => THREE.Vector3, opts: { life?: number; w?: number; jag?: number; branch?: number } = {}) {
+    this.list.push({ a, b, t: 0, life: opts.life ?? 0.09, w: opts.w ?? 0.05, jag: opts.jag ?? 0.22, seed: Math.random() * 1e4, roll: 0, branch: opts.branch ?? 0.35 });
+  }
+  private rnd(s: number) { const x = Math.sin(s * 12.9898) * 43758.5453; return x - Math.floor(x); }
+  private path(a: THREE.Vector3, b: THREE.Vector3, jag: number, seed: number, depth = 5): THREE.Vector3[] {
+    let pts = [a.clone(), b.clone()]; const len = a.distanceTo(b); let off = len * jag; const dir = b.clone().sub(a).normalize();
+    const u = new THREE.Vector3(0, 1, 0); if (Math.abs(dir.y) > 0.9) u.set(1, 0, 0); const p1 = u.clone().cross(dir).normalize(), p2 = dir.clone().cross(p1);
+    let s = seed;
+    for (let d = 0; d < depth; d++) {
+      const np: THREE.Vector3[] = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        np.push(pts[i]); const m = pts[i].clone().lerp(pts[i + 1], 0.5);
+        m.addScaledVector(p1, (this.rnd(s++) - 0.5) * off).addScaledVector(p2, (this.rnd(s++) - 0.5) * off); np.push(m);
+      }
+      np.push(pts[pts.length - 1]); pts = np; off *= 0.55;
+    }
+    return pts;
+  }
+  private strip(pts: THREE.Vector3[], w: number, alpha: number, camPos: THREE.Vector3) {
+    for (let i = 0; i < pts.length - 1 && this.n + 6 <= this.max; i++) {
+      const p = pts[i], q = pts[i + 1]; const seg = q.clone().sub(p); const view = p.clone().sub(camPos);
+      const side = seg.cross(view).normalize().multiplyScalar(w * (1 - 0.5 * i / pts.length));
+      const v = [p.clone().add(side), p.clone().sub(side), q.clone().add(side), q.clone().sub(side)], sd = [1, -1, 1, -1];
+      for (const k of [0, 1, 2, 1, 3, 2]) { this.pos.set([v[k].x, v[k].y, v[k].z], this.n * 3); this.al[this.n] = alpha; this.side[this.n] = sd[k]; this.n++; }
+    }
+  }
+  update(dt: number) {
+    const camPos = this.cam.getWorldPosition(new THREE.Vector3()); this.n = 0;
+    this.list = this.list.filter(B => {
+      B.t += dt; if (B.t >= B.life) return false;
+      B.roll += dt; if (B.roll > 0.033) { B.roll = 0; B.seed = Math.random() * 1e4; }  // re-roll the shape ~30x a second: the crackle
+      const k = B.t / B.life, alpha = (k < 0.15 ? 1 : 1 - (k - 0.15) / 0.85) * (0.75 + 0.25 * this.rnd(B.seed + 7));
+      const a = B.a(), b = B.b(); const pts = this.path(a, b, B.jag, B.seed); this.strip(pts, B.w, alpha, camPos);
+      for (let i = 2; i < pts.length - 3; i += 3) if (this.rnd(B.seed + i * 3.1) < B.branch * 0.3) {   // forks
+        const from = pts[i], dir = pts[i + 1].clone().sub(from).normalize(); const len = a.distanceTo(b) * (0.15 + 0.25 * this.rnd(B.seed + i));
+        dir.x += (this.rnd(B.seed + i + 1) - 0.5) * 1.6; dir.y += (this.rnd(B.seed + i + 2) - 0.5) * 1.6; dir.z += (this.rnd(B.seed + i + 4) - 0.5) * 1.6;
+        this.strip(this.path(from, from.clone().addScaledVector(dir.normalize(), len), B.jag * 1.2, B.seed + i, 3), B.w * 0.55, alpha * 0.8, camPos);
+      }
+      return true;
+    });
+    this.geo.setDrawRange(0, this.n); this.geo.attributes.position.needsUpdate = true; (this.geo.attributes.a as THREE.BufferAttribute).needsUpdate = true; (this.geo.attributes.s as THREE.BufferAttribute).needsUpdate = true;
+  }
+}

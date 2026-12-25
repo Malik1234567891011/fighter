@@ -106,7 +106,7 @@ export class Player extends Fighter {
         const l = this.take('light', now), h = this.take('heavy', now), te = this.take('tech', now);
         if (l) { if (sev) this.begin(BLADE.SEV, target); else if (now < this.flashUntil) { this.flashUntil = -9; this.begin(BLADE.FC, target); } else this.begin(BLADE.L1, target); }
         else if (h) { this.chargeT = 0; this.setState('charge'); }
-        else if (te && this.focus >= 35) { this.focus -= 35; this.begin(this.tech, target); this.invulnUntil = now + 0.2; this.onEvent('tech'); }
+        else if (te && this.focus >= 35) { this.focus -= 35; this.begin(this.tech, target); this.invulnUntil = now + (this.tech.invuln ?? 0.2); this.onEvent('tech'); }
         else {
           const w = this.wish(axis), walk = this.input.isDown('walk');
           if (w) this.vel.copy(w).multiplyScalar(walk ? T.WALK : T.RUN);
@@ -132,7 +132,7 @@ export class Player extends Fighter {
           const sev = target.severable && target.pos.distanceTo(this.pos) < 3.6;
           if (l) { if (sev) this.begin(BLADE.SEV, target); else if (now < this.flashUntil) { this.flashUntil = -9; this.begin(BLADE.FC, target); } else this.begin(BLADE[m.next ?? 'L1'] ?? BLADE.L1, target); break; }
           if (h) { const hb = m.heavyBranch ? BLADE[m.heavyBranch] : null; if (hb) this.begin(hb, target); else { this.chargeT = 0; this.setState('charge'); } break; }
-          if (te && this.focus >= 35) { this.focus -= 35; this.begin(this.tech, target); this.invulnUntil = now + 0.2; this.onEvent('tech'); break; }
+          if (te && this.focus >= 35) { this.focus -= 35; this.begin(this.tech, target); this.invulnUntil = now + (this.tech.invuln ?? 0.2); this.onEvent('tech'); break; }
         }
         if (this.stepMove(dt, target)) out.hit = m;
         if (m.trail && this.moveT >= m.trail[0] && this.moveT <= m.trail[1]) this.onEvent('trail');

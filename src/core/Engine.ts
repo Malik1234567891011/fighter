@@ -28,7 +28,7 @@ export class Engine {
   fps = 60; private acc = 0; private last = 0; private fpsAcc = 0; private fpsN = 0;
   resScale = 1;
   /** current sim speed (timeScale x dip) */
-  scaleNow = 1;
+  scaleNow = 1; rawDt = 0;
   paused = false;
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: true });
@@ -63,6 +63,7 @@ export class Engine {
       if (W.__virt && !manual) { requestAnimationFrame(f0); return; }
       let dt = Math.min((now - this.last) / 1000, 0.1); this.last = now;
       this.fpsAcc += dt; this.fpsN++; if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
+      this.rawDt = dt;
       // hitstop eats real time without advancing the sim
       if (this.hitstop > 0) { const h = Math.min(this.hitstop, dt); this.hitstop -= h; dt -= h; }
       if (this.dipT > 0) { this.dipT -= dt; }
