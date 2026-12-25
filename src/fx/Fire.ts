@@ -14,11 +14,11 @@ float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a 
 
 type Kind = 0 | 1; // 0 flame, 1 smoke
 export type FirePalette = { core: THREE.Color; hot: THREE.Color; mid: THREE.Color; cool: THREE.Color };
-export const PAL_FIRE: FirePalette = { core: new THREE.Color(1.0, 0.88, 0.55), hot: new THREE.Color(1.0, 0.5, 0.06), mid: new THREE.Color(0.9, 0.14, 0.01), cool: new THREE.Color(0.32, 0.015, 0.005) };
+export const PAL_FIRE: FirePalette = { core: new THREE.Color(1.0, 0.78, 0.36), hot: new THREE.Color(1.0, 0.36, 0.02), mid: new THREE.Color(0.78, 0.08, 0.005), cool: new THREE.Color(0.32, 0.015, 0.005) };
 
 class Layer {
   n: number; pos: Float32Array; vel: Float32Array; age: Float32Array; life: Float32Array; size: Float32Array; seed: Float32Array; heat: Float32Array; grow: Float32Array; drag: Float32Array; buoy: Float32Array;
-  iPos: THREE.InstancedBufferAttribute; iData: THREE.InstancedBufferAttribute; geo: THREE.InstancedBufferGeometry; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; next = 0;
+  iPos: THREE.InstancedBufferAttribute; iVel!: THREE.InstancedBufferAttribute; iData: THREE.InstancedBufferAttribute; geo: THREE.InstancedBufferGeometry; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; next = 0;
   constructor(scene: THREE.Scene, n: number, kind: Kind, pal: FirePalette) {
     this.n = n; const F = (k = 1) => new Float32Array(n * k);
     this.pos = F(3); this.vel = F(3); this.age = F().fill(1); this.life = F().fill(1); this.size = F(); this.seed = F(); this.heat = F(); this.grow = F(); this.drag = F(); this.buoy = F();
@@ -26,12 +26,17 @@ class Layer {
     geo.index = q.index; geo.setAttribute('position', q.getAttribute('position')); geo.setAttribute('uv', q.getAttribute('uv'));
     this.iPos = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.iData = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
     this.iPos.setUsage(THREE.DynamicDrawUsage); this.iData.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iPos', this.iPos); geo.setAttribute('iData', this.iData); geo.instanceCount = 0;
+    this.iVel = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.iVel.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iVel', this.iVel);
     this.geo = geo;
-    const vs = `attribute vec3 iPos; attribute vec4 iData; uniform float uT; varying vec2 vUv; varying float vAge; varying float vSeed; varying float vHeat;
+    const vs = `attribute vec3 iPos; attribute vec3 iVel; attribute vec4 iData; uniform float uT; varying vec2 vUv; varying float vAge; varying float vSeed; varying float vHeat;
       void main(){ vUv = uv; vAge = iData.y; vSeed = iData.z; vHeat = iData.w; float s = iData.x;
         float r = vSeed * 6.283 + uT * (vSeed - 0.5) * 1.2; mat2 R = mat2(cos(r), -sin(r), sin(r), cos(r));
-        vec2 off = ${kind === 0 ? 'position.xy * vec2(1.0, 1.35)' : 'R * position.xy'} * s;
-        vec4 mv = modelViewMatrix * vec4(iPos, 1.0); mv.xy += off; gl_Position = projectionMatrix * mv; }`;
+        vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+        ${kind === 0 ? `vec3 vv = (modelViewMatrix * vec4(iVel, 0.0)).xyz; float sp = length(vv.xy);
+        vec2 up = sp > 0.05 ? vv.xy / sp : vec2(0.0, 1.0); up = normalize(mix(vec2(0.0, 1.0), up, smoothstep(0.3, 2.5, sp)));
+        vec2 rt = vec2(up.y, -up.x); float st = 1.0 + min(sp * 0.09, 2.2);
+        vec2 off = (rt * position.x * (1.0 / sqrt(st)) + up * position.y * 1.35 * st) * s;` : 'vec2 off = R * position.xy * s;'}
+        mv.xy += off; gl_Position = projectionMatrix * mv; }`;
     const fsFlame = `uniform float uT; uniform vec3 uCore, uHot, uMid, uCool; uniform float uI; varying vec2 vUv; varying float vAge; varying float vSeed; varying float vHeat; ${NOISE}
       void main(){ vec2 p = vUv * 2.0 - 1.0; p.y += 0.25;                      // teardrop: wide base, licking tip
         float w = 1.0 - smoothstep(-0.6, 1.0, p.y) * 0.55; vec2 q = vec2(p.x / w, p.y);
@@ -50,7 +55,7 @@ class Layer {
         if (a < 0.004) discard; vec3 c = mix(vec3(0.09, 0.06, 0.05), vec3(0.035, 0.03, 0.03), vAge); gl_FragColor = vec4(c, a); }`;
     this.mat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: kind === 0 ? fsFlame : fsSmoke, transparent: true, depthWrite: false,
       blending: kind === 0 ? THREE.CustomBlending : THREE.NormalBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uT: { value: 0 }, uI: { value: 0.95 }, uCore: { value: pal.core }, uHot: { value: pal.hot }, uMid: { value: pal.mid }, uCool: { value: pal.cool } } });
+      uniforms: { uT: { value: 0 }, uI: { value: 0.8 }, uCore: { value: pal.core }, uHot: { value: pal.hot }, uMid: { value: pal.mid }, uCool: { value: pal.cool } } });
     this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = kind === 0 ? 6 : 4; scene.add(this.mesh);
   }
   spawn(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, heat: number, grow: number, drag: number, buoy: number) {
@@ -60,16 +65,16 @@ class Layer {
     this.age[i] = 0; this.life[i] = life; this.size[i] = size; this.seed[i] = Math.random(); this.heat[i] = heat; this.grow[i] = grow; this.drag[i] = drag; this.buoy[i] = buoy;
   }
   update(dt: number, t: number, onDie?: (x: number, y: number, z: number, s: number) => void) {
-    let k = 0; const P = this.iPos.array as Float32Array, D = this.iData.array as Float32Array;
+    let k = 0; const P = this.iPos.array as Float32Array, D = this.iData.array as Float32Array, V = this.iVel.array as Float32Array;
     for (let i = 0; i < this.n; i++) { if (this.age[i] >= 1) continue;
       const a0 = this.age[i]; this.age[i] = Math.min(1, a0 + dt / this.life[i]);
       if (this.age[i] >= 1) { onDie?.(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], this.size[i]); continue; }
       const d = Math.exp(-dt * this.drag[i]);
       this.vel[i * 3] *= d; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * d + this.buoy[i] * dt; this.vel[i * 3 + 2] *= d;
       for (let c = 0; c < 3; c++) this.pos[i * 3 + c] += this.vel[i * 3 + c] * dt;
-      P[k * 3] = this.pos[i * 3]; P[k * 3 + 1] = this.pos[i * 3 + 1]; P[k * 3 + 2] = this.pos[i * 3 + 2];
+      P[k * 3] = this.pos[i * 3]; P[k * 3 + 1] = this.pos[i * 3 + 1]; P[k * 3 + 2] = this.pos[i * 3 + 2]; V[k * 3] = this.vel[i * 3]; V[k * 3 + 1] = this.vel[i * 3 + 1]; V[k * 3 + 2] = this.vel[i * 3 + 2];
       const ag = this.age[i]; D[k * 4] = this.size[i] * (1 + this.grow[i] * ag); D[k * 4 + 1] = ag; D[k * 4 + 2] = this.seed[i]; D[k * 4 + 3] = this.heat[i]; k++; }
-    this.geo.instanceCount = k; this.iPos.needsUpdate = true; this.iData.needsUpdate = true; this.iPos.addUpdateRange(0, k * 3); this.iData.addUpdateRange(0, k * 4);
+    this.geo.instanceCount = k; this.iPos.needsUpdate = true; this.iData.needsUpdate = true; this.iPos.addUpdateRange(0, k * 3); this.iVel.needsUpdate = true; this.iVel.addUpdateRange(0, k * 3); this.iData.addUpdateRange(0, k * 4);
     this.mat.uniforms.uT.value = t;
   }
 }
@@ -96,8 +101,8 @@ export class Fire {
   jet(from: THREE.Vector3, dir: THREE.Vector3, len = 6, n = 30, size = 0.45, spread = 0.18, life = 0.45) {
     const d = dir.clone().normalize(), sp = len / life * 1.15; n = Math.max(1, Math.round(n * 0.65)); size *= 1.3;
     for (let i = 0; i < n; i++) { const j = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(spread * 2);
-      const v = d.clone().add(j).normalize().multiplyScalar(sp * (0.55 + Math.random() * 0.6)); const o = Math.random() * 0.15;
-      this.flame.spawn(from.x + d.x * o, from.y + d.y * o, from.z + d.z * o, v.x, v.y, v.z, size * (0.5 + Math.random() * 0.7), life * (0.7 + Math.random() * 0.5), 1.0 + Math.random() * 0.3, 3.2, 1.6, 2.2); }
+      const v = d.clone().add(j).normalize().multiplyScalar(sp * (0.55 + Math.random() * 0.6)); const o = Math.random() * (0.1 + sp / 60);
+      this.flame.spawn(from.x + d.x * o, from.y + d.y * o, from.z + d.z * o, v.x, v.y, v.z, size * (0.5 + Math.random() * 0.7), life * (0.7 + Math.random() * 0.5), 1.0 + Math.random() * 0.3, 2.2, 0.7, 1.2); }
   }
   /** a column erupting from the floor */
   pillar(at: THREE.Vector3, h = 4, n = 36, r = 0.5) {
@@ -114,10 +119,10 @@ export class Fire {
   }
   /** wreathe a moving point (a fist, a foot) in flame this frame */
   wreathe(at: THREE.Vector3, k = 1, vel?: THREE.Vector3) {
-    const n = Math.round(2 + 3 * k);
+    const n = Math.random() < 0.35 + 0.5 * k ? (k > 0.85 ? 2 : 1) : 0;
     for (let i = 0; i < n; i++) { const j = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar(0.12);
       const v = new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.8 + Math.random(), (Math.random() - 0.5) * 0.6); if (vel) v.addScaledVector(vel, -0.15);
-      this.flame.spawn(at.x + j.x, at.y + j.y, at.z + j.z, v.x, v.y, v.z, (0.16 + Math.random() * 0.14) * (0.6 + 0.6 * k), 0.22 + Math.random() * 0.18, 0.6 + 0.2 * k, 0.4, 3, 3); }
+      this.flame.spawn(at.x + j.x, at.y + j.y, at.z + j.z, v.x, v.y, v.z, (0.1 + Math.random() * 0.09) * (0.6 + 0.6 * k), 0.16 + Math.random() * 0.12, 0.6 + 0.2 * k, 0.4, 3, 3); }
   }
   flash(at: THREE.Vector3, intensity: number) {
     const s = this.lights.reduce((a, b) => (b.k < a.k ? b : a)); s.l.position.copy(at); s.k = 1; s.base = intensity;

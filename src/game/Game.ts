@@ -15,7 +15,7 @@ import { separate } from './Fighter';
 import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver, bladeWorld } from './Weapon';
 import { CAP_TECH, CAP_FXC, CaptainFx, SABRE_OFF } from './Captain';
 import { SH_TECH, SH_THEME, SH_KATANA, useShadow, ShadowFx } from './Shadow';
-import { FL_TECH, FL_THEME, useFlame } from './Flame';
+import { FL_TECH, useFlame, FlameFx } from './Flame';
 import { SK_TECH, SK_THEME, useShark, SharkFx } from './Shark';
 import { GI_TECH, GI_THEME, useGiant } from './Giant';
 import type { KatanaStyle } from './Weapon';
@@ -77,7 +77,7 @@ export class Game {
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
   mode: Mode = 'loading'; modeT = 0; paused = false;
   axis = new THREE.Vector3(0, 0, 1); camYaw = 0; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); fovKick = 0;
-  ghostT = 0; bossFlash = 0; playerFlash = 0; bd: BoundlessFx | null = null; ub: UnblessedFx | null = null; ad: AdmiralFx | null = null; cap: CaptainFx | null = null; sh: ShadowFx | null = null; sk: SharkFx | null = null;
+  ghostT = 0; bossFlash = 0; playerFlash = 0; bd: BoundlessFx | null = null; ub: UnblessedFx | null = null; ad: AdmiralFx | null = null; fl: FlameFx | null = null; cap: CaptainFx | null = null; sh: ShadowFx | null = null; sk: SharkFx | null = null;
   bossGlow = 0;
   canvas: HTMLCanvasElement;
   rig!: BladeRig; rigTrailT = -1; rigTrailId = '';
@@ -137,7 +137,7 @@ export class Game {
     if (heavy) this.ub = new UnblessedFx(this, this.hero.id === 'shadow' ? SH_THEME : this.hero.id === 'shark' ? SK_THEME : undefined);
     if (this.hero.id === 'shark') this.sk = new SharkFx(this);
     if (this.hero.id === 'shadow') this.sh = new ShadowFx(this);
-    if (light) { this.ad = new AdmiralFx(this, this.hero.id === 'flame' ? FL_THEME : this.hero.id === 'giant' ? GI_THEME : undefined); attachLimb(this.player.model, this.player.weapon, 'foot_r'); }
+    if (light) { if (this.hero.id === 'flame') this.fl = new FlameFx(this); else this.ad = new AdmiralFx(this, this.hero.id === 'giant' ? GI_THEME : undefined); attachLimb(this.player.model, this.player.weapon, 'foot_r'); }
     if (fist) { this.bd = new BoundlessFx(this); const pr = document.querySelector('#hud .prompt'); if (pr) pr.innerHTML = 'HOLLOW<b>J</b>'; }
     this.wire();
     (window as any).__regrip = (o: { sign?: number; amt?: number[]; thumb?: number[]; roll?: number; off?: number[] } = {}) => {  // debug: live grip tuning
@@ -229,11 +229,11 @@ export class Game {
   wire() {
     const p = this.player, b = this.boss;
     p.onEvent = (e, m?: MoveDef) => {
-      this.bd?.ev(e, m); this.ad?.ev(e, m);
+      this.bd?.ev(e, m); this.ad?.ev(e, m); this.fl?.ev(e, m);
       if (e === 'swing' && m?.sfx) setTimeout(() => this.sfx.play(m.sfx!), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000));
       if (e === 'dodge') { this.sfx.play('dodge'); this.ghostT = 0; }
       if (e === 'charged') { if (!this.bd) this.sfx.play('charge'); if (this.bd) {} else if (this.kit === 'hound') this.chargedBurst(); else this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
-      if (e === 'tech' && !this.bd && !this.ad) { this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2); if (this.kit === 'hound') this.sfx.play('chirp', 1); }
+      if (e === 'tech' && !this.bd && !this.ad && !this.fl) { this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2); if (this.kit === 'hound') this.sfx.play('chirp', 1); }
     };
     for (const bb of this.bosses) this.wireBoss(bb);
   }
@@ -360,7 +360,7 @@ export class Game {
     const heavy = m.weight !== 'light';
     const sw = this.pTipV.lengthSq() > 1 ? this.pTipV.clone().normalize() : this.axis.clone().cross(new THREE.Vector3(0, 1, 0));
     if (this.bd) { this.bdHit(m, hitAt, sw, heavy); }
-    this.ub?.hit(m, hitAt); this.ad?.hit(m, hitAt); this.cap?.hit(m, hitAt); this.sh?.hit(m, hitAt);
+    this.ub?.hit(m, hitAt); this.ad?.hit(m, hitAt); this.fl?.hit(m, hitAt); this.cap?.hit(m, hitAt); this.sh?.hit(m, hitAt);
     const cool = this.kit === 'hound' || !!this.bd;  // the Hound's hits are cold and sharp: white cut-flash, blue-white sparks, a crisp star
     this.streaks.emit(hitAt, sw, heavy ? 34 : 18, heavy ? 15 : 11, cool ? this.fxc.pale : '#ff8a3a', { spread: 0.35, life: heavy ? 0.26 : 0.18 });
     this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, cool ? this.fxc.glow : '#ff5a2a', { spread: 0.6, life: 0.16 });
@@ -693,7 +693,7 @@ export class Game {
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
-    this.bd?.update(dt); this.ub?.update(dt); this.ad?.update(dt); this.cap?.update(dt); this.sh?.update(dt); this.sk?.update(dt); this.palmFx(dt); if (this.kit === 'hound') { this.chargeFx(dt); this.sevFx(dt);
+    this.bd?.update(dt); this.ub?.update(dt); this.ad?.update(dt); this.fl?.update(dt); this.cap?.update(dt); this.sh?.update(dt); this.sk?.update(dt); this.palmFx(dt); if (this.kit === 'hound') { this.chargeFx(dt); this.sevFx(dt);
       if (p.state === 'move' && p.move?.id === 'FC' && p.moveT < (p.move.active?.[1] ?? 0.2)) { this.palmGhostT -= dt; if (this.palmGhostT <= 0) { this.palmGhostT = 0.035; this.ghosts.snap(0.2, 0.14); } }  // flash counter: he blinks in
     }
     this.tut?.update(dt);
