@@ -323,6 +323,7 @@ export class Game {
     if (cool) { const L = heavy ? 1.3 : 0.9, a = hitAt.clone().addScaledVector(sw, -L), e = hitAt.clone().addScaledVector(sw, L); this.bolts.spawn(() => a, () => e, { life: heavy ? 0.1 : 0.07, w: heavy ? 0.05 : 0.035, jag: 0.01, branch: 0 }); this.glints.spawn(() => hitAt, '#ffffff', heavy ? 0.55 : 0.4, 0.06); }
     else this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
     this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.palmBurst(hitAt.clone(), true); }
+    if (m.id === 'FC' && this.hero.id === 'hound') { this.sfx.play('zap', 1.2); for (let i = 0; i < 5; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.6 + Math.random() * 0.9)); this.bolts.spawn(() => hitAt, () => e, { life: 0.1 + Math.random() * 0.06, w: 0.045, jag: 0.25, branch: 0.6 }); } this.palmLight.position.copy(hitAt); this.palmLight.intensity = 10; }
     if (m.id === 'CH' && this.hero.id === 'hound') { this.sfx.play('stormHit'); this.eng.dip(0.25, 0.14); for (let i = 0; i < 7; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.8 + Math.random() * 1.2)); this.bolts.spawn(() => hitAt, () => e, { life: 0.12 + Math.random() * 0.08, w: 0.06, jag: 0.25, branch: 0.7 }); } }
     this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
     this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
@@ -576,7 +577,9 @@ export class Game {
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
-    this.palmFx(dt); if (this.hero.id === 'hound') { this.chargeFx(dt); this.sevFx(dt); }
+    this.palmFx(dt); if (this.hero.id === 'hound') { this.chargeFx(dt); this.sevFx(dt);
+      if (p.state === 'move' && p.move?.id === 'FC' && p.moveT < (p.move.active?.[1] ?? 0.2)) { this.palmGhostT -= dt; if (this.palmGhostT <= 0) { this.palmGhostT = 0.035; this.ghosts.snap(0.2, 0.14); } }  // flash counter: he blinks in
+    }
     this.tut?.update(dt);
     // camera: behind the player on the lock axis, slight right shoulder, looking past the player to the boss
     const pp = p.model.root.position, bp = b.model.root.position;
