@@ -77,6 +77,13 @@ export class Sfx {
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.02);
   }
+  /** a gust of flame: band-limited noise that swells and roars off (no samples) */
+  private flame(t: number, vol: number, f = 900, dur = 0.5, rise = 0.04) {
+    const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
+    const bp = c.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.setValueAtTime(f * 0.5, t); bp.frequency.exponentialRampToValueAtTime(f * 2.2, t + rise + 0.05); bp.frequency.exponentialRampToValueAtTime(f * 0.4, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(bp).connect(g).connect(this.master); g.connect(this.verbIn); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
   private tick(t: number, vol: number, f = 6000) {
     const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = f;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
@@ -134,6 +141,14 @@ export class Sfx {
       case 'adRain': this.sample(t, 'storm_hit', 0.35 * k, [1.35, 1.6], 0.2); this.sample(t, 'glint_w', 0.25 * k, [1.4, 1.9], 0.2); break;
       case 'adKick': this.sample(t, 'kick', 0.9 * k, [1.0, 1.1], 0.15); this.sample(t, 'glint_w', 0.3 * k, [1.6, 1.7], 0.2); this.sub(t, 110, 45, 0.12, 0.5 * k); break;
       // the Unblessed: anti-magic is a dry, swallowing whoosh; the slab lands like a door slammed on the world
+      case 'flBlast': this.flame(t, 0.9 * k, 1100, 0.6, 0.03); this.sample(t, 'dash', 0.6 * k, [0.7, 0.8], 0.2); this.sub(t, 90, 40, 0.25, 0.6 * k); break;
+      case 'flJet': this.flame(t, 0.8 * k, 1400, 0.4, 0.02); this.sample(t, 'dash', 0.8 * k, [0.9, 1.0], 0.2); break;
+      case 'flRain': this.flame(t, 0.45 * k, 800, 0.45, 0.02); this.sub(t, 80, 35, 0.2, 0.4 * k); break;
+      case 'flHit': this.sample(t, 'punch_h', 0.8 * k, [0.95, 1.05], 0.15); this.flame(t, 0.4 * k, 1500, 0.25, 0.01); break;
+      case 'giSlam': this.sample(t, 'hit_h', 0.9 * k, [0.6, 0.66], 0.3); this.sample(t, 'break', 0.6 * k, [0.7, 0.8], 0.3); this.sub(t, 55, 22, 0.6, 1.2 * k); break;
+      case 'giRock': this.sample(t, 'break', 0.5 * k, [0.8, 1.0], 0.2); this.sub(t, 70, 30, 0.3, 0.6 * k); break;
+      case 'shWater': this.flame(t, 0.7 * k, 600, 0.7, 0.05); this.sample(t, 'dash', 0.5 * k, [0.6, 0.7], 0.3); this.sub(t, 75, 35, 0.4, 0.6 * k); break;
+      case 'shSplash': this.flame(t, 0.5 * k, 2200, 0.3, 0.01); this.sample(t, 'hit_l', 0.5 * k, [0.7, 0.8], 0.2); break;
       case 'ubDark': this.sample(t, 'bd_void', 0.7 * k, [1.25, 1.35], 0.3); this.sub(t, 70, 30, 0.3, 0.7 * k); break;
       case 'ubSlam': this.sample(t, 'hit_h', 1.0 * k, [0.78, 0.84], 0.3); this.sub(t, 60, 24, 0.5, 1.1 * k); break;
       case 'thunder': this.thunder(t + 0.25 + Math.random() * 0.8, 0.5 * k); break;

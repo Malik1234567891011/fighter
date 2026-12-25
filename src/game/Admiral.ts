@@ -4,6 +4,7 @@ import type { Game } from './Game';
 import { attachLimb } from './Weapon';
 import { Orb, Beam } from '../fx/Orb';
 import { Bolts } from '../fx/Fx';
+import { Smoke } from './Unblessed';
 
 /** THE BRIGHT ADMIRAL: a lazy, smiling old officer who is made of light. He kicks at the speed of light,
  *  shoots it from a fingertip, and rains it from the sky. Kicks are Mixamo/MMA mocap; strike times from tools/analyze.mjs. */
@@ -11,6 +12,35 @@ export const AD_COL = { gold: '#ffd84a', white: '#fff8d8', amber: '#ffb52e' };
 
 /** which joint lands each move */
 export const AD_LIMB: Record<string, string> = { L1: 'foot_r', L2: 'foot_l', L3: 'foot_r', L4: 'foot_r', H1: 'hand_r', H2: 'hand_r', CH: 'hand_r', FC: 'foot_l', SEV: 'foot_r', LSK: 'foot_r' };
+
+/** element theme for the shared limb-fighter effects: light (the admiral), fire, earth */
+export type ElemTheme = { kind: 'light' | 'fire' | 'earth'; main: string; white: string; bolt: string; mote: [number, number, number]; limb: Record<string, string>;
+  beamIds: string[]; rainIds: string[]; techId: string; snd: { beam: string; blink: string; rain: string; kick: string } };
+export const AD_THEME: ElemTheme = { kind: 'light', main: AD_COL.gold, white: AD_COL.white, bolt: '#ffc63a', mote: [1.0, 0.82, 0.35], limb: AD_LIMB,
+  beamIds: ['H1', 'H2'], rainIds: ['CH'], techId: 'LSK', snd: { beam: 'adBeam', blink: 'adBlink', rain: 'adRain', kick: 'adKick' } };
+
+/** rock spikes torn up out of the floor: flat-shaded stone cones that punch up, hold, and sink */
+export class Spikes {
+  private pool: { m: THREE.Mesh; t: number; h: number; at: THREE.Vector3; tilt: THREE.Euler }[] = [];
+  constructor(scene: THREE.Scene, n = 90) {
+    const geo = new THREE.ConeGeometry(0.22, 1, 5, 1); geo.translate(0, 0.5, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: '#6d6458', roughness: 0.95, flatShading: true });
+    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; m.castShadow = true; scene.add(m); this.pool.push({ m, t: 9, h: 1, at: new THREE.Vector3(), tilt: new THREE.Euler() }); }
+  }
+  spawn(at: THREE.Vector3, h: number, delay = 0, lean = 0.35) {
+    const s = this.pool.find(q => q.t >= 1.2) ?? this.pool[0]; s.t = -delay; s.h = h; s.at.copy(at).setY(0);
+    s.tilt.set((Math.random() - 0.5) * lean, Math.random() * 6.28, (Math.random() - 0.5) * lean); s.m.scale.set(0.8 + Math.random() * 0.6, 0.001, 0.8 + Math.random() * 0.6);
+  }
+  /** a line of spikes from a to b, rising one after another */
+  line(a: THREE.Vector3, b: THREE.Vector3, n: number, h0: number, h1: number, speed = 0.025) {
+    for (let i = 0; i < n; i++) { const k = i / (n - 1); const p = a.clone().lerp(b, k).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5)); this.spawn(p, h0 + (h1 - h0) * k, i * speed); }
+  }
+  update(dt: number) {
+    for (const s of this.pool) { if (s.t >= 1.2) { s.m.visible = false; continue; } s.t += dt; if (s.t < 0) { s.m.visible = false; continue; }
+      const up = s.t < 0.1 ? s.t / 0.1 : s.t < 0.8 ? 1 : Math.max(0, 1 - (s.t - 0.8) / 0.4); s.m.visible = up > 0.01;
+      s.m.position.copy(s.at).setY(-0.05 - (1 - up) * 0.2); s.m.rotation.copy(s.tilt); s.m.scale.y = s.h * (up < 1 && s.t < 0.1 ? 1 - Math.pow(1 - up, 3) : up); }
+  }
+}
 
 export const AD_TECH: MoveDef = { id: 'LSK', clip: 'flying_kick', warp: [[0, 0.05], [0.16, 0.2], [0.22, 0.267], [0.62, 0.9]], end: 0.62, active: [0.17, 0.26], reach: 3.2, arc: 1.4,
   dmg: 30, posture: 40, hitstop: 0.16, shake: 0.8, weight: 'heavy', cancel: { dodge: 0.42, deflect: 0.45, attack: 0.48 }, rm: 0.15, lunge: [0.02, 0.18, 34], turn: 40,
@@ -44,25 +74,27 @@ export class AdmiralFx {
   t = 0; private orb: Orb; private beam: Beam; private bolts: Bolts; private beamT = 9; private beamFrom = new THREE.Vector3(); private beamTo = new THREE.Vector3();
   private rain: { at: THREE.Vector3; t: number; done: boolean }[] = []; private lskFrom: THREE.Vector3 | null = null; private glow = 0; private beamFired = false;
   private motes: THREE.Points; private moteMat: THREE.ShaderMaterial;
-  constructor(private g: Game) {
-    this.orb = new Orb(g.eng.scene, AD_COL.gold, 0.6); this.beam = new Beam(g.eng.scene, AD_COL.gold); this.bolts = new Bolts(g.eng.scene, g.eng.camera, '#ffc63a');
+  spikes: Spikes | null = null; dust: Smoke | null = null;
+  constructor(private g: Game, public th: ElemTheme = AD_THEME) {
+    this.orb = new Orb(g.eng.scene, th.main, 0.6); this.beam = new Beam(g.eng.scene, th.main); this.bolts = new Bolts(g.eng.scene, g.eng.camera, th.bolt);
+    if (th.kind === 'earth') { this.spikes = new Spikes(g.eng.scene); this.dust = new Smoke(g.eng.scene, [0.32, 0.27, 0.22], 0.75); }
     // a few lazy golden motes always drift around him: he is made of the stuff
     const n = 40, pos = new Float32Array(n * 3), sd = new Float32Array(n);
     for (let i = 0; i < n; i++) sd[i] = Math.random();
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aS', new THREE.BufferAttribute(sd, 1));
-    this.moteMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uK: { value: 0.3 }, uPx: { value: innerHeight * 0.5 } },
+    this.moteMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uK: { value: 0.3 }, uPx: { value: innerHeight * 0.5 }, uC: { value: new THREE.Vector3(...th.mote) } },
       vertexShader: `attribute float aS; uniform float uT; uniform float uK; uniform float uPx; varying float vA;
         void main(){ float a = aS * 6.283 + uT * (0.3 + aS * 0.5); float life = fract(aS * 7.0 + uT * 0.25); vec3 p = vec3(cos(a) * (0.45 + aS * 0.4), 0.2 + life * 1.9, sin(a) * (0.45 + aS * 0.4));
           vec4 mv = modelViewMatrix * vec4(position + p, 1.0); gl_Position = projectionMatrix * mv; vA = uK * sin(life * 3.14159); gl_PointSize = (0.05 + 0.04 * aS) * uPx / -mv.z; }`,
-      fragmentShader: `varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float d = dot(c, c) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(vec3(1.0, 0.82, 0.35) * exp(-d * 3.0) * vA * 1.6, 1.0); }` });
+      fragmentShader: `uniform vec3 uC; varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float d = dot(c, c) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(uC * exp(-d * 3.0) * vA * 1.6, 1.0); }` });
     this.motes = new THREE.Points(geo, this.moteMat); this.motes.frustumCulled = false; g.eng.scene.add(this.motes);
   }
   private finger() { const p = this.g.player; const b = p.model.bones.get('index_02_r') ?? p.model.bones.get('hand_r')!; return b.getWorldPosition(new THREE.Vector3()); }
   ev(e: string, m?: MoveDef) {
     const p = this.g.player;
-    if (e === 'swing' && m) { if (p.weapon) attachLimb(p.model, p.weapon, AD_LIMB[m.id] ?? 'foot_r'); if (m.id === 'LSK') { this.lskFrom = p.pos.clone(); this.flash(p.pos.clone().setY(1), 1.2); this.g.sfx.play('adBlink', 1); } }
+    if (e === 'swing' && m) { if (p.weapon) attachLimb(p.model, p.weapon, this.th.limb[m.id] ?? 'foot_r'); if (m.id === this.th.techId) { this.lskFrom = p.pos.clone(); this.flash(p.pos.clone().setY(1), 1.2); this.g.sfx.play(this.th.snd.blink, 1); } }
   }
-  private flash(at: THREE.Vector3, k: number) { this.g.glints.spawn(() => at, AD_COL.white, 1.4 * k, 0.22); this.g.rings.spawn(at, AD_COL.gold, 0.1, 1.6 * k, 0.25); }
+  private flash(at: THREE.Vector3, k: number) { if (this.th.kind === 'earth') { this.dust!.burst(at, Math.round(10 * k), 2.5 * k, 0.35, 0.6, 0.6); return; } this.g.glints.spawn(() => at, this.th.white, 1.4 * k, 0.22); this.g.rings.spawn(at, this.th.main, 0.1, 1.6 * k, 0.25); }
   update(dt: number) {
     const g = this.g, p = g.player, b = g.boss, raw = g.eng.rawDt ?? dt; this.t += raw;
     const m = p.state === 'move' ? p.move : null, mt = p.moveT;
@@ -70,31 +102,38 @@ export class AdmiralFx {
     this.moteMat.uniforms.uK.value += ((p.state === 'charge' ? 1.4 : m ? 0.6 : 0.3) - this.moteMat.uniforms.uK.value) * Math.min(1, raw * 5);
     // fingertip light: gathers through the wind-up, fires at the active frame
     let want = 0;
-    if (m && (m.id === 'H1' || m.id === 'H2')) {
+    if (m && this.th.beamIds.includes(m.id)) {
       const a0 = m.active![0]; want = mt < a0 ? Math.min(1, mt / a0) : 0;
-      if (mt >= a0 && !this.beamFired) { this.beamFired = true; this.beamT = 0; this.beamFrom.copy(this.finger()); this.beamTo.copy(b.pos).setY(1.2); g.sfx.play('adBeam', 1); g.eng.addShake(0.25); this.flash(this.beamFrom.clone(), 0.8); }
+      if (mt >= a0 && !this.beamFired) { this.beamFired = true; g.sfx.play(this.th.snd.beam, 1); g.eng.addShake(0.25);
+        if (this.spikes) { const f = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw)); this.spikes.line(p.pos.clone().addScaledVector(f, 1.0), p.pos.clone().addScaledVector(f, 9.5), 14, 0.7, 2.2); for (let i = 0; i < 6; i++) this.dust!.burst(p.pos.clone().addScaledVector(f, 1.5 + i * 1.4), 6, 2, 0.4, 0.7, 0.8); g.eng.addShake(0.6); }
+        else { this.beamT = 0; this.beamFrom.copy(this.finger()); this.beamTo.copy(b.pos).setY(1.2); this.flash(this.beamFrom.clone(), 0.8); } }
     }
-    if (!m || (m.id !== 'H1' && m.id !== 'H2') || mt < 0.05) this.beamFired = false;
+    if (!m || !this.th.beamIds.includes(m.id) || mt < 0.05) this.beamFired = false;
     if (p.state === 'charge') want = 0.5 + 0.5 * Math.min(1, p.chargeT / 0.9);
     this.glow += (want - this.glow) * Math.min(1, raw * 14);
-    if (this.glow > 0.02) this.orb.set(this.finger(), 0.03 + this.glow * 0.05, this.glow * 1.4, this.t); else this.orb.hide();
+    // fire: whichever limb is landing burns, shedding embers that rise
+    if (this.th.kind === 'fire' && m && !this.th.beamIds.includes(m.id)) {
+      const bn = p.model.bones.get(this.th.limb[m.id] ?? 'hand_r'); if (bn) { const at = bn.getWorldPosition(new THREE.Vector3()); const k = Math.max(0.35, 1 - Math.abs(mt - (m.active![0] + 0.03)) * 4);
+        this.orb.set(at, 0.07 + 0.08 * k, 1.2 * k + 0.3, this.t); if (Math.random() < 0.7) g.sparks.emit(at, 2, 1.5, Math.random() < 0.5 ? '#ffb040' : '#ff5010', { size: 0.035, life: 0.4, grav: -3 }); }
+    } else if (this.glow > 0.02 && !this.spikes) this.orb.set(this.finger(), 0.03 + this.glow * 0.05, this.glow * 1.4, this.t); else this.orb.hide();
     if (this.beamT < 0.35) { this.beamT += raw; const k = 1 - this.beamT / 0.35; this.beam.set(this.beamFrom, this.beamTo, 0.05 + 0.06 * k, k * 1.6, this.t); } else if (this.beamT < 9) { this.beam.set(this.beamFrom, this.beamTo, 0, 0, 0); this.beamT = 9; }
     // light rain: the held release calls down a storm of falling bolts around the boss
-    if (m?.id === 'CH' && mt >= m.active![0] && !this.rain.length) for (let i = 0; i < 22; i++) {
+    if (m && this.th.rainIds.includes(m.id) && mt >= m.active![0] && !this.rain.length) for (let i = 0; i < (this.spikes ? 12 : 22); i++) {
       const r = Math.random() * 2.2, a = Math.random() * 6.283; this.rain.push({ at: b.pos.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)), t: -i * 0.03, done: false }); }
     for (const d of this.rain) { d.t += raw; if (d.t >= 0 && !d.done) { d.done = true; const top = d.at.clone().setY(9), bot = d.at.clone().setY(0.05);
-      this.bolts.spawn(() => top, () => bot, { life: 0.16, w: 0.13, jag: 0.015, branch: 0 }); g.rings.spawn(bot, AD_COL.gold, 0.05, 0.9, 0.22, new THREE.Vector3(0, 1, 0)); g.sparks.emit(bot, 4, 3, AD_COL.gold, { size: 0.03, life: 0.3, grav: 4 }); if (Math.random() < 0.4) g.sfx.play('adRain', 1); } }
+      if (this.spikes) { this.spikes.spawn(d.at, 1.6 + Math.random() * 1.6, 0, 0.5); this.dust!.burst(bot, 8, 2.5, 0.45, 0.8, 0.7); if (Math.random() < 0.5) g.sfx.play(this.th.snd.rain, 1); g.eng.addShake(0.3); }
+      else { this.bolts.spawn(() => top, () => bot, { life: this.th.kind === 'fire' ? 0.3 : 0.16, w: this.th.kind === 'fire' ? 0.3 : 0.13, jag: this.th.kind === 'fire' ? 0.06 : 0.015, branch: 0 }); g.rings.spawn(bot, this.th.main, 0.05, 0.9, 0.22, new THREE.Vector3(0, 1, 0)); g.sparks.emit(bot, this.th.kind === 'fire' ? 9 : 4, 3, this.th.main, { size: 0.03, life: 0.3, grav: this.th.kind === 'fire' ? -2 : 4 }); if (Math.random() < 0.4) g.sfx.play(this.th.snd.rain, 1); } } }
     if (this.rain.length && this.rain.every(d => d.done && d.t > 0.4)) this.rain = [];
     // light-speed kick: a burning streak from where he was to where he is
-    if (this.lskFrom && m?.id === 'LSK' && mt < 0.3) { const a = this.lskFrom.clone().setY(1), c = p.pos.clone().setY(1); this.bolts.spawn(() => a, () => c, { life: 0.1, w: 0.12, jag: 0.01, branch: 0 }); }
+    if (this.lskFrom && m?.id === this.th.techId && mt < 0.3) { const a = this.lskFrom.clone().setY(this.spikes ? 0.1 : 1), c = p.pos.clone().setY(this.spikes ? 0.1 : 1); if (this.spikes) { if (Math.random() < 0.7) this.spikes.spawn(c.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 0, (Math.random() - 0.5) * 1.2)), 0.6 + Math.random() * 0.8, 0.05); this.dust!.burst(c, 3, 2, 0.4, 0.6, 0.5); } else this.bolts.spawn(() => a, () => c, { life: this.th.kind === 'fire' ? 0.2 : 0.1, w: this.th.kind === 'fire' ? 0.22 : 0.12, jag: this.th.kind === 'fire' ? 0.05 : 0.01, branch: 0 }); }
     else this.lskFrom = null;
-    this.bolts.update(raw);
+    this.bolts.update(raw); this.spikes?.update(raw); this.dust?.update(raw);
   }
   hit(m: MoveDef, at: THREE.Vector3) {
     const g = this.g, f = new THREE.Vector3(Math.sin(g.player.yaw), 0, Math.cos(g.player.yaw)), heavy = m.weight !== 'light';
-    g.sparks.emit(at, heavy ? 22 : 10, heavy ? 6 : 4, AD_COL.gold, { size: 0.035, life: 0.35, grav: 1 });
-    g.streaks.emit(at, f, heavy ? 30 : 14, 18, AD_COL.white, { spread: 0.45, life: 0.2 });
-    this.flash(at, heavy ? 1.1 : 0.6); if (AD_LIMB[m.id]?.startsWith('foot')) g.sfx.play('adKick', heavy ? 1.2 : 0.9);
-    if (m.id === 'LSK' || m.id === 'SEV') { g.rings.spawn(at.clone(), AD_COL.white, 0.2, 3.5, 0.3, f); g.eng.dip(0.12, 0.4); }
+    g.sparks.emit(at, heavy ? 22 : 10, heavy ? 6 : 4, this.th.main, { size: 0.035, life: 0.35, grav: this.th.kind === 'fire' ? -1.5 : 1 });
+    g.streaks.emit(at, f, heavy ? 30 : 14, 18, this.th.white, { spread: 0.45, life: 0.2 });
+    this.flash(at, heavy ? 1.1 : 0.6); if (this.th.limb[m.id]?.startsWith('foot') || this.th.kind !== 'light') g.sfx.play(this.th.snd.kick, heavy ? 1.2 : 0.9);
+    if (m.id === this.th.techId || m.id === 'SEV') { g.rings.spawn(at.clone(), this.th.white, 0.2, 3.5, 0.3, f); g.eng.dip(0.12, 0.4); if (this.spikes) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; this.spikes.spawn(at.clone().add(new THREE.Vector3(Math.cos(a) * 1.6, 0, Math.sin(a) * 1.6)), 1.4 + Math.random(), i * 0.01, 0.6); } } }
   }
 }

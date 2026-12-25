@@ -6,7 +6,8 @@ import type { ClipInfo } from '../anim/Clips';
 export interface Weapon { obj: THREE.Group; base: THREE.Vector3; tip: THREE.Vector3; length: number; glow: THREE.Material[] }
 
 /** Emberbrand: Ryuga's katana. Dark steel, ember hamon, crimson diamond wrap, flame-cut tsuba. */
-export function makeKatana(): Weapon {
+export type KatanaStyle = { steel?: string; emissive?: string; hamon?: string; hamonK?: number; wrap?: string; diamond?: string; tassel?: boolean; flames?: boolean };
+export function makeKatana(st: KatanaStyle = {}): Weapon {
   const g = new THREE.Group();
   const L = 1.02, curve = 0.045;
   // blade: extruded profile (spine at -X, edge at +X), bent along a gentle arc
@@ -25,34 +26,36 @@ export function makeKatana(): Weapon {
   const tipI = pos.length / 3; pos.push(-curve - 0.004, L + 0.012, 0);
   for (let k = 0; k < S; k++) idx.push(N * S + k, tipI, N * S + (k + 1) % S);
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
-  const steel = new THREE.MeshStandardMaterial({ color: '#4a4d56', metalness: 0.95, roughness: 0.22, emissive: '#1a0c08', emissiveIntensity: 0.6 });
+  const steel = new THREE.MeshStandardMaterial({ color: st.steel ?? '#4a4d56', metalness: 0.95, roughness: 0.22, emissive: st.emissive ?? '#1a0c08', emissiveIntensity: 0.6 });
   const blade = new THREE.Mesh(bg, steel); blade.castShadow = true; g.add(blade);
   // hamon: glowing ember line just inside the edge
   const hamonPts = []; for (let i = 0; i <= N; i++) hamonPts.push(new THREE.Vector3(edge[i * 3] - 0.008 + Math.sin(i * 1.7) * 0.0025, edge[i * 3 + 1], 0));
-  const hamonMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a2a').multiplyScalar(2.2), toneMapped: true });
+  const hamonMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(st.hamon ?? '#ff6a2a').multiplyScalar(st.hamonK ?? 2.2), toneMapped: true });
   const hamon = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hamonPts), 60, 0.0024, 4), hamonMat); g.add(hamon);
   // habaki + tsuba
   const brass = new THREE.MeshStandardMaterial({ color: '#8a6a3a', metalness: 0.9, roughness: 0.35 });
   const hab = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.012), brass); hab.position.y = 0.018; g.add(hab);
   const tsuShape = new THREE.Shape(); tsuShape.absarc(0, 0, 0.042, 0, Math.PI * 2, false);
   const hole = new THREE.Path(); hole.moveTo(-0.018, -0.006); hole.lineTo(0.018, -0.006); hole.lineTo(0.018, 0.006); hole.lineTo(-0.018, 0.006); tsuShape.holes.push(hole);
-  const flame = new THREE.Path(); flame.moveTo(0.022, -0.012); flame.quadraticCurveTo(0.036, 0, 0.026, 0.016); flame.quadraticCurveTo(0.03, 0.002, 0.022, -0.012); tsuShape.holes.push(flame);
-  const flame2 = new THREE.Path(); flame2.moveTo(-0.022, 0.012); flame2.quadraticCurveTo(-0.036, 0, -0.026, -0.016); flame2.quadraticCurveTo(-0.03, -0.002, -0.022, 0.012); tsuShape.holes.push(flame2);
+  const flame = new THREE.Path(); flame.moveTo(0.022, -0.012); flame.quadraticCurveTo(0.036, 0, 0.026, 0.016); flame.quadraticCurveTo(0.03, 0.002, 0.022, -0.012); if (st.flames !== false) tsuShape.holes.push(flame);
+  const flame2 = new THREE.Path(); flame2.moveTo(-0.022, 0.012); flame2.quadraticCurveTo(-0.036, 0, -0.026, -0.016); flame2.quadraticCurveTo(-0.03, -0.002, -0.022, 0.012); if (st.flames !== false) tsuShape.holes.push(flame2);
   const iron = new THREE.MeshStandardMaterial({ color: '#16161a', metalness: 0.8, roughness: 0.5 });
   const tsuba = new THREE.Mesh(new THREE.ExtrudeGeometry(tsuShape, { depth: 0.006, bevelEnabled: false, curveSegments: 24 }), iron);
   tsuba.rotation.x = Math.PI / 2; tsuba.position.y = 0.003; tsuba.castShadow = true; g.add(tsuba);
   // tsuka: black with crimson diamonds (canvas texture)
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const cx = cv.getContext('2d')!;
-  cx.fillStyle = '#0c0b0d'; cx.fillRect(0, 0, 64, 256);
-  for (let i = 0; i < 9; i++) { const y = 14 + i * 28; cx.fillStyle = '#9e1424'; cx.beginPath(); cx.moveTo(32, y - 11); cx.lineTo(44, y); cx.lineTo(32, y + 11); cx.lineTo(20, y); cx.closePath(); cx.fill(); }
+  cx.fillStyle = st.wrap ?? '#0c0b0d'; cx.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 9; i++) { const y = 14 + i * 28; cx.fillStyle = st.diamond ?? '#9e1424'; cx.beginPath(); cx.moveTo(32, y - 11); cx.lineTo(44, y); cx.lineTo(32, y + 11); cx.lineTo(20, y); cx.closePath(); cx.fill(); }
   const wrapTex = new THREE.CanvasTexture(cv); wrapTex.colorSpace = THREE.SRGBColorSpace;
   const tsuka = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.016, 0.27, 12, 1), new THREE.MeshStandardMaterial({ map: wrapTex, roughness: 0.9 }));
   tsuka.scale.z = 0.75; tsuka.position.y = -0.14; tsuka.castShadow = true; g.add(tsuka);
   const kashira = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), iron); kashira.scale.set(1, 0.6, 0.8); kashira.position.y = -0.278; g.add(kashira);
   // tassel
-  const tasMat = new THREE.MeshStandardMaterial({ color: '#8e1020', roughness: 0.9 });
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.06, 4), tasMat); cord.position.set(0, -0.31, 0); g.add(cord);
-  const tas = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.07, 8), tasMat); tas.position.set(0, -0.37, 0); tas.rotation.x = Math.PI; g.add(tas);
+  if (st.tassel !== false) {
+    const tasMat = new THREE.MeshStandardMaterial({ color: '#8e1020', roughness: 0.9 });
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.06, 4), tasMat); cord.position.set(0, -0.31, 0); g.add(cord);
+    const tas = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.07, 8), tasMat); tas.position.set(0, -0.37, 0); tas.rotation.x = Math.PI; g.add(tas);
+  }
   return { obj: g, base: new THREE.Vector3(0, 0.08, 0), tip: new THREE.Vector3(-curve, L, 0), length: L, glow: [hamonMat] };
 }
 
@@ -217,6 +220,60 @@ export function attachOneHand(hero: HeroModel, w: Weapon, refClip: string, refT 
 export function gripCleaver(hero: HeroModel, w: Weapon, fr: { apply(w?: number): void }, fl: { apply(w?: number): void }, o: { roll?: number; off?: number[] } = {}) {
   const g = window as any; const roll = o.roll ?? g.__ubRoll ?? 0, off = o.off ?? g.__ubOff ?? [-0.03, 0.07, -0.025];
   attachOneHand(hero, w, 'gs_idle', 0.3, roll * Math.PI / 180, () => { fr.apply(); fl.apply(); }, off);
+}
+
+/** the red-haired captain's sabre: a long, gently curved single edge, polished silver, a gilded cup guard with a knuckle bow, a green grip */
+export function makeSabre(): Weapon {
+  const g = new THREE.Group(); const L = 0.92, curve = 0.06;
+  const N = 36, pos: number[] = [], idx: number[] = [];
+  const sec = [[-0.016, -0.003], [0.0, -0.0042], [0.02, 0], [0.0, 0.0042], [-0.016, 0.003]];
+  for (let i = 0; i <= N; i++) { const u = i / N, y = u * L, bend = -curve * u * u; const w = u < 0.86 ? 1 - u * 0.15 : (1 - 0.86 * 0.15) * (1 - (u - 0.86) / 0.14 * 0.9);
+    for (const [x, z] of sec) pos.push(bend + x * w + (u > 0.86 && x > 0 ? -(u - 0.86) * 0.1 : 0), y, z); }
+  const S = sec.length; for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + (k + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
+  const tipI = pos.length / 3; pos.push(-curve - 0.01, L + 0.01, 0); for (let k = 0; k < S; k++) idx.push(N * S + k, tipI, N * S + (k + 1) % S);
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
+  const steel = new THREE.MeshStandardMaterial({ color: '#d4d8e0', metalness: 0.85, roughness: 0.2, emissive: '#2a1012', emissiveIntensity: 0.5 });
+  const blade = new THREE.Mesh(bg, steel); blade.castShadow = true; g.add(blade);
+  const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3a3a').multiplyScalar(1.4) });
+  const ePts: THREE.Vector3[] = []; for (let i = 1; i < N - 2; i++) { const u = i / N; ePts.push(new THREE.Vector3(-curve * u * u + 0.018 * (1 - u * 0.15), u * L, 0)); }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ePts), 40, 0.0016, 4), edgeMat));
+  const gold = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.95, roughness: 0.28, emissive: '#3a2608', emissiveIntensity: 0.4 });
+  const cup = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), gold); cup.scale.set(1, 0.55, 0.8); cup.rotation.x = Math.PI; cup.position.y = 0.012; g.add(cup);
+  const quillon = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, 0.12, 8), gold); quillon.rotation.z = Math.PI / 2; quillon.position.y = 0.006; g.add(quillon);
+  const bowPts = [new THREE.Vector3(0.05, 0.0, 0), new THREE.Vector3(0.068, -0.08, 0), new THREE.Vector3(0.045, -0.17, 0), new THREE.Vector3(0.012, -0.205, 0)];
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bowPts), 20, 0.0055, 6), gold));
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.016, 0.19, 10), new THREE.MeshStandardMaterial({ color: '#2f5a34', roughness: 0.75 })); grip.position.y = -0.1; grip.castShadow = true; g.add(grip);
+  for (let i = 0; i < 7; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0022, 4, 12), gold); r.rotation.x = Math.PI / 2; r.position.y = -0.02 - i * 0.026; g.add(r); }
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), gold); pommel.scale.set(1, 0.8, 1); pommel.position.y = -0.205; g.add(pommel);
+  return { obj: g, base: new THREE.Vector3(0, 0.08, 0), tip: new THREE.Vector3(-curve, L, 0), length: L, glow: [edgeMat] };
+}
+
+/** the shark's greatsword: a broad club-like blade swollen toward the head, bound in off-white bandage, ridged blue scales showing through the gaps, a skull-knob pommel */
+export function makeSamehada(): Weapon {
+  const g = new THREE.Group(); const L = 1.45;
+  const pts: THREE.Vector2[] = []; const n = 28;
+  for (let i = 0; i <= n; i++) { const u = i / n; const w = 0.07 + 0.11 * Math.pow(Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.55), 1.2) - (u > 0.9 ? (u - 0.9) * 0.9 : 0); pts.push(new THREE.Vector2(Math.max(0.03, w), u * L)); }
+  const shape = new THREE.Shape(); shape.moveTo(-pts[0].x, 0); pts.forEach(p => shape.lineTo(p.x, p.y)); shape.quadraticCurveTo(0, L + 0.08, -pts[n].x, L); for (let i = n; i >= 0; i--) shape.lineTo(-pts[i].x, pts[i].y);
+  const bg = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 6 });
+  { const nA = bg.attributes.normal, pA = bg.attributes.position; for (let i = 0; i < nA.count; i++) if (Math.hypot(nA.getX(i), nA.getY(i), nA.getZ(i)) < 0.5) nA.setXYZ(i, Math.sign(pA.getX(i)) || 1, 0, 0); nA.needsUpdate = true; }
+  // bandage wrap with dark-blue scale texture between the wraps
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 512; const cx = cv.getContext('2d')!;
+  cx.fillStyle = '#1d2f4a'; cx.fillRect(0, 0, 128, 512);
+  for (let y = 0; y < 512; y += 10) for (let x = (y / 10) % 2 ? 0 : 6; x < 128; x += 12) { cx.fillStyle = '#2d4a6e'; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 6, y + 9); cx.lineTo(x + 12, y); cx.fill(); }
+  for (let y = 0; y < 512; y += 26) { cx.save(); cx.translate(64, y); cx.rotate(-0.18); cx.fillStyle = '#d8d2c0'; cx.fillRect(-90, -9, 180, 20); cx.fillStyle = 'rgba(120,108,88,0.5)'; cx.fillRect(-90, 9, 180, 2); cx.restore(); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2.2);
+  const wrapM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 });
+  const blade = new THREE.Mesh(bg, wrapM); blade.position.z = -0.03; blade.castShadow = true; g.add(blade);
+  // spines poking through near the head
+  const spineM = new THREE.MeshStandardMaterial({ color: '#2b4468', roughness: 0.5, metalness: 0.2 });
+  for (let i = 0; i < 9; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 5), spineM); const sx = i % 2 ? 1 : -1, y = 0.75 + i * 0.07; sp.position.set(sx * (0.15 + Math.sin(i) * 0.02), y, 0); sp.rotation.z = -sx * Math.PI / 2.4; g.add(sp); }
+  const gripM = new THREE.MeshStandardMaterial({ color: '#c9c2ae', roughness: 0.95 });
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.42, 10), gripM); grip.position.y = -0.21; grip.castShadow = true; g.add(grip);
+  for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.004, 4, 12), new THREE.MeshStandardMaterial({ color: '#8f8670', roughness: 1 })); b.rotation.x = Math.PI / 2 + 0.3; b.position.y = -0.04 - i * 0.05; g.add(b); }
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshStandardMaterial({ color: '#d9d4c4', roughness: 0.7 })); skull.scale.set(1, 1.15, 0.9); skull.position.y = -0.46; g.add(skull);
+  const eyeM = new THREE.MeshBasicMaterial({ color: '#0a0a0c' }); for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), eyeM); e.position.set(sx * 0.017, -0.45, 0.036); g.add(e); }
+  const glow = new THREE.MeshBasicMaterial({ color: '#8fd4ff' });
+  return { obj: g, base: new THREE.Vector3(0, 0.12, 0), tip: new THREE.Vector3(0, L, 0), length: L, glow: [glow] };
 }
 
 /** a weapon with no mesh: the striking limb itself. Base at the joint, tip just past the knuckles / toes. */

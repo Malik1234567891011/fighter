@@ -229,7 +229,7 @@ export class Bolts {
   private list: { a: () => THREE.Vector3; b: () => THREE.Vector3; t: number; life: number; w: number; jag: number; seed: number; roll: number; branch: number }[] = [];
   private max = 6000; private pos: Float32Array; private al: Float32Array; private side: Float32Array;
   private geo = new THREE.BufferGeometry(); mesh: THREE.Mesh; private n = 0;
-  constructor(scene: THREE.Scene, private cam: THREE.Camera, glow: THREE.ColorRepresentation = '#5aa8ff') {
+  constructor(scene: THREE.Scene, private cam: THREE.Camera, glow: THREE.ColorRepresentation = '#5aa8ff', dark = false) {
     this.pos = new Float32Array(this.max * 3); this.al = new Float32Array(this.max); this.side = new Float32Array(this.max);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); this.geo.setAttribute('a', new THREE.BufferAttribute(this.al, 1)); this.geo.setAttribute('s', new THREE.BufferAttribute(this.side, 1));
     const mat = new THREE.ShaderMaterial({
@@ -237,8 +237,9 @@ export class Bolts {
       vertexShader: `attribute float a; attribute float s; varying float vA; varying float vS; void main(){ vA=a; vS=s; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `uniform vec3 uGlow; varying float vA; varying float vS;
         void main(){ float d=clamp(abs(vS),0.0,1.0); float core=1.0-smoothstep(0.0,0.32,d); float glow=(1.0-d)*(1.0-d);
-          vec3 c=uGlow*glow+vec3(1.6,1.75,2.0)*core; float a=clamp(vA,0.0,1.0); gl_FragColor=vec4(min(c*a,vec3(8.0)), clamp((glow*0.6+core)*a,0.0,1.0)); }`,
-      transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+          float a=clamp(vA,0.0,1.0);
+          ${dark ? 'vec3 c=mix(uGlow*0.55*glow, vec3(0.0), core); gl_FragColor=vec4(c, clamp((glow*0.85+core)*a,0.0,1.0));' : 'vec3 c=uGlow*glow+vec3(1.6,1.75,2.0)*core; gl_FragColor=vec4(min(c*a,vec3(8.0)), clamp((glow*0.6+core)*a,0.0,1.0));'} }`,
+      transparent: true, depthWrite: false, depthTest: true, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
     });
     this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9; scene.add(this.mesh);
   }

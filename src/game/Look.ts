@@ -46,9 +46,9 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 }
 
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
-  if (fist || heroId === 'admiral') rigidHands(model);
+  if (fist || heroId === 'admiral' || heroId === 'flame' || heroId === 'giant') rigidHands(model);
   if (heroId === 'unblessed' && !model.model.userData.stocky) { model.model.userData.stocky = true; model.model.scale.multiply(new THREE.Vector3(1.08, 0.93, 1.08)); }  // short and thick, not a tall cosplay
-    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'hound' || heroId === 'unblessed' || heroId === 'admiral' || fist ? 'toon_ink' : '');
+    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : 'toon_ink');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;

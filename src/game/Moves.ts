@@ -95,7 +95,7 @@ export function useMocap(tech: MoveDef, ai = false) {
     W('L4', 'ai_l4', 0.6, 0.92, 1.17, 1.75, 0.3); W('H1', 'ai_h1', 0.45, 0.95, 1.23, 1.9, 0.25); W('H2', 'ai_h1', 0.8, 1.02, 1.23, 1.9, 0.25);
     W('CH', 'ai_ch2', 0.6, 0.85, 1.07, 1.55, 0.35); { const m = BLADE.CH, h = m.active![0] + 0.02; m.warp = [[0, 0.6], [h * 0.55, 0.85], [h, 1.07], [h + 0.12, 1.25], [m.end, 1.55]]; }  // stop before the take's hip flip at 1.6s W('FC', 'ai_fc', 0.15, 0.4, 0.55, 1.1, 0.3); W('SEV', 'ai_sev', 0.1, 0.7, 1.15, 2.2, 0);
     const h = tech.active![0] + 0.02;
-    Object.assign(tech, { blade: undefined, clip: 'ai_palm3', rm: 0.3, warp: [[0, 0.0], [h * 0.6, 0.3], [h, 0.53], [tech.end, 1.3]], trail: [h - 0.08, h + 0.06] });
+    if (tech.id === 'PALM') Object.assign(tech, { blade: undefined, clip: 'ai_palm3', rm: 0.3, warp: [[0, 0.0], [h * 0.6, 0.3], [h, 0.53], [tech.end, 1.3]], trail: [h - 0.08, h + 0.06] });
     return;
   }
   W('L1', 'm_sns_high', 0.12, 0.33, 0.55, 0.95);
@@ -108,5 +108,5 @@ export function useMocap(tech: MoveDef, ai = false) {
   W('FC', 'm_sns_high', 0.25, 0.38, 0.55, 0.95);
   W('SEV', 'm_sns_jump', 0.15, 0.8, 1.15, 2.1, 0);
   const h = tech.active![0] + 0.02;
-  Object.assign(tech, { blade: undefined, clip: 'ai_palm3', rm: 0.3, warp: [[0, 0.0], [h * 0.6, 0.3], [h, 0.53], [tech.end, 1.3]], trail: [h - 0.08, h + 0.06] });
+  if (tech.id === 'PALM') Object.assign(tech, { blade: undefined, clip: 'ai_palm3', rm: 0.3, warp: [[0, 0.0], [h * 0.6, 0.3], [h, 0.53], [tech.end, 1.3]], trail: [h - 0.08, h + 0.06] });
 }

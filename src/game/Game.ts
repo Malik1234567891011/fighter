@@ -11,7 +11,13 @@ import { Boss, WARDEN, FERRYMAN, WARLORD, type BossDef } from './Boss';
 import { Tutorial } from './Tutorial';
 import { baseMods, offer, resetT, MARKS, type Mods, type Mark } from './Marks';
 import { separate } from './Fighter';
-import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, makeCleaver, attachWeapon, attachOneHand, gripCleaver, bladeWorld } from './Weapon';
+import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver, bladeWorld } from './Weapon';
+import { CAP_TECH, CAP_FXC, CaptainFx, SABRE_OFF } from './Captain';
+import { SH_TECH, SH_THEME, SH_KATANA, useShadow, ShadowFx } from './Shadow';
+import { FL_TECH, FL_THEME, useFlame } from './Flame';
+import { SK_TECH, SK_THEME, useShark, SharkFx } from './Shark';
+import { GI_TECH, GI_THEME, useGiant } from './Giant';
+import type { KatanaStyle } from './Weapon';
 import { HB, mixKey } from './HoundAnims';
 import { BossPose, type PoseWant } from '../anim/BossPose';
 import { UnblessedFx, UB_TECH, useUnblessed } from './Unblessed';
@@ -29,7 +35,7 @@ import { Bot, SKILLS, TutorBot } from './Bot';
 
 type Mode = 'loading' | 'title' | 'fight' | 'dead' | 'win' | 'marks';
 export const FLOORS: BossDef[] = [WARDEN, FERRYMAN, WARLORD];
-export interface HeroDef { id: string; name: string; model: string; weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light'; oneHand: boolean; trail: string; core: string; ghost: string; tech: MoveDef; techName: string; ready: boolean; loco?: { idle: string; fwd: string; back: string; left: string; right: string } }
+export interface HeroDef { id: string; name: string; model: string; weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light' | 'sabre' | 'samehada'; fxc?: Partial<Game['fxc']>; anim?: 'ai' | 'mocap'; katana?: KatanaStyle; darkTrail?: boolean; kit?: 'ashe' | 'hound' | 'boundless' | 'unblessed' | 'admiral'; oneHand: boolean; trail: string; core: string; ghost: string; tech: MoveDef; techName: string; ready: boolean; loco?: { idle: string; fwd: string; back: string; left: string; right: string } }
 export const HEROES: HeroDef[] = [
   { id: 'ashe', name: 'RYUGA ASHE', model: 'hv_ashe', weapon: 'katana', oneHand: false, trail: '#ff5a1f', core: '#fff1d6', ghost: '#c2401a', tech: KINDLING, techName: 'Kindling Draw', ready: true },
   { id: 'hound', name: 'THE PALE HOUND', model: 'hound', weapon: 'ninjato', oneHand: true, trail: '#6aa8ff', core: '#eef6ff', ghost: '#3a6ac2',
@@ -44,6 +50,20 @@ export const HEROES: HeroDef[] = [
   { id: 'admiral', name: 'THE BRIGHT ADMIRAL', model: 'admiral', weapon: 'light', oneHand: true, trail: '#ffd84a', core: '#fff8d8', ghost: '#ffcf3a',
     tech: AD_TECH, techName: 'Light-Speed Kick', ready: true,
     loco: { idle: 'ad_idle', fwd: 'ad_walk_f', back: 'ad_walk_b', left: 'ad_walk_l', right: 'ad_walk_r' } },
+  { id: 'captain', name: 'THE CRIMSON EMPEROR', model: 'captain', weapon: 'sabre', kit: 'hound', anim: 'mocap', oneHand: true, trail: '#ff3030', core: '#ffe6e0', ghost: '#5a0008',
+    tech: CAP_TECH, techName: 'Divine Departure', ready: true, fxc: CAP_FXC },
+  { id: 'shadow', name: 'THE NIGHT CAPTAIN', model: 'shadow', weapon: 'katana', kit: 'unblessed', oneHand: false, trail: '#c9a6ff', core: '#ffffff', ghost: '#1a1024', darkTrail: true,
+    katana: SH_KATANA,
+    tech: SH_TECH, techName: 'Dimension Slash', ready: true,
+    loco: { idle: 'wl_idle', fwd: 'wl_walk_f', back: 'wl_walk_b', left: 'wl_walk_l', right: 'wl_walk_r' } },
+  { id: 'flame', name: 'THE BLAZING CAPTAIN', model: 'flame', weapon: 'light', kit: 'admiral', oneHand: true, trail: '#ff7a22', core: '#fff1c8', ghost: '#ff5a10',
+    tech: FL_TECH, techName: 'Flame Jet', ready: true,
+    loco: { idle: 'box_idle', fwd: 'run_intent', back: 'jog_back', left: 'mir_strafe_l', right: 'mir_strafe_r' } },
+  { id: 'shark', name: 'THE TAILLESS BEAST', model: 'shark', weapon: 'samehada', kit: 'unblessed', oneHand: false, trail: '#9fd8ff', core: '#ffffff', ghost: '#0a2a4a',
+    tech: SK_TECH, techName: 'Shark Bomb', ready: true },
+  { id: 'giant', name: 'THE GIANT KING', model: 'giant', weapon: 'light', kit: 'admiral', oneHand: true, trail: '#c8a070', core: '#efe2c8', ghost: '#6d6458',
+    tech: GI_TECH, techName: 'Gaia Rupture', ready: true,
+    loco: { idle: 'fight_idle_empty', fwd: 'fy_walk_f', back: 'fy_walk_b', left: 'fy_walk_l', right: 'fy_walk_r' } },
 ];
 const params = new URLSearchParams(location.search);
 
@@ -56,13 +76,14 @@ export class Game {
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
   mode: Mode = 'loading'; modeT = 0; paused = false;
   axis = new THREE.Vector3(0, 0, 1); camYaw = 0; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); fovKick = 0;
-  ghostT = 0; bossFlash = 0; playerFlash = 0; bd: BoundlessFx | null = null; ub: UnblessedFx | null = null; ad: AdmiralFx | null = null;
+  ghostT = 0; bossFlash = 0; playerFlash = 0; bd: BoundlessFx | null = null; ub: UnblessedFx | null = null; ad: AdmiralFx | null = null; cap: CaptainFx | null = null; sh: ShadowFx | null = null; sk: SharkFx | null = null;
   bossGlow = 0;
   canvas: HTMLCanvasElement;
   rig!: BladeRig; rigTrailT = -1; rigTrailId = '';
   bosses: Boss[] = []; trailsB: Trail[] = []; floor = 1; tut: Tutorial | null = null;
   mods: Mods = baseMods(); owned: string[] = []; offers: Mark[] = []; sel = 1;
-  hero!: HeroDef;
+  fxc = { glow: '#7ab8ff', pale: '#cfe6ff', mid: '#9fd0ff', white: '#e6f2ff', dark: false };
+  hero!: HeroDef; kit: 'ashe' | 'hound' | 'boundless' | 'unblessed' | 'admiral' = 'ashe';
   bot: Bot | null = null; results: any[] = []; tally: Record<string, number> = {};
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.eng = new Engine(canvas); }
 
@@ -75,11 +96,11 @@ export class Game {
     this.player = new Player(new HeroModel(this.hero.model), this.input); this.player.tech = this.hero.tech;
     this.hud.setHero(this.hero.name, this.hero.techName); this.heroPick();
     const lo = (params.get('loco') ?? '').split(','); const HL = this.hero.loco;
-    const mocap = this.hero.id === 'hound' && params.get('anim') !== 'rig';
-    const fist = this.hero.weapon === 'none'; if (fist) { useBoundless(BLADE); this.player.noRig = true; this.player.fist = true; }
-    const light = this.hero.weapon === 'light'; if (light) { useAdmiral(BLADE); this.player.noRig = true; this.player.kick = true; }
-    const heavy = this.hero.weapon === 'cleaver'; if (heavy) { useUnblessed(BLADE); this.player.noRig = true; this.player.heavy = true; }
-    const aiAnim = mocap && params.get('anim') !== 'mocap'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; this.player.aiAnim = aiAnim; }
+    this.kit = this.hero.kit ?? this.hero.id as any; const mocap = this.kit === 'hound' && params.get('anim') !== 'rig';
+    const fist = this.kit === 'boundless'; if (fist) { useBoundless(BLADE); this.player.noRig = true; this.player.fist = true; }
+    const light = this.kit === 'admiral'; if (light) { if (this.hero.id === 'flame') useFlame(BLADE); else if (this.hero.id === 'giant') useGiant(BLADE); else useAdmiral(BLADE); this.player.noRig = true; this.player.kick = true; }
+    const heavy = this.kit === 'unblessed'; if (heavy) { if (this.hero.id === 'shadow') useShadow(BLADE); else if (this.hero.id === 'shark') useShark(BLADE); else useUnblessed(BLADE); this.player.noRig = true; this.player.heavy = true; }
+    const aiAnim = mocap && (params.get('anim') ?? this.hero.anim ?? 'ai') !== 'mocap'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; this.player.aiAnim = aiAnim; }
     const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
     await this.player.setup(clips, ls);
     for (const def of FLOORS) {
@@ -89,8 +110,8 @@ export class Game {
       this.bosses.push(b); this.trailsB.push(new Trail(eng.scene, def.trail, 0.12, '#ffffff', 0.62));
     }
     this.boss = this.bosses[1];
-    if (this.hero.id === 'hound') this.fist = new Fist(this.player.model, 'r', +(params.get('fsign') ?? 1));
-    this.player.weapon = fist || light ? makeLimb() : this.hero.weapon === 'ninjato' ? makeNinjato() : this.hero.weapon === 'cleaver' ? makeCleaver() : makeKatana(); if (fist) attachLimb(this.player.model, this.player.weapon, 'hand_r'); else if (heavy) { this.fist = new Fist(this.player.model, 'r', 1, [1.25, 1.45, 1.05]); this.fist2 = new Fist(this.player.model, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(this.player.model, this.player.weapon, this.fist, this.fist2); } else attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined);
+    if (this.kit === 'hound') this.fist = new Fist(this.player.model, 'r', +(params.get('fsign') ?? 1));
+    this.player.weapon = fist || light ? makeLimb() : this.hero.weapon === 'ninjato' ? makeNinjato() : this.hero.weapon === 'sabre' ? makeSabre() : this.hero.weapon === 'samehada' ? makeSamehada() : this.hero.weapon === 'cleaver' ? makeCleaver() : makeKatana(this.hero.katana); if (fist) attachLimb(this.player.model, this.player.weapon, 'hand_r'); else if (heavy) { this.fist = new Fist(this.player.model, 'r', 1, [1.25, 1.45, 1.05]); this.fist2 = new Fist(this.player.model, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(this.player.model, this.player.weapon, this.fist, this.fist2); } else attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined, this.hero.weapon === 'sabre' ? SABRE_OFF : undefined);
     if (mocap || (params.get('lab') && !fist)) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
       const [oc, ot, ow] = (params.get('off') ?? 'box_idle:0.5:0.85').split(':'); const h = this.player.model;
       const names = ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l']; const bones = names.map(n => h.bones.get(n)!).filter(Boolean);
@@ -102,16 +123,19 @@ export class Game {
       a.play(); a.time = 0.3; tmp.update(0); h.root.updateMatrixWorld(true);
       this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); if (this.hero.oneHand) { this.rig.hero.root.updateMatrixWorld(true); const sh = this.rig.B.upperarm_r.getWorldPosition(new THREE.Vector3()).y - this.rig.hero.root.getWorldPosition(new THREE.Vector3()).y; this.rig.scale = THREE.MathUtils.clamp(sh / 1.45, 0.6, 1.3); this.rig.headLock = 0.85; } a.stop(); tmp.uncacheRoot(h.model); }
     eng.scene.add(this.player.model.root);
-    this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : heavy ? 0.16 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : heavy ? 0.12 : 0.3, heavy);
+    const darkT = this.hero.darkTrail ?? this.hero.id === 'unblessed'; this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : heavy ? 0.16 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : heavy ? 0.12 : 0.3, darkT);
     applyLook(this.player.model, this.hero.id, fist, this.rimK);
-    if (this.hero.id === 'hound' || fist) {
+    if (this.kit === 'hound' || fist) {
       this.heroLight = new THREE.PointLight('#cfe0ff', 1.6, 4.5, 1.6); eng.scene.add(this.heroLight);
     }
     this.sparks = new Sparks(eng.scene); this.streaks = new Streaks(eng.scene); this.rings = new Rings(eng.scene); this.glints = new Glints(eng.scene);
     this.ghosts = new Ghosts(eng.scene, this.player.model, 6, this.hero.ghost);
-    this.bolts = new Bolts(eng.scene, eng.camera); this.palmLight = new THREE.PointLight('#7ab8ff', 0, 5, 1.4); eng.scene.add(this.palmLight);
-    if (heavy) this.ub = new UnblessedFx(this);
-    if (light) { this.ad = new AdmiralFx(this); attachLimb(this.player.model, this.player.weapon, 'foot_r'); }
+    if (this.hero.fxc) Object.assign(this.fxc, this.hero.fxc); this.bolts = new Bolts(eng.scene, eng.camera, this.fxc.dark ? this.fxc.glow : '#5aa8ff', this.fxc.dark); this.palmLight = new THREE.PointLight(this.fxc.glow, 0, 5, 1.4); eng.scene.add(this.palmLight);
+    if (this.hero.id === 'captain') this.cap = new CaptainFx(this);
+    if (heavy) this.ub = new UnblessedFx(this, this.hero.id === 'shadow' ? SH_THEME : this.hero.id === 'shark' ? SK_THEME : undefined);
+    if (this.hero.id === 'shark') this.sk = new SharkFx(this);
+    if (this.hero.id === 'shadow') this.sh = new ShadowFx(this);
+    if (light) { this.ad = new AdmiralFx(this, this.hero.id === 'flame' ? FL_THEME : this.hero.id === 'giant' ? GI_THEME : undefined); attachLimb(this.player.model, this.player.weapon, 'foot_r'); }
     if (fist) { this.bd = new BoundlessFx(this); const pr = document.querySelector('#hud .prompt'); if (pr) pr.innerHTML = 'HOLLOW<b>J</b>'; }
     this.wire();
     (window as any).__regrip = (o: { sign?: number; amt?: number[]; thumb?: number[]; roll?: number; off?: number[] } = {}) => {  // debug: live grip tuning
@@ -206,8 +230,8 @@ export class Game {
       this.bd?.ev(e, m); this.ad?.ev(e, m);
       if (e === 'swing' && m?.sfx) setTimeout(() => this.sfx.play(m.sfx!), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000));
       if (e === 'dodge') { this.sfx.play('dodge'); this.ghostT = 0; }
-      if (e === 'charged') { if (!this.bd) this.sfx.play('charge'); if (this.bd) {} else if (this.hero.id === 'hound') this.chargedBurst(); else this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
-      if (e === 'tech' && !this.bd && !this.ad) { this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2); if (this.hero.id === 'hound') this.sfx.play('chirp', 1); }
+      if (e === 'charged') { if (!this.bd) this.sfx.play('charge'); if (this.bd) {} else if (this.kit === 'hound') this.chargedBurst(); else this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
+      if (e === 'tech' && !this.bd && !this.ad) { this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2); if (this.kit === 'hound') this.sfx.play('chirp', 1); }
     };
     for (const bb of this.bosses) this.wireBoss(bb);
   }
@@ -312,6 +336,12 @@ export class Game {
     this.glints.spawn(() => at, '#e8e0ff', heavy ? 0.75 : 0.45, 0.07, DOT());
     this.bd!.hit(m, at, sw);
   }
+  /** a thrown projectile (crescent, shark, dimension cut) reached the boss: a real hit with its own damage */
+  waveHit(dmg: number, at: THREE.Vector3, posture = 10) {
+    const b = this.boss; if (b.state === 'dead' || this.mode !== 'fight') return;
+    const M = this.mods; b.takeHit({ id: 'WAVE', dmg: dmg * M.heavy, posture: posture * M.posture, weight: 'heavy', hitstop: 0.08, shake: 0.5 } as MoveDef, this.eng.simTime);
+    this.player.stats.hits++; this.sparks.emit(at, 14, 5, '#ffffff', { size: 0.03, life: 0.35, grav: 2 }); this.sfx.play('hitH'); this.bossFlash = 1; this.eng.addShake?.(0.5);
+  }
   contactPoint() { const p = this.player, b = this.boss; return p.pos.clone().lerp(b.pos, 0.6).setY(1.25); }
   playerHits(m: MoveDef, now: number) {
     const p = this.player, b = this.boss; p.hitThisMove = true;
@@ -328,20 +358,20 @@ export class Game {
     const heavy = m.weight !== 'light';
     const sw = this.pTipV.lengthSq() > 1 ? this.pTipV.clone().normalize() : this.axis.clone().cross(new THREE.Vector3(0, 1, 0));
     if (this.bd) { this.bdHit(m, hitAt, sw, heavy); }
-    this.ub?.hit(m, hitAt); this.ad?.hit(m, hitAt);
-    const cool = this.hero.id === 'hound' || !!this.bd;  // the Hound's hits are cold and sharp: white cut-flash, blue-white sparks, a crisp star
-    this.streaks.emit(hitAt, sw, heavy ? 34 : 18, heavy ? 15 : 11, cool ? '#cfe6ff' : '#ff8a3a', { spread: 0.35, life: heavy ? 0.26 : 0.18 });
-    this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, cool ? '#7ab8ff' : '#ff5a2a', { spread: 0.6, life: 0.16 });
+    this.ub?.hit(m, hitAt); this.ad?.hit(m, hitAt); this.cap?.hit(m, hitAt); this.sh?.hit(m, hitAt);
+    const cool = this.kit === 'hound' || !!this.bd;  // the Hound's hits are cold and sharp: white cut-flash, blue-white sparks, a crisp star
+    this.streaks.emit(hitAt, sw, heavy ? 34 : 18, heavy ? 15 : 11, cool ? this.fxc.pale : '#ff8a3a', { spread: 0.35, life: heavy ? 0.26 : 0.18 });
+    this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, cool ? this.fxc.glow : '#ff5a2a', { spread: 0.6, life: 0.16 });
     this.sparks.emit(hitAt, heavy ? 14 : 6, 2.5, cool ? '#bfe0ff' : '#ffb070', { size: 0.03, life: 0.5, grav: 3 });
     if (cool && !this.bd) { const L = heavy ? 1.3 : 0.9, a = hitAt.clone().addScaledVector(sw, -L), e = hitAt.clone().addScaledVector(sw, L); this.bolts.spawn(() => a, () => e, { life: heavy ? 0.1 : 0.07, w: heavy ? 0.05 : 0.035, jag: 0.01, branch: 0 }); this.glints.spawn(() => hitAt, '#ffffff', heavy ? 0.55 : 0.4, 0.06); }
     else this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
     if (!this.bd) this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.palmBurst(hitAt.clone(), true); }
-    if (m.id === 'FC' && this.hero.id === 'hound') { this.sfx.play('zap', 1.2); for (let i = 0; i < 5; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.6 + Math.random() * 0.9)); this.bolts.spawn(() => hitAt, () => e, { life: 0.1 + Math.random() * 0.06, w: 0.045, jag: 0.25, branch: 0.6 }); } this.palmLight.position.copy(hitAt); this.palmLight.intensity = 10; }
-    if (m.id === 'CH' && this.hero.id === 'hound') { this.sfx.play('stormHit'); this.eng.dip(0.25, 0.14); for (let i = 0; i < 7; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.8 + Math.random() * 1.2)); this.bolts.spawn(() => hitAt, () => e, { life: 0.12 + Math.random() * 0.08, w: 0.06, jag: 0.25, branch: 0.7 }); } }
+    if (m.id === 'FC' && this.kit === 'hound') { this.sfx.play('zap', 1.2); for (let i = 0; i < 5; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.6 + Math.random() * 0.9)); this.bolts.spawn(() => hitAt, () => e, { life: 0.1 + Math.random() * 0.06, w: 0.045, jag: 0.25, branch: 0.6 }); } this.palmLight.position.copy(hitAt); this.palmLight.intensity = 10; }
+    if (m.id === 'CH' && this.kit === 'hound') { this.sfx.play('stormHit'); this.eng.dip(0.25, 0.14); for (let i = 0; i < 7; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.8 + Math.random() * 1.2)); this.bolts.spawn(() => hitAt, () => e, { life: 0.12 + Math.random() * 0.08, w: 0.06, jag: 0.25, branch: 0.7 }); } }
     this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
     this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
     this.bossFlash = Math.max(this.bossFlash, 1); b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
-    if (m.id === 'SEV' && this.hero.id === 'hound') this.sevBurst(hitAt.clone(), sw.clone());
+    if (m.id === 'SEV' && this.kit === 'hound') this.sevBurst(hitAt.clone(), sw.clone());
     if (m.id === 'SEV') { if (!this.bd) this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge(this.bd ? 'ERASED' : 'SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
     if (res === 'phase') this.eng.addHitstop(0.18);
     if (res === 'dead') { this.eng.addHitstop(0.3); impactFrame(this.canvas, 45); this.hud.judge('STILLED', '#ffffff'); }
@@ -357,8 +387,8 @@ export class Game {
     if (r === 'perfect') {
       const M = this.mods; const rr = M.tollFlash && m.red;
       p.perfectDone = true; p.stats.perfect++; p.flashUntil = now + T.FLASH_WIN * (rr ? 2 : 1); p.focus = Math.min(p.maxFocus, p.focus + (10 + (rr ? 20 : 0)) * M.focusGain);
-      this.bd?.deflect(true); this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.sfx.duck(0.35, 0.8); const cool = this.hero.id === 'hound'; this.hud.judge('FLASH', cool ? '#cfe6ff' : '#ffc48a', true);
-      this.ghosts.snap(0.45, 0.24); this.rings.spawn(p.pos.clone().setY(1.0), cool ? '#7ab8ff' : '#ffb36a', 0.3, 1.5, 0.18, this.axis.clone());
+      this.bd?.deflect(true); this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.sfx.duck(0.35, 0.8); const cool = this.kit === 'hound'; this.hud.judge('FLASH', cool ? this.fxc.pale : '#ffc48a', true);
+      this.ghosts.snap(0.45, 0.24); this.rings.spawn(p.pos.clone().setY(1.0), cool ? this.fxc.glow : '#ffb36a', 0.3, 1.5, 0.18, this.axis.clone());
       if (cool) { const c = p.pos.clone().setY(1.1); for (let i = 0; i < 6; i++) { const a = c.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.35)), e = c.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.9 + Math.random() * 0.5)); this.bolts.spawn(() => a, () => e, { life: 0.12, w: 0.03, jag: 0.35, branch: 0.6 }); } this.palmLight.position.copy(c); this.palmLight.intensity = 9; }
       return;
     }
@@ -420,14 +450,14 @@ export class Game {
       const n = 1 + Math.floor(charge * 2.5 + Math.random());  // crackle: short arcs leaping off the hand, longer as it charges
       for (let i = 0; i < n; i++) { const r = 0.12 + charge * 0.38 * Math.random(); const off = V().randomDirection().multiplyScalar(r); this.bolts.spawn(at, () => at().add(off), { life: 0.05 + Math.random() * 0.04, w: 0.025 + charge * 0.02, jag: 0.35, branch: 0.6 }); }
       if (fore && Math.random() < 0.5) this.bolts.spawn(() => fore.getWorldPosition(V()), at, { life: 0.06, w: 0.02, jag: 0.3, branch: 0.3 });
-      if (Math.random() < 0.6) this.glints.spawn(at, '#cfe6ff', 0.25 + charge * 0.55, 0.07, DOT());
+      if (Math.random() < 0.6) this.glints.spawn(at, this.fxc.pale, 0.25 + charge * 0.55, 0.07, DOT());
       if (charge > 0.5 && Math.random() < 0.25) { const g = p.pos.clone().add(V().set((Math.random() - 0.5) * 1.4, 0.02, (Math.random() - 0.5) * 1.4)); this.bolts.spawn(at, () => g, { life: 0.06, w: 0.03, jag: 0.3, branch: 0.5 }); }  // grounding arcs
     }
     this.palmHist.push(hp.clone()); if (this.palmHist.length > 8) this.palmHist.shift();
     if (t > 0.19 && t < 0.36) {  // the blink: afterimages + an arc trailing from where the hand was
       this.palmGhostT -= dt; if (this.palmGhostT <= 0) { this.palmGhostT = 0.05; this.ghosts.snap(0.2, 0.12); }
       const old = this.palmHist[0].clone(); this.bolts.spawn(() => old, at, { life: 0.08, w: 0.05, jag: 0.12, branch: 0.4 });
-      if (t - dt <= 0.2) { this.rings.spawn(p.pos.clone().setY(0.05), '#7ab8ff', 0.3, 2.2, 0.25); this.fovKick = Math.max(this.fovKick, 4); }
+      if (t - dt <= 0.2) { this.rings.spawn(p.pos.clone().setY(0.05), this.fxc.glow, 0.3, 2.2, 0.25); this.fovKick = Math.max(this.fovKick, 4); }
     }
     if (t >= 0.38 && t - dt < 0.38 && !this.palmWhiff) { this.palmWhiff = true; this.palmBurst(hp, false); }  // missed: still discharges forward
   }
@@ -445,7 +475,7 @@ export class Game {
       const n = (Math.random() < 0.4 + k * 0.6 ? 1 : 0) + (k > 0.6 ? 1 : 0);
       for (let i = 0; i < n; i++) { const f0 = 0.15 + Math.random() * 0.5, f1 = Math.min(1, f0 + 0.25 + Math.random() * 0.4); const a = along(f0), b = along(f1); this.bolts.spawn(() => a, () => b, { life: 0.05 + Math.random() * 0.04, w: 0.018 + k * 0.022, jag: 0.5, branch: 0.4 + k * 0.4 }); }
       if (k > 0.35 && Math.random() < k * 0.35) { const a = along(0.4 + Math.random() * 0.6); const e = a.clone().add(V().randomDirection().multiplyScalar(0.2 + k * 0.4)); this.bolts.spawn(() => a, () => e, { life: 0.05, w: 0.02, jag: 0.4, branch: 0.5 }); }
-      if (k > 0.5 && Math.random() < 0.15) this.sparks.emit(p.pos.clone().setY(0.05), 3, 1.5, '#9fd0ff', { size: 0.025, life: 0.25, grav: -2 });
+      if (k > 0.5 && Math.random() < 0.15) this.sparks.emit(p.pos.clone().setY(0.05), 3, 1.5, this.fxc.mid, { size: 0.025, life: 0.25, grav: -2 });
       this.palmLight.position.copy(along(0.6)); this.palmLight.intensity = Math.max(this.palmLight.intensity, (1 + k * 5) * (0.7 + 0.3 * Math.random()));
     }
     this.tipHist.push(Tp.clone()); if (this.tipHist.length > 6) this.tipHist.shift();
@@ -539,7 +569,7 @@ export class Game {
   }
   chargedBurst() {
     const p = this.player, w = p.weapon!; bladeWorld(w, this.bladeB, this.bladeT); const tip = this.bladeT.clone(), mid = this.bladeB.clone().lerp(tip, 0.5);
-    this.glints.spawn(() => tip, '#e6f2ff', 0.5, 0.18, DOT()); this.rings.spawn(p.pos.clone().setY(0.05), '#7ab8ff', 0.3, 1.8, 0.3);
+    this.glints.spawn(() => tip, this.fxc.white, 0.5, 0.18, DOT()); this.rings.spawn(p.pos.clone().setY(0.05), this.fxc.glow, 0.3, 1.8, 0.3);
     for (let i = 0; i < 6; i++) { const e = mid.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.5 + Math.random() * 0.6)); this.bolts.spawn(() => mid, () => e, { life: 0.1, w: 0.035, jag: 0.35, branch: 0.6 }); }
     this.palmLight.position.copy(mid); this.palmLight.intensity = 10;
   }
@@ -551,10 +581,10 @@ export class Game {
       const d = V().randomDirection().multiplyScalar(0.6).add(fwd).normalize(); const L = (hit ? 1.4 : 0.9) + Math.random() * (hit ? 1.8 : 1.0); const end = at.clone().addScaledVector(d, L);
       this.bolts.spawn(() => at, () => end, { life: 0.1 + Math.random() * 0.1, w: hit ? 0.07 : 0.05, jag: 0.25, branch: 0.7 });
     }
-    this.glints.spawn(() => at, '#e6f2ff', hit ? 0.6 : 0.4, 0.07, DOT());
-    this.streaks.emit(at, fwd, hit ? 50 : 20, hit ? 16 : 10, '#9fd0ff', { spread: 0.7, life: 0.25 });
+    this.glints.spawn(() => at, this.fxc.white, hit ? 0.6 : 0.4, 0.07, DOT());
+    this.streaks.emit(at, fwd, hit ? 50 : 20, hit ? 16 : 10, this.fxc.mid, { spread: 0.7, life: 0.25 });
     this.palmLight.position.copy(at); this.palmLight.intensity = hit ? 14 : 8;
-    if (hit) { impactFrame(this.canvas, 40); this.rings.spawn(this.boss.pos.clone().setY(0.05), '#7ab8ff', 0.4, 4.5, 0.4); this.fovKick = Math.max(this.fovKick, 7); this.bossFlash = 1.4; }
+    if (hit) { impactFrame(this.canvas, 40); this.rings.spawn(this.boss.pos.clone().setY(0.05), this.fxc.glow, 0.4, 4.5, 0.4); this.fovKick = Math.max(this.fovKick, 7); this.bossFlash = 1.4; }
   }
   offHandIK(w: number, g: string) {
     if (w <= 0) return;
@@ -590,11 +620,11 @@ export class Game {
     }
     if (p.aiAnim) this.spinLock(p);
     if (p.fist) this.glide(p, dt);
-    if (p.kick) { // hands live in his pockets; they come out to fight, guard or call the light
+    if (p.kick && this.hero.id === 'admiral') { // hands live in his pockets; they come out to fight, guard or call the light
       const st = p.state, out = st === 'move' || st === 'charge' || st === 'dodge' || p.victoryT >= 0, guard = st === 'guard' || st === 'blockstun' || st === 'deflected';
       this.handK += ((out || guard ? 1 : 0) - this.handK) * Math.min(1, dt * 18); this.handL += ((out ? 1 : 0) - this.handL) * Math.min(1, dt * 18);
       pocketHands(p.model, this.handL, this.handK); }
-    if (p.state === 'move' && p.move?.id === 'SEV' && this.hero.id === 'hound') {  // the AI leap goes 4 m up: flatten it so the camera keeps him
+    if (p.state === 'move' && p.move?.id === 'SEV' && this.kit === 'hound') {  // the AI leap goes 4 m up: flatten it so the camera keeps him
       const pv = p.model.bones.get('pelvis'); if (pv && pv.parent) { p.model.root.updateMatrixWorld(true); const w = pv.getWorldPosition(new THREE.Vector3()); const base = p.model.root.position.y + 0.63;
         if (w.y > base) { w.y = base + (w.y - base) * 0.45; pv.parent.worldToLocal(w); pv.position.copy(w); p.model.root.updateMatrixWorld(true); } }
     }
@@ -616,7 +646,7 @@ export class Game {
         }
       } this.offHandIK(o.w * (p.aiAnim ? (mv ? 0 : 0.9 * THREE.MathUtils.clamp((Math.hypot(p.vel.x, p.vel.z) - 0.4) / 1.2, 0, 1)) : (mv ? 1 : 0.9)), mv ? (params.get('guard') ?? 'low') : (params.get('guardL') ?? params.get('guard') ?? 'low'));
     }
-    if (p.state === 'charge' && this.hero.id === 'hound') {  // coil: chest back up and eyes on the target, so it reads as a wind-up and not a bow
+    if (p.state === 'charge' && this.kit === 'hound') {  // coil: chest back up and eyes on the target, so it reads as a wind-up and not a bow
       const B = this.rig.B, V = () => new THREE.Vector3(); const k = Math.min(1, p.st / 0.15);
       const fwd = V().set(Math.sin(p.yaw), 0, Math.cos(p.yaw)), right = V().crossVectors(fwd, V().set(0, 1, 0)).normalize();
       rotWorld(B.spine_02, right, -0.3 * k); p.model.root.updateMatrixWorld(true);
@@ -626,6 +656,7 @@ export class Game {
         setWorldQuat(nk, dq.multiply(nk.getWorldQuaternion(new THREE.Quaternion()))); }
       p.model.root.updateMatrixWorld(true);
     }
+    this.cap?.pose();
     if (this.fist) { this.fist.apply(); this.fist2?.apply(); p.model.root.updateMatrixWorld(true); }
     const rov = (window as any).__rigOv as { id: string; t: number } | null;
     if (this.lab) { (window as any).__camRel = (window as any).__labCam ?? [[2.2, 1.5, 2.8, 1.0], [3.4, 1.3, 0.2, 1.0], [0.9, 1.8, -3.4, 1.1], [-2.4, 1.5, 2.4, 1.0]][this.lab.cam]; }
@@ -660,7 +691,7 @@ export class Game {
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
-    this.bd?.update(dt); this.ub?.update(dt); this.ad?.update(dt); this.palmFx(dt); if (this.hero.id === 'hound') { this.chargeFx(dt); this.sevFx(dt);
+    this.bd?.update(dt); this.ub?.update(dt); this.ad?.update(dt); this.cap?.update(dt); this.sh?.update(dt); this.sk?.update(dt); this.palmFx(dt); if (this.kit === 'hound') { this.chargeFx(dt); this.sevFx(dt);
       if (p.state === 'move' && p.move?.id === 'FC' && p.moveT < (p.move.active?.[1] ?? 0.2)) { this.palmGhostT -= dt; if (this.palmGhostT <= 0) { this.palmGhostT = 0.035; this.ghosts.snap(0.2, 0.14); } }  // flash counter: he blinks in
     }
     this.tut?.update(dt);

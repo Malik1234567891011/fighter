@@ -3,7 +3,9 @@ import { HeroModel } from '../anim/Hero';
 import { Fist } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
 import { applyLook, pocketHands } from '../game/Look';
-import { makeKatana, makeNinjato, makeCleaver, attachWeapon, gripCleaver } from '../game/Weapon';
+import { SABRE_OFF } from '../game/Captain';
+import { SH_KATANA } from '../game/Shadow';
+import { makeKatana, makeNinjato, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Sfx } from '../audio/Sfx';
@@ -11,11 +13,11 @@ import type { Sfx } from '../audio/Sfx';
 /** Everything the select screen says about a fighter. */
 export interface SelInfo {
   id: string; model: string; name: string; epithet: string; color: string; color2: string;
-  weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light'; idle: string; yaw?: number; flourish?: [string, number, number];
+  weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light' | 'sabre' | 'samehada' | 'dark' | 'fire' | 'earth'; idle: string; yaw?: number; flourish?: [string, number, number];
   arms: string; style: string; blurb: string; stats: [number, number, number, number]; diff: number;
   moves: [string, string][]; sig: [string, string];
 }
-export const SEL: SelInfo[] = [
+const ALL_SEL: SelInfo[] = [
   { id: 'ashe', model: 'hv_ashe', name: 'RYUGA ASHE', epithet: 'the last ember of the ninth bell', color: '#ff6a2a', color2: '#ffb36b', weapon: 'katana', idle: 'nj_idle2', yaw: -0.45,
     arms: 'Katana', style: 'Two hands · balanced', blurb: 'He climbed into the drowned tower with a burning blade and no plan to climb out. Honest steel: every answer he has is a cut.',
     stats: [4, 3, 3, 3], diff: 1, moves: [['J', 'Four-cut string'], ['L', 'Rising thrust'], ['hold L', 'The Turning Cut'], ['I', 'Kindling Draw']], sig: ['SEVER', 'One clean stroke through a broken keeper.'] },
@@ -31,7 +33,25 @@ export const SEL: SelInfo[] = [
   { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'ad_idle', yaw: -0.25,
     arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
     stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
+  { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sns_idle', yaw: -0.3,
+    arms: 'Sabre', style: 'One hand · will', blurb: 'He gave an arm for a promise and never once regretted it. He smiles, he drinks, he waits. When he finally draws, the sea itself goes quiet.',
+    stats: [5, 4, 3, 4], diff: 2, moves: [['J', 'Sabre string'], ['L', 'Overhead cut'], ['hold L', 'Haki coil'], ['I', 'Divine Departure']], sig: ['DIVINE DEPARTURE', 'One cut wrapped in black lightning, thrown clean across the arena.'] },
+  { id: 'shadow', model: 'shadow', name: 'THE NIGHT CAPTAIN', epithet: 'surpass your limits, right here, right now', color: '#9a6bff', color2: '#e0d0ff', weapon: 'dark', idle: 'ub_idle', yaw: -0.25,
+    arms: 'Katana', style: 'Two hands · darkness', blurb: 'A huge, bored man who would rather be anywhere else. His blade drinks the light around it; whatever it cuts stays cut, even the space in between.',
+    stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Katana string'], ['L', 'Iai draw'], ['hold L', 'Dark crescent'], ['I', 'Dimension Slash']], sig: ['DIMENSION SLASH', 'One draw. A black line opens across the arena, and space itself parts along it.'] },
+  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff6a1a', color2: '#ffe0b8', weapon: 'fire', idle: 'box_idle', yaw: -0.3,
+    arms: 'Fire', style: 'Fists · flame', blurb: 'He yawns through every briefing. Then the fire starts, and nobody on either side of it can keep up with him.',
+    stats: [4, 4, 4, 3], diff: 1, moves: [['J', 'Strike string'], ['L', 'Fire blast'], ['hold L', 'Falling flame'], ['I', 'Flame Jet']], sig: ['FLAME JET', 'Fire bursts from his heels and he arrives as a burning kick.'] },
+  { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'ub_idle', yaw: -0.25,
+    arms: 'Scaled blade', style: 'Two hands · water', blurb: 'All teeth and grin. His bandaged blade does not cut, it shaves; and when he is tired of land he brings the sea with him.',
+    stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Shaving string'], ['L', 'Crushing swing'], ['hold L', 'Tidal wall'], ['I', 'Shark Bomb']], sig: ['SHARK BOMB', 'A shark of water as big as a boat, thrown down the arena.'] },
+  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'fight_idle_empty', yaw: -0.25,
+    arms: 'Earth', style: 'Four fists · stone', blurb: 'A king of giants who fights with his fists and lets the earth do the rest. When he strikes the floor, the floor strikes back.',
+    stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Hook string'], ['L', 'Rock spikes'], ['hold L', 'Stone pillars'], ['I', 'Gaia Rupture']], sig: ['GAIA RUPTURE', 'He charges, and the ground rips open behind him in a wave of stone.'] },
 ];
+/** fighters whose models are still being made stay off the roster */
+const PENDING = ['shark', 'giant'];
+export const SEL: SelInfo[] = ALL_SEL.filter(s => !PENDING.includes(s.id));
 const STAT_NAMES = ['POWER', 'SPEED', 'REACH', 'CONTROL'];
 
 const CSS = `
@@ -129,6 +149,10 @@ export class CharSelect {
       if (info.weapon === 'light') { const sg = (window as any).__fsg ?? [1, 1]; f = new Fist(hero, 'r', sg[0], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', sg[1], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); }
       if (info.weapon === 'cleaver') { const w = makeCleaver(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'ninjato') { attachWeapon(hero, makeNinjato(), clips, 'gs_idle', 0.3); f = new Fist(hero, 'r', 1); }
+      if (info.weapon === 'dark') { const w = makeKatana(SH_KATANA); f = new Fist(hero, 'r', 1, [1.1, 1.25, 0.9]); f2 = new Fist(hero, 'l', 1, [1.1, 1.25, 0.9]); gripCleaver(hero, w, f, f2); blade = w.obj; }
+      if (info.weapon === 'fire' || info.weapon === 'earth') { const k = info.weapon === 'earth' ? 1.15 : 0.9; f = new Fist(hero, 'r', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); }
+      if (info.weapon === 'samehada') { const w = makeSamehada(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
+      if (info.weapon === 'sabre') { const w = makeSabre(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
       hero.root.visible = false; this.scene.add(hero.root);
       this.shown.set(info.id, { info, hero, fist: f, fist2: f2, idle, blade });
@@ -267,10 +291,10 @@ export class CharSelect {
     // colour eases to the new fighter
     this.col.lerp(new THREE.Color(s.color), Math.min(1, dt * 6)); this.col2.lerp(new THREE.Color(s.color2), Math.min(1, dt * 6));
     this.rim1.color.copy(this.col); this.rim2.color.copy(this.col2).lerp(this.col, 0.5);
-    sh.hero.mixer.update(dt); sh.fist?.apply(); sh.fist2?.apply();
+    sh.hero.mixer.update(dt); sh.fist?.apply(); sh.fist2?.apply(); if (s.id === 'captain') sh.hero.bones.get('upperarm_l')?.scale.setScalar(0.001);
     if (s.weapon === 'none') pocketHands(sh.hero, (window as any).__hs ?? 0);  // hands stay in his pockets
     if (s.weapon === 'light') pocketHands(sh.hero, (window as any).__ahs ?? 0);
-    if (sh.blade && sh.idle.getClip().name.endsWith('ub_idle')) restOnShoulder(sh.hero, sh.blade);
+    if (sh.blade && sh.idle.getClip().name.endsWith('ub_idle')) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : undefined);
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);
     sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
@@ -290,10 +314,10 @@ export class CharSelect {
 
 /** the slab lies back over his right shoulder: grip stays in the fist, the blade points behind and a little up */
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
-function restOnShoulder(hero: HeroModel, blade: THREE.Object3D) {
+function restOnShoulder(hero: HeroModel, blade: THREE.Object3D, def = [-0.6, 0.35, -0.75]) {
   hero.root.updateMatrixWorld(true);
   const rq = hero.root.getWorldQuaternion(new THREE.Quaternion());
-  const a = (window as any).__ubRest ?? [-0.6, 0.35, -0.75];   // model-space: right, up, back
+  const a = (window as any).__ubRest ?? def;   // model-space: right, up, back
   _d.set(a[0], a[1], a[2]).normalize().applyQuaternion(rq);
   _q.setFromUnitVectors(_Y, _d);
   // keep the edge facing outward: roll so the blade's flat faces sideways
