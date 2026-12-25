@@ -35,6 +35,22 @@ export class Player extends Fighter {
   /** pose the BladeRig should show this frame */
   rigWant: { id: string; t: number } | null = null;
   noRig = false;
+  private pose: string | null = null;
+  private dodgeClip: [string, number, number] = ['sprint', 0.1, 1];
+  /** mocap Hound: guard / parry / charge / dash as held or scrubbed slices of real takes */
+  private mocapPose() {
+    const st = this.st, c = Math.min;
+    const want: [string, number] | null =
+      this.state === 'guard' ? ['m_sns_powerup', 0.18 + c(st / 0.08, 1) * 0.16]
+      : this.state === 'blockstun' ? ['m_sns_powerup', 0.34 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.08]
+      : this.state === 'deflected' ? ['m_sns_cross', 0.62 + c(st / 0.12, 1) * 0.26]
+      : this.state === 'charge' ? ['m_spin_run', 0.08 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.24]
+      : this.state === 'dodge' ? [this.dodgeClip[0], this.dodgeClip[1] + st * this.dodgeClip[2]] : null;
+    if (want) {
+      if (this.pose !== want[0]) { this.anim.play(want[0], 0.05, want[1]); this.pose = want[0]; }
+      this.anim.setTime(want[1], new THREE.Vector2());
+    } else if (this.pose) { if (this.state !== 'move') this.anim.stop(0.12); this.pose = null; }
+  }
   constructor(model: any, public input: Input) { super(model); this.radius = 0.42; this.hp = this.maxHp = 100; }
 
   /** world move direction from WASD relative to the lock axis (camera looks along `axis`) */
@@ -174,6 +190,7 @@ export class Player extends Fighter {
       : this.state === 'guard' ? { id: 'GUARDHOLD', t: this.st }
       : this.state === 'deflected' ? { id: 'DEF', t: this.st }
       : this.state === 'blockstun' ? { id: 'DEF', t: this.st * 0.6 } : null;
+    if (this.noRig) this.mocapPose();
     this.physics(dt);
     if (this.focus < this.maxFocus && this.state !== 'guard') this.focus = Math.min(this.maxFocus, this.focus + dt * 1.2);
     this.edge = Math.max(0, this.edge - dt * 2);
@@ -196,7 +213,8 @@ export class Player extends Fighter {
     // pick a clip by direction relative to facing
     const rel = angDiff(this.yaw, Math.atan2(this.dodgeDir.x, this.dodgeDir.z));
     const clip = Math.abs(rel) < 0.8 ? 'gs_run' : Math.abs(rel) > 2.3 ? 'gs_back_run' : rel > 0 ? 'gs_strafe_l' : 'gs_strafe_r';
-    this.anim.play(clip, 0.03, 0.1);
+    if (this.noRig) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['sprint', 0.1, 1.2] : Math.abs(rel) > 2.3 ? ['m_dodge_back', 0.35, 1.6] : rel > 0 ? ['sns_strafe_run_l', 0.1, 1.2] : ['sns_strafe_run_r', 0.1, 1.2]; this.pose = null; }
+    else this.anim.play(clip, 0.03, 0.1);
     this.onEvent('dodge');
   }
   /** during the dodge, drive its clip forward fast (called by the game each step) */
