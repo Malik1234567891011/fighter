@@ -44,9 +44,9 @@ export class Player extends Fighter {
   mocapPose() {
     const st = this.st, c = Math.min;
     const want: [string, number] | null = this.fist ? (
-      this.state === 'guard' ? ['bd_guard', 0.35 + c(st / 0.1, 1) * 0.5]
-      : this.state === 'blockstun' ? ['bd_guard', 0.85 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.15]
-      : this.state === 'deflected' ? ['bd_guard', 0.85 + c(st / 0.2, 1) * 0.2]
+      this.state === 'guard' ? ['bd_guard2', 0.45 + c(st / 0.09, 1) * 0.55 + Math.min(st, 2) * 0.2]
+      : this.state === 'blockstun' ? ['bd_guard2', 1.1 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.25]
+      : this.state === 'deflected' ? ['bd_guard2', 1.1 + c(st / 0.2, 1) * 0.3]
       : this.state === 'charge' ? ['bd_red', 0.55 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.9]
       : this.state === 'dodge' ? [this.dodgeClip[0], this.dodgeClip[1] + st * this.dodgeClip[2]]
       : this.victoryT >= 0 && this.state === 'free' ? ['bd_victory', Math.min(this.victoryT, 3.4)] : null) :

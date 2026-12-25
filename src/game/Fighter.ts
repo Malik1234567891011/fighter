@@ -12,7 +12,7 @@ export const angDiff = (a: number, b: number) => { let d = (b - a) % (Math.PI * 
 /** Shared body: position/facing, moves, root motion, separation, interpolation. */
 export class Fighter {
   pos = new THREE.Vector3(); prevPos = new THREE.Vector3();
-  yaw = 0; prevYaw = 0;
+  yaw = 0; prevYaw = 0; /** visual-only turn that cancels a clip's own body rotation, so strikes land where the fighter is aiming */ yawFix = 0;
   vel = new THREE.Vector3();          // locomotion velocity (world)
   push = new THREE.Vector3();         // knockback velocity (decays)
   radius = 0.45;
@@ -85,7 +85,7 @@ export class Fighter {
   applyVisual(alpha: number) {
     const r = this.model.root;
     r.position.lerpVectors(this.prevPos, this.pos, alpha);
-    r.rotation.y = this.prevYaw + angDiff(this.prevYaw, this.yaw) * alpha;
+    r.rotation.y = this.prevYaw + angDiff(this.prevYaw, this.yaw) * alpha + this.yawFix;
   }
   blade() { if (this.weapon) { this.model.root.updateMatrixWorld(true); bladeWorld(this.weapon, this.bladeB, this.bladeT); } return this.bladeT; }
 }

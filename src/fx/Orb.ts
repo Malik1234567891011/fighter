@@ -64,3 +64,31 @@ export class Beam {
     this.mat.uniforms.uA.value = alpha; this.mat.uniforms.uT.value = t;
   }
 }
+
+/** a barrier around a fighter: invisible until struck, then rippling outward from the point of impact */
+export class Shell {
+  mesh: THREE.Mesh; mat: THREE.ShaderMaterial; hitT = 9; idle = 0;
+  constructor(scene: THREE.Scene, color: THREE.ColorRepresentation) {
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { uC: { value: new THREE.Color(color) }, uHit: { value: new THREE.Vector3(0, 0, 1) }, uT: { value: 9 }, uIdle: { value: 0 }, uTime: { value: 0 } },
+      vertexShader: `varying vec3 vN; varying vec3 vL; varying vec3 vV; void main(){ vL = normalize(position); vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uC; uniform vec3 uHit; uniform float uT; uniform float uIdle; uniform float uTime; varying vec3 vN; varying vec3 vL; varying vec3 vV;
+        void main(){
+          float rim = pow(1.0 - abs(dot(vN, vV)), 2.5);
+          float ang = acos(clamp(dot(vL, normalize(uHit)), -1.0, 1.0));            // distance from the impact over the surface
+          float front = uT * 6.0;                                                   // ripple front racing outward
+          float ring = exp(-pow((ang - front) * 7.0, 2.0)) * exp(-uT * 4.0);
+          float ring2 = exp(-pow((ang - front * 0.6) * 10.0, 2.0)) * exp(-uT * 6.0) * 0.6;
+          float core = exp(-ang * ang * 18.0) * exp(-uT * 10.0) * 2.0;
+          float hex = 0.5 + 0.5 * sin(vL.x * 40.0 + uTime * 2.0) * sin(vL.y * 40.0) * sin(vL.z * 40.0 - uTime);
+          float a = (ring + ring2) * (0.6 + 0.4 * hex) + core + rim * (uIdle * (0.12 + 0.05 * sin(uTime * 5.0)) + exp(-uT * 5.0) * 0.8);
+          gl_FragColor = vec4(mix(uC, vec3(1.0), clamp(core + ring * 0.4, 0.0, 1.0)) * a, a); }` });
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.mat); this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.renderOrder = 8; scene.add(this.mesh);
+  }
+  hit(dirLocal: THREE.Vector3) { this.mat.uniforms.uHit.value.copy(dirLocal).normalize(); this.hitT = 0; }
+  update(dt: number, at: THREE.Vector3, r: number, idleWant: number, time: number) {
+    this.hitT += dt; this.idle += (idleWant - this.idle) * Math.min(1, dt * 10);
+    this.mesh.visible = this.hitT < 1.2 || this.idle > 0.02; if (!this.mesh.visible) return;
+    this.mesh.position.copy(at); this.mesh.scale.set(r * 0.85, r, r * 0.85); this.mat.uniforms.uT.value = this.hitT; this.mat.uniforms.uIdle.value = this.idle; this.mat.uniforms.uTime.value = time;
+  }
+}

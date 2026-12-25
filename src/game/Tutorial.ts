@@ -27,7 +27,7 @@ const STEPS: Step[] = [
   { key: 'guard', title: 'GUARD', body: 'Hold <b>K</b> to block. Safe, but each block costs Focus, and empty Focus breaks your guard. A shield, not a plan.<br><i>Block two blows.</i>', need: 2, allow: ['one', 'sweep'],
     count: e => e === 'block' },
   { key: 'tech', title: 'KINDLING', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: your technique, a lunging strike nothing interrupts.', need: 1, allow: [],
-    count: (e, d) => e === 'hit' && (d === 'KD' || d === 'PALM'), enter: g => { g.player.focus = g.player.maxFocus; } },
+    count: (e, d) => e === 'hit' && (d === 'KD' || d === 'PALM' || d === 'DRAW'), enter: g => { g.player.focus = g.player.maxFocus; } },
   { key: 'break', title: 'POSTURE', body: 'Every deflect and every cut fills the bar beneath his name. Deflecting the last blow of a string staggers him. Fill it.<br><i>Break his posture.</i>', need: 1, allow: null,
     count: e => e === 'broken' },
   { key: 'sever', title: 'SEVER', body: 'He is broken. Close in and press <b>J</b>.', need: 1, allow: [], count: e => e === 'sever' },

@@ -4,7 +4,7 @@ import { BA } from './BladeAnims';
 /** A move: one clip segment played through a time warp, with phases in MOVE time (seconds).
  *  active: hit window. cancel: earliest times other actions may interrupt. rm: root-motion scale (0 = in place).
  *  lunge: extra forward travel toward the target during [lunge[0], lunge[1]] up to lunge[2] metres, stopping at contact. */
-export interface MoveDef {
+export interface MoveDef { /** degrees the striking limb lands off the model's forward at the hit; the model is turned to cancel it */ aim?: number;
   invuln?: number;
   id: string;
   clip: string;

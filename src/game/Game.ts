@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Engine } from '../core/Engine';
 import { Input } from '../core/Input';
 import { loadClipPack } from '../anim/Clips';
+import { loadYaw } from '../anim/Yaw';
 import { HeroModel } from '../anim/Hero';
 import { Arena } from '../world/Arena';
 import { Player, T, KINDLING } from './Player';
@@ -33,7 +34,7 @@ export const HEROES: HeroDef[] = [
     loco: { idle: 'gs_idle', fwd: 'sprint', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } },
   { id: 'boundless', name: 'THE BOUNDLESS', model: 'boundless', weapon: 'none', oneHand: true, trail: '#9fc4ff', core: '#ffffff', ghost: '#6a8cff',
     tech: BD_TECH, techName: 'Draw', ready: true,
-    loco: { idle: 'bd_idle', fwd: 'bd_run', back: 'bd_back', left: 'bd_side_l', right: 'bd_side_r' } },
+    loco: { idle: 'bd_idle2', fwd: 'bd_idle2', back: 'bd_idle2', left: 'bd_idle2', right: 'bd_idle2' } },
 ];
 const params = new URLSearchParams(location.search);
 
@@ -59,7 +60,7 @@ export class Game {
   async init() {
     const { eng } = this;
     this.arena = new Arena(eng.scene, eng.renderer, eng.bloom, eng.tone);
-    const clips = await loadClipPack('assets/anim/all');
+    const clips = await loadClipPack('assets/anim/all'); await loadYaw();
     const hid = params.get('hero') || localStorage.getItem('nb_hero') || 'ashe';
     this.hero = HEROES.find(h => h.id === hid && h.ready) ?? HEROES[0];
     this.player = new Player(new HeroModel(this.hero.model), this.input); this.player.tech = this.hero.tech;
@@ -97,10 +98,19 @@ export class Game {
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
       const meshes: any[] = []; this.player.model.model.traverse((o: any) => { if (o.isMesh) meshes.push(o); });
       for (const o of meshes) {
-        if (look.includes('toon') && o.material.isMeshStandardMaterial) { const m = o.material; o.material = new THREE.MeshToonMaterial({ map: m.map ?? null, color: m.color.clone(), gradientMap: grad }); }
+        if (look.includes('toon') && o.material.isMeshStandardMaterial) { const m = o.material; o.material = new THREE.MeshToonMaterial({ map: m.map ?? null, color: m.color.clone(), gradientMap: grad, normalMap: fist ? m.normalMap ?? null : null });
+          if (fist) { // his uniform is near-black: lift it to deep navy and catch a cold rim so the folds and the silhouette read
+            o.material.onBeforeCompile = (sh: any) => {
+              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                { float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); float dk = 1.0 - smoothstep(0.0, 0.2, lum);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + vec3(0.014, 0.018, 0.04), dk);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.037, 0.07), (1.0 - smoothstep(0.0, 0.045, lum)) * 0.85); }`)
+                .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+                  outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.3; }
+                #include <opaque_fragment>`); }; } }
         if (look.includes('ink') && o.isSkinnedMesh) {
-          this.player.model.root.updateMatrixWorld(true); const w = (look.includes('ink2') ? 0.012 : 0.007) / o.getWorldScale(new THREE.Vector3()).x;
-          const ink = new THREE.MeshBasicMaterial({ color: '#07080d', side: THREE.BackSide });
+          this.player.model.root.updateMatrixWorld(true); const w = (look.includes('ink2') ? 0.012 : fist ? 0.0045 : 0.007) / o.getWorldScale(new THREE.Vector3()).x;
+          const ink = new THREE.MeshBasicMaterial({ color: fist ? '#0b0e1c' : '#07080d', side: THREE.BackSide });
           ink.onBeforeCompile = (sh: any) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position) + normalize(normal) * ${w.toFixed(6)};`); };
           const hull = new THREE.SkinnedMesh(o.geometry, ink); hull.bind(o.skeleton, o.bindMatrix); hull.frustumCulled = false; o.parent.add(hull); hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale);
         }
@@ -389,6 +399,7 @@ export class Game {
       return;
     }
     if (r === 'block') {
+      if (this.bd) { this.bd.shell.hit(b.pos.clone().sub(p.pos).setY(0.2).normalize()); this.sfx.play('bdStill', 0.45); }
       p.stats.blocks++; const chip = (m.dmg ?? 15) * 0.15 * b.def.dmgMul * this.mods.blockCost; p.hp -= chip; p.focus -= (m.dmg ?? 15) * 1.1 * this.mods.blockCost;
       this.sfx.play('block'); this.streaks.emit(p.blade().clone(), new THREE.Vector3(0, 1, 0).addScaledVector(this.axis, -0.5), 12, 7, '#d08850', { spread: 0.8, life: 0.15 });
       this.eng.addHitstop(0.05); this.eng.addShake(0.25); p.push.addScaledVector(this.axis, -2.4);
@@ -475,6 +486,28 @@ export class Game {
   private pelvisYaw(p: Player) { const q = p.model.bones.get('pelvis')!.getWorldQuaternion(new THREE.Quaternion()); const r = p.model.root.getWorldQuaternion(new THREE.Quaternion()).invert(); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(r.multiply(q)); return Math.atan2(f.x, f.z); }
   /** held-heavy spin: the AI take only turns ~110 deg, wobbles, and ends with the hips reversed (so any blend back to idle whips the long way round).
    *  Lock the hips' heading instead: one clean eased full turn through the swing, then settle onto the idle heading, held through the fade-out. */
+  /** The Boundless doesn't walk into a fight: he glides, hands in his pockets, leaning into the way he moves, a hand's width above the floor */
+  glideK = 0; glideLean = new THREE.Vector2(); handK = 1; handL = 1; rippleT = 0;
+  glide(p: Player, dt: number) {
+    const r = p.model.root; r.rotation.order = 'YXZ';
+    const free = !p.move && (p.state === 'free' || p.state === 'guard' || p.state === 'blockstun' || p.state === 'deflected' || p.state === 'charge') && p.victoryT < 0 || (p.victoryT >= 0 && p.victoryT < 0.6);
+    const s0 = Math.sin(p.yaw), c0 = Math.cos(p.yaw), fz = p.vel.x * s0 + p.vel.z * c0, fx = p.vel.x * c0 - p.vel.z * s0, sp = Math.hypot(fx, fz);
+    const mv = free && p.state === 'free' ? THREE.MathUtils.clamp(sp / 3.5, 0, 1) : 0;
+    this.glideK += (mv - this.glideK) * Math.min(1, dt * 6);
+    const tl = new THREE.Vector2(free ? THREE.MathUtils.clamp(fz / 4.5, -1, 1) * 0.16 : 0, free ? THREE.MathUtils.clamp(-fx / 4.5, -1, 1) * 0.13 : 0);
+    this.glideLean.lerp(tl, Math.min(1, dt * 5));
+    r.rotation.x = this.glideLean.x; r.rotation.z = this.glideLean.y;
+    const t = this.eng.simTime; r.position.y += this.glideK * (0.16 + Math.sin(t * 3.1) * 0.025) + (free ? Math.sin(t * 1.4) * 0.006 : 0);
+    // hands tucked away in the pockets whenever they aren't needed
+    const guardish = p.state === 'guard' || p.state === 'blockstun' || p.state === 'deflected';
+    const want = free && !guardish && p.state !== 'charge' && !(p.victoryT >= 0.6) ? 0 : 1;
+    this.handK += (want - this.handK) * Math.min(1, dt * (want ? 30 : 12));
+    this.handL += ((guardish ? 0 : want) - this.handL) * Math.min(1, dt * 20);
+    p.model.bones.get('hand_r')?.scale.setScalar(Math.max(0.001, this.handK * this.handK));
+    p.model.bones.get('hand_l')?.scale.setScalar(Math.max(0.001, this.handL * this.handL));
+    // a faint ripple left in the air beneath him as he glides
+    if (this.glideK > 0.3) { this.rippleT -= dt; if (this.rippleT <= 0) { this.rippleT = 0.22; this.rings.spawn(p.pos.clone().setY(0.04), '#7fa8ff', 0.15, 0.9, 0.35, new THREE.Vector3(0, 1, 0)); } }
+  }
   spinLock(p: Player) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     p.model.root.updateMatrixWorld(true); const th = this.pelvisYaw(p);
@@ -574,6 +607,7 @@ export class Game {
       for (const k of AN.CARRY.keys) mixKey(k, base, HB.NRUN_K, this.runK);
     }
     if (p.aiAnim) this.spinLock(p);
+    if (p.fist) this.glide(p, dt);
     if (p.state === 'move' && p.move?.id === 'SEV' && this.hero.id === 'hound') {  // the AI leap goes 4 m up: flatten it so the camera keeps him
       const pv = p.model.bones.get('pelvis'); if (pv && pv.parent) { p.model.root.updateMatrixWorld(true); const w = pv.getWorldPosition(new THREE.Vector3()); const base = p.model.root.position.y + 0.63;
         if (w.y > base) { w.y = base + (w.y - base) * 0.45; pv.parent.worldToLocal(w); pv.position.copy(w); p.model.root.updateMatrixWorld(true); } }

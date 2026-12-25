@@ -1,3 +1,5 @@
+import { yawAt } from '../anim/Yaw';
+import { warp } from '../anim/Animator';
 import * as THREE from 'three';
 import { Fighter, angDiff } from './Fighter';
 import type { MoveDef } from './Moves';
@@ -149,6 +151,13 @@ export class Boss extends Fighter {
   step(dt: number, now: number, target: Fighter): { hit?: MoveDef } {
     this.st += dt; this.vel.set(0, 0, 0);
     const out: { hit?: MoveDef } = {};
+    { // cancel the clip's own body turn at the strike, so the blow lands toward the player; eased in through the wind-up, out in the recovery
+      const m = this.state === 'attack' ? this.move : null; let want = 0;
+      if (m?.clip && m.active) { const a0 = m.active[0], t = this.moveT, fix = -yawAt(m.clip, warp(m.warp, (m.active[0] + m.active[1]) / 2));
+        const k = t < a0 ? Math.min(1, t / Math.max(0.12, a0 * 0.7)) : t < m.active[1] + 0.1 ? 1 : Math.max(0, 1 - (t - m.active[1] - 0.1) / Math.max(0.15, m.end - m.active[1] - 0.1));
+        want = fix * (k * k * (3 - 2 * k)); }
+      this.yawFix += (want - this.yawFix) * Math.min(1, dt * 18);
+    }
     for (const [k, v] of this.cds) this.cds.set(k, v - dt);
     const to = target.pos.clone().sub(this.pos); to.y = 0; const dist = to.length();
     // posture recovers when not pressured (slower when wounded)

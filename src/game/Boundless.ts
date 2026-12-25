@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Orb, Beam } from '../fx/Orb';
+import { Orb, Beam, Shell } from '../fx/Orb';
 import { attachLimb } from './Weapon';
 import { impactFrame, DOT } from '../fx/Fx';
 import type { MoveDef } from './Moves';
@@ -20,7 +20,7 @@ const sm = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 -
 
 export class BoundlessFx {
   blue: Orb; red: Orb; purple: Orb; beam: Beam; blueL: Orb;
-  t = 0; voidEl: HTMLDivElement; voidK = 0; dome: THREE.Mesh; voidHid = false; fog: THREE.Fog | THREE.FogExp2 | null;
+  shell: Shell; t = 0; voidEl: HTMLDivElement; voidK = 0; dome: THREE.Mesh; voidHid = false; fog: THREE.Fog | THREE.FogExp2 | null;
   private fired = new Set<string>();   // one-shot beats per move instance
   private moveKey = ''; private beamT = -1; private beamA = V(); private beamB = V();
   private purplePos = V(); private purpleVel = V(); private purpleLive = false; private purpleT = 0;
@@ -49,7 +49,7 @@ export class BoundlessFx {
           float fall = fract(d.y*1.5 + uT*1.6 + h(vec3(floor(ang*90.0),1.0,0.0)));
           col += vec3(0.75,0.85,1.0) * streak * smoothstep(0.85,1.0,fall) * 1.4;
           gl_FragColor = vec4(col, uA); }` });
-    this.fog = sc.fog;
+    this.fog = sc.fog; this.shell = new Shell(sc, BD_COL.blue);
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(10.3, 48, 24), dm); this.dome.renderOrder = -1; this.dome.visible = false; this.dome.frustumCulled = false; sc.add(this.dome);
   }
   get p() { return this.g.player; } get b() { return this.g.boss; }
@@ -97,6 +97,10 @@ export class BoundlessFx {
   update(dt: number) {
     const g = this.g, p = this.p, m = p.state === 'move' ? p.move as MoveDef | null : null, t = p.moveT, raw = g.eng.rawDt ?? dt;
     this.t += raw;
+    { // turn him so the striking hand or foot lands on the enemy, not beside him
+      let want = 0; if (m?.aim && m.active) { const a0 = m.active[0], k = t < a0 ? Math.min(1, t / Math.max(0.06, a0 * 0.8)) : t < m.active[1] + 0.05 ? 1 : Math.max(0, 1 - (t - m.active[1] - 0.05) / Math.max(0.1, m.end - m.active[1])); want = -m.aim * Math.PI / 180 * 0.9 * k * k * (3 - 2 * k); }
+      p.yawFix += (want - p.yawFix) * Math.min(1, raw * 20); }
+    { const gs = p.state === 'guard' || p.state === 'blockstun' || p.state === 'deflected'; this.shell.update(raw, p.pos.clone().setY(1.0), 1.15, gs ? 1 : 0, this.t); }
     let blue = 0, blueR = 0, red = 0, redR = 0, blueL = 0, blueLR = 0;
     let blueAt = V(), redAt = V(), blueLAt = V();
     // ---------------- Repel (charge then release)
@@ -207,7 +211,13 @@ export class BoundlessFx {
       this.b.push.addScaledVector(this.fwd(), 4);
     }
     if (m.id === 'CH') { g.sfx.play('bdHitRed', 1); this.b.push.addScaledVector(this.fwd(), 9); g.sparks.emit(at, 30, 7, BD_COL.redHot, { size: 0.04, life: 0.5, grav: 1 }); g.rings.spawn(at.clone(), BD_COL.red, 0.2, 1.8, 0.3, this.fwd()); g.eng.dip?.(0.25, 0.14); }
-    if (m.id === 'H1' || m.id === 'H2') { g.sparks.emit(at, 10, 4, BD_COL.redHot, { size: 0.03, life: 0.3, grav: 0 }); this.b.push.addScaledVector(this.fwd(), 2.5); }
+    if (m.id === 'H1' || m.id === 'H2') {   // the palm lands and a little Repel goes off in it: a red pulse that throws him back
+      const f = this.fwd(); this.red.set(at, 0.22, 2.4, this.t); setTimeout(() => this.red.hide(), 70);
+      g.rings.spawn(at.clone(), BD_COL.redHot, 0.05, 1.0, 0.16, f); g.rings.spawn(at.clone().addScaledVector(f, 0.6), BD_COL.red, 0.15, 1.5, 0.22, f);
+      setTimeout(() => g.rings.spawn(at.clone().addScaledVector(f, 1.4), BD_COL.red, 0.2, 1.9, 0.25, f), 35);
+      g.streaks.emit(at, f, 34, 20, BD_COL.redHot, { spread: 0.35, life: 0.22 }); g.sparks.emit(at, 18, 5, BD_COL.redHot, { dir: f, spread: 0.6, size: 0.03, life: 0.35, grav: 0 });
+      g.sfx.play('bdHitRed', 0.55); g.eng.kick.addScaledVector(f, -0.08); g.fovKick = Math.max(g.fovKick ?? 0, 3); impactFrame(g.canvas, 22, 'white');
+      this.b.push.addScaledVector(f, 5.5); }
     if (m.id === 'FC') { g.sfx.play('bdHitBlue', 0.8); g.streaks.emit(at, sw, 30, 16, BD_COL.blueHot, { spread: 0.4, life: 0.25 }); }
     if (m.id === 'SEV') { this.purpleLive = false; this.purple.set(at, 2.6, 3, this.t); this.purpleT = 0.6; this.purpleLive = true; this.purplePos.copy(at); this.purpleVel.multiplyScalar(0.25);
       g.sfx.play('bdErase', 1); impactFrame(g.canvas, 60, 'white'); g.streaks.emit(at, this.fwd(), 90, 26, BD_COL.purpleHot, { spread: 0.9, life: 0.45 }); g.rings.spawn(at.clone().setY(0.06), BD_COL.purple, 0.5, 7, 0.6); }
@@ -215,6 +225,9 @@ export class BoundlessFx {
   /** Stillness: the blow stops a hand's width from him */
   deflect(perfect: boolean) {
     const g = this.g, at = this.p.pos.clone().addScaledVector(this.fwd(), 0.55).setY(1.3), f = this.fwd();
+    // the blow stops a hand's width from him: the barrier lights up where it was touched
+    const toBoss = g.boss.pos.clone().sub(this.p.pos).setY(0.25).normalize(); this.shell.hit(toBoss);
+    g.eng.addHitstop(perfect ? 0.16 : 0.08); g.eng.dip?.(perfect ? 0.25 : 0.5, perfect ? 0.35 : 0.18);
     g.rings.spawn(at.clone(), BD_COL.blueHot, 0.05, perfect ? 1.5 : 0.9, perfect ? 0.35 : 0.22, f);
     g.rings.spawn(at.clone(), BD_COL.white, 0.02, perfect ? 0.9 : 0.5, 0.18, f);
     if (perfect) { g.rings.spawn(at.clone(), BD_COL.blue, 0.3, 2.6, 0.5, f); this.blue.set(at, 0.18, 1.2, this.t); setTimeout(() => this.blue.hide(), 90); g.sfx.play('bdStill', 1); }
@@ -259,17 +272,17 @@ export function useBoundless(B: Record<string, MoveDef>) {
     return { id, clip, warp: [[0, a], [h * 0.5, wind], [h, strike], [end, settle]], end, active: [h - 0.02, h + 0.045], reach: 2.0, arc: 1.1, dmg: 6, posture: 3, hitstop: 0.05, shake: 0.2,
       weight: 'light', cancel: { attack: h + 0.07, dodge: h + 0.05, deflect: h + 0.06 }, rm: 0.4, lunge: [0.02, h, 1.3], turn: 16, trail: [h - 0.06, h + 0.05], fadeIn: 0.04, sfx: 'bdSwing', ...o };
   };
-  B.L1 = L('L1', 'bd_jab', 0.05, 0.18, 0.3, 0.62, { next: 'L2', heavyBranch: 'H2' });
-  B.L2 = L('L2', 'bd_cross', 0.02, 0.12, 0.233, 0.6, { next: 'L3', heavyBranch: 'H2', dmg: 7 });
-  B.L3 = L('L3', 'bd_kick', 0.12, 0.3, 0.433, 0.85, { next: 'L4', heavyBranch: 'H2', active: [0.13, 0.19], end: 0.46, reach: 2.4, arc: 1.3, dmg: 8, posture: 4, hitstop: 0.06 });
+  B.L1 = L('L1', 'bd_jab', 0.05, 0.18, 0.3, 0.62, { next: 'L2', heavyBranch: 'H2', aim: -46 });
+  B.L2 = L('L2', 'bd_cross', 0.02, 0.12, 0.233, 0.6, { next: 'L3', heavyBranch: 'H2', dmg: 7, aim: 29 });
+  B.L3 = L('L3', 'bd_kick', 0.12, 0.3, 0.433, 0.85, { next: 'L4', heavyBranch: 'H2', aim: 56, active: [0.13, 0.19], end: 0.46, reach: 2.4, arc: 1.3, dmg: 8, posture: 4, hitstop: 0.06 });
   B.L4 = L('L4', 'bd_combo_end', 0.2, 0.7, 0.933, 1.6, { active: [0.17, 0.24], end: 0.58, reach: 2.5, dmg: 14, posture: 8, hitstop: 0.08, shake: 0.4, weight: 'heavy', cancel: { attack: 0.42, dodge: 0.3, deflect: 0.32 }, lunge: [0.05, 0.2, 1.8] });
-  B.H1 = L('H1', 'bd_heavy', 0.12, 0.3, 0.467, 1.2, { active: [0.29, 0.35], end: 0.74, reach: 2.5, arc: 1.0, dmg: 18, posture: 12, hitstop: 0.09, shake: 0.5, weight: 'heavy', cancel: { attack: 0.55, dodge: 0.42, deflect: 0.45 }, lunge: [0.15, 0.31, 2.2], rm: 0.3 });
-  B.H2 = L('H2', 'bd_heavy', 0.25, 0.36, 0.467, 1.2, { active: [0.15, 0.21], end: 0.6, reach: 2.5, arc: 1.0, dmg: 16, posture: 10, hitstop: 0.09, shake: 0.45, weight: 'heavy', cancel: { attack: 0.45, dodge: 0.32, deflect: 0.36 }, lunge: [0.03, 0.18, 2.0], rm: 0.3 });
+  B.H1 = L('H1', 'bd_heavy', 0.12, 0.3, 0.467, 1.2, { aim: -50, active: [0.29, 0.35], end: 0.74, reach: 2.5, arc: 1.0, dmg: 18, posture: 12, hitstop: 0.09, shake: 0.5, weight: 'heavy', cancel: { attack: 0.55, dodge: 0.42, deflect: 0.45 }, lunge: [0.15, 0.31, 2.2], rm: 0.3 });
+  B.H2 = L('H2', 'bd_heavy', 0.25, 0.36, 0.467, 1.2, { aim: -50, active: [0.15, 0.21], end: 0.6, reach: 2.5, arc: 1.0, dmg: 16, posture: 10, hitstop: 0.09, shake: 0.45, weight: 'heavy', cancel: { attack: 0.45, dodge: 0.32, deflect: 0.36 }, lunge: [0.03, 0.18, 2.0], rm: 0.3 });
   // Repel: fired the instant the held heavy is released; the point already sits on his fingertip
   B.CH = { id: 'CH', clip: 'bd_red', warp: [[0, 1.45], [0.1, 1.55], [0.7, 2.4]], end: 0.7, active: [0.08, 0.16], reach: 10, arc: 0.32, dmg: 30, posture: 26, hitstop: 0.13, shake: 0.8,
     weight: 'charged', cancel: { dodge: 0.4, deflect: 0.44, attack: 0.5 }, rm: 0, turn: 20, fadeIn: 0.05 };
   // Blink: after a perfect dodge he is already at the enemy's flank, spinning into a back kick
-  B.FC = L('FC', 'bd_blink', 0.55, 0.85, 1.067, 1.5, { active: [0.1, 0.17], end: 0.42, reach: 2.6, arc: 1.4, dmg: 22, posture: 16, hitstop: 0.1, shake: 0.45, weight: 'heavy', cancel: { attack: 0.22, dodge: 0.2, deflect: 0.22 }, next: 'L4', rm: 0, lunge: [0.02, 0.12, 1.2], turn: 40 });
+  B.FC = L('FC', 'bd_blink', 0.55, 0.85, 1.067, 1.5, { aim: 78, active: [0.1, 0.17], end: 0.42, reach: 2.6, arc: 1.4, dmg: 22, posture: 16, hitstop: 0.1, shake: 0.45, weight: 'heavy', cancel: { attack: 0.22, dodge: 0.2, deflect: 0.22 }, next: 'L4', rm: 0, lunge: [0.02, 0.12, 1.2], turn: 40 });
   // Hollow: the finisher. Long, deliberate, nothing can touch him while he makes it
   B.SEV = { id: 'SEV', clip: 'bd_purple', warp: [[0, 0.1], [0.55, 1.4], [1.05, 2.4], [1.3, 2.95], [1.9, 3.7]], end: 1.9, active: [1.38, 1.46], reach: 12, arc: 0.6, dmg: 90, posture: 0, hitstop: 0.3, shake: 1.0,
     weight: 'severance', cancel: { attack: 1.7, dodge: 1.6, deflect: 1.65 }, rm: 0, turn: 30, fadeIn: 0.08, invuln: 1.9 };
