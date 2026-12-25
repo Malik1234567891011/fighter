@@ -27,14 +27,16 @@ def vo(t, name, a=0, b=None, g=0): cues.append((t, f'{VO}/{name}.mp3', g, a, b))
 def fx(t, name, g=-6): cues.append((t, f'{SFX}/{name}.mp3', g, 0, None))
 
 Z = 'crop=914:514:183:110,scale=1280:720,setsar=1'  # 1.4x punch-in (wide footage)
+K = 'crop=1142:642:69:38,scale=1280:720,setsar=1,eq=gamma=1.28:saturation=1.12:contrast=1.04'  # close fight: lift the dim arena, crop the HUD bars
+FL = lambda *ts: ','.join(f"eq=brightness=0.32:enable='between(t,{x:.2f},{x+0.05:.2f})'" for x in ts)  # white flash frame on each parry
 # ---- 0. cold open: a fire burst under a bell strike
-t = now(); clip('kill', 24.1, 0.65, vf='fade=out:st=0.5:d=0.15'); fx(t, 'bell_0', -4); fx(t + 0.05, 'sever_1', -8)
+t = now(); clip('kill', 24.1, 0.65, vf=K + ',fade=out:st=0.5:d=0.15'); fx(t, 'bell_0', -4); fx(t + 0.05, 'sever_1', -8)
 black(0.15)
 # ---- 1. "Nine bells hang over a dead world." the bell
 t = now(); clip('bell', 0.2, 1.8, vf='fade=in:st=0:d=0.3'); vo(t + 0.2, 'l1'); fx(t + 0.1, 'bell_1', -12)
 # ---- 2. "Each one kept by something that will not die." three keepers, three arenas
 t = now(); vo(t + 1.7, 'l2')
-clip('ashe_warden', 0.5, 1.8); clip('kill', 14.9, 1.5); clip('cin_warlord', 0.4, 1.7)
+clip('ashe_warden', 0.5, 1.8); clip('kill', 14.9, 1.5, vf=K); clip('bf_warlord', 0.0, 1.7, vf=FL(0.05, 0.87))
 fx(t + 2.3, 'roar_0', -12)
 # ---- 3. "Ten fighters answer the toll." select flash-montage
 t = now(); vo(t + 0.4, 'l3')
@@ -47,18 +49,18 @@ for i, (h, s0) in enumerate(win):
     t = now(); clip(h, s0, 0.62); fx(t + 0.0, 'swing_h_0' if i % 2 else 'swing_c_0', -13); fx(t + 0.2, 'hit_h_0' if i % 2 else 'hit_h_1', -9)
 # ---- 5. "Read every strike." lit deflects -> "Break their guard." BROKEN
 t = now(); vo(t + 0.1, 'l4', 0, 2.0)
-clip('kill', 18.3, 0.8); clip('kill', 22.7, 0.7); clip('kill', 24.75, 1.0)
+clip('kill', 18.3, 0.8, vf=K + ',' + FL(0.42)); clip('kill', 22.7, 0.7, vf=K + ',' + FL(0.28)); clip('kill', 24.75, 1.0, vf=K + ',' + FL(0.24, 0.74))
 for d in (0.45, 1.1, 2.05, 2.3): fx(t + d, 'deflect_0', -8)
 vo(t + 2.25, 'l4', 3.5, 5.25)
-t = now(); clip('kill', 25.75, 0.35, 0.25); fx(t, 'break_0', -7)
+t = now(); clip('kill', 25.75, 0.35, 0.25, vf=K); fx(t, 'break_0', -7)
 # ---- 6. "And when the bell cracks..." slow leap  /  "...sever it." the killing blow, STILLED
-t = now(); vo(t - 0.1, 'l5', 0, 1.9, 1.5); clip('kill2', 4.2, 0.7, 0.35)
-t = now(); vo(t - 0.35, 'l5', 2.9, 3.8, 2.5); clip('kill2', 4.9, 0.7); fx(t + 0.18, 'sever_0', -10); fx(t + 0.45, 'boss_die_0', -10)
+t = now(); vo(t - 0.1, 'l5', 0, 1.9, 1.5); clip('kill2', 4.2, 0.7, 0.35, vf=K)
+t = now(); vo(t - 0.35, 'l5', 2.9, 3.8, 2.5); clip('kill2', 4.9, 0.7, vf=K + ',' + FL(0.17)); fx(t + 0.18, 'sever_0', -10); fx(t + 0.45, 'boss_die_0', -10)
 # ---- 7. the bell rings out
 t = now(); clip('bell2', 0.1, 1.8, vf='fade=out:st=1.4:d=0.4'); fx(t, 'bell_0', -2)
 black(0.15)
 # ---- 8. end card
-t = now(); still(f'{C}/endcard.png', 3.6, 1.0, 1.02, vf='fade=in:st=0:d=0.4,fade=out:st=3.2:d=0.4')
+t = now(); still(f'{C}/endcard.png', 3.1, 1.0, 1.02, vf='fade=in:st=0:d=0.35,fade=out:st=2.75:d=0.35')
 vo(t + 0.3, 'l6', 0, 0.9); vo(t + 1.3, 'l6', 2.25, 3.8)
 END = now()
 
