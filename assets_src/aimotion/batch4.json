@@ -1,0 +1,7 @@
+{
+ "ai_spin1": ["A swordsman crouches low with his sword held back behind his right hip, then releases with one smooth full 360 degree spin on the spot, sword arm extended horizontally, and finishes facing forward in a low stance with the sword out to the side.", 2.5],
+ "ai_spin2": ["A samurai in a deep low stance unleashes a single fast spinning slash, turning his whole body one complete clockwise rotation with his sword extended, ending in a crouched finishing pose facing the front.", 2.5],
+ "ai_spin3": ["A ninja coils, then spins once rapidly around to his left with his sword held straight out at waist height, cutting in a full circle, and lands in a wide low stance facing forward, sword held low.", 2.5],
+ "ai_spin4": ["A swordsman steps forward and performs one powerful full-turn spinning horizontal slash, keeping his feet planted and rotating at the waist and hips, ending facing forward with the blade extended behind him.", 2.5],
+ "ai_spin5": ["A warrior squats, then springs up while spinning one full rotation with his sword extended in a horizontal circle, and lands softly facing forward in a crouch.", 2.5]
+}

@@ -439,6 +439,35 @@ export class Game {
       if (a.distanceTo(b) < 1.2) this.bolts.spawn(() => a, () => b, { life: 0.14, w: 0.045, jag: 0.18, branch: 0.6 });
     }
   }
+  idlePelvis = 0; idleTwist = -0.9; spin: { th0: number; extra: number; done: number; unwind?: number } | null = null;
+  private chestYaw(p: Player) { const B = p.model.bones, a = B.get('upperarm_l')!.getWorldPosition(new THREE.Vector3()), b = B.get('upperarm_r')!.getWorldPosition(new THREE.Vector3()); return Math.atan2(b.z - a.z, -(b.x - a.x)) - p.model.root.rotation.y; }
+  private pelvisYaw(p: Player) { const q = p.model.bones.get('pelvis')!.getWorldQuaternion(new THREE.Quaternion()); const r = p.model.root.getWorldQuaternion(new THREE.Quaternion()).invert(); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(r.multiply(q)); return Math.atan2(f.x, f.z); }
+  /** held-heavy spin: the AI take only turns ~110 deg, wobbles, and ends with the hips reversed (so any blend back to idle whips the long way round).
+   *  Lock the hips' heading instead: one clean eased full turn through the swing, then settle onto the idle heading, held through the fade-out. */
+  spinLock(p: Player) {
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    p.model.root.updateMatrixWorld(true); const th = this.pelvisYaw(p);
+    const inCH = p.state === 'move' && p.move?.id === 'CH';
+    if (!inCH && !this.spin) { if (p.state === 'free' && p.anim.oneShotWeight < 0.01 && Math.hypot(p.vel.x, p.vel.z) < 0.3) { this.idlePelvis = th; this.idleTwist = wrap(this.chestYaw(p) - th); } return; }
+    if (inCH && (!this.spin || this.spin.done >= 0)) this.spin = { th0: th, extra: 0, done: -1 };
+    const S = this.spin!; let target: number;
+    if (inCH) {
+      const m = p.move!, h = m.active![0] + 0.02, t0 = h * 0.3, t1 = h + 0.16, u = THREE.MathUtils.clamp((p.moveT - t0) / (t1 - t0), 0, 1), e = u * u * (3 - 2 * u);
+      // one forward sweep from the coil (wound round behind) to the idle heading: never an unwind
+      const fwd = ((this.idlePelvis - S.th0) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) + (+(params.get('spinFull') ?? 0)) * Math.PI * 2;
+      target = S.th0 + fwd * e;
+      // the take's upper body stays wound ~110 deg past the hips after the cut: unwind it onto the idle twist through the recovery, so the fade-out has nothing left to whip
+      const r = THREE.MathUtils.clamp((p.moveT - t1) / Math.max(0.05, (m.end - t1) * 0.7), 0, 1); S.unwind = r * r * (3 - 2 * r);
+    } else { target = this.idlePelvis; if (S.done < 0) S.done = 0; S.done += 1; if (p.anim.oneShotWeight < 0.01 || S.done > 40) { this.spin = null; return; } }
+    const want = target - th; const ex = S.extra + wrap(want - S.extra);  // continuous: nearest equivalent to last frame's correction
+    S.extra = ex; p.model.root.rotation.y += S.extra; p.model.root.updateMatrixWorld(true);
+    const uw = inCH ? S.unwind ?? 0 : 1;
+    if (uw > 0) {
+      const B = p.model.bones, d = wrap(this.idleTwist - wrap(this.chestYaw(p) - this.pelvisYaw(p))) * uw, up = new THREE.Vector3(0, 1, 0);
+      for (const n of ['spine_01', 'spine_02', 'spine_03']) { rotWorld(B.get(n)!, up, d / 3); }
+      p.model.root.updateMatrixWorld(true);
+    }
+  }
   sevDim: HTMLDivElement | null = null; sevHit = false; camLift = 0;
   /** Sever: the world dims to the edges while the blade fills with lightning, then one huge cut */
   sevFx(dt: number) {
@@ -512,6 +541,7 @@ export class Game {
       const side = fx > 0 ? HB.SIDE_R : HB.SIDE_L; const base: any = {}; mixKey(base, HB.CARRY_K, side, this.sideK);
       for (const k of AN.CARRY.keys) mixKey(k, base, HB.NRUN_K, this.runK);
     }
+    if (p.aiAnim) this.spinLock(p);
     if (p.state === 'move' && p.move?.id === 'SEV' && this.hero.id === 'hound') {  // the AI leap goes 4 m up: flatten it so the camera keeps him
       const pv = p.model.bones.get('pelvis'); if (pv && pv.parent) { p.model.root.updateMatrixWorld(true); const w = pv.getWorldPosition(new THREE.Vector3()); const base = p.model.root.position.y + 0.63;
         if (w.y > base) { w.y = base + (w.y - base) * 0.45; pv.parent.worldToLocal(w); pv.position.copy(w); p.model.root.updateMatrixWorld(true); } }
