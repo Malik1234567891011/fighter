@@ -51,7 +51,7 @@ export class Tutorial {
     this.show();
   }
   private show() {
-    const s = this.step; this.g.hud.tutor(s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
+    const s = this.step; this.g.hud.tutor(s.key === 'tech' ? ((this.g as any).hero?.techName ?? s.title).toUpperCase() : s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
   }
   private advancing = false;
   ev(e: string, d?: any) {
