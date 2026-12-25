@@ -235,8 +235,8 @@ export class Bolts {
       uniforms: { uGlow: { value: new THREE.Color(glow).multiplyScalar(2.2) } },
       vertexShader: `attribute float a; attribute float s; varying float vA; varying float vS; void main(){ vA=a; vS=s; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `uniform vec3 uGlow; varying float vA; varying float vS;
-        void main(){ float d=abs(vS); float core=smoothstep(0.32,0.0,d); float glow=pow(1.0-d,2.2);
-          vec3 c=uGlow*glow+vec3(1.6,1.75,2.0)*core; gl_FragColor=vec4(c*vA, (glow*0.6+core)*vA); }`,
+        void main(){ float d=clamp(abs(vS),0.0,1.0); float core=1.0-smoothstep(0.0,0.32,d); float glow=(1.0-d)*(1.0-d);
+          vec3 c=uGlow*glow+vec3(1.6,1.75,2.0)*core; float a=clamp(vA,0.0,1.0); gl_FragColor=vec4(min(c*a,vec3(8.0)), clamp((glow*0.6+core)*a,0.0,1.0)); }`,
       transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
     });
     this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9; scene.add(this.mesh);

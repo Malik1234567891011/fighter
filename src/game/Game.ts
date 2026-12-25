@@ -9,7 +9,7 @@ import { Boss, WARDEN, FERRYMAN, WARLORD, type BossDef } from './Boss';
 import { Tutorial } from './Tutorial';
 import { baseMods, offer, resetT, MARKS, type Mods, type Mark } from './Marks';
 import { separate } from './Fighter';
-import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon, attachOneHand } from './Weapon';
+import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon, attachOneHand, bladeWorld } from './Weapon';
 import { HB, mixKey } from './HoundAnims';
 import { BossPose, type PoseWant } from '../anim/BossPose';
 import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, Bolts, DOT, impactFrame } from '../fx/Fx';
@@ -205,7 +205,7 @@ export class Game {
     p.onEvent = (e, m?: MoveDef) => {
       if (e === 'swing' && m?.sfx) setTimeout(() => this.sfx.play(m.sfx!), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000));
       if (e === 'dodge') { this.sfx.play('dodge'); this.ghostT = 0; }
-      if (e === 'charged') { this.sfx.play('charge'); this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
+      if (e === 'charged') { this.sfx.play('charge'); if (this.hero.id === 'hound') this.chargedBurst(); else this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
       if (e === 'tech') this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2);
     };
     for (const bb of this.bosses) this.wireBoss(bb);
@@ -316,6 +316,7 @@ export class Game {
     this.sparks.emit(hitAt, heavy ? 14 : 6, 2.5, '#ffb070', { size: 0.03, life: 0.5, grav: 3 });
     this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
     this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.palmBurst(hitAt.clone(), true); }
+    if (m.id === 'CH' && this.hero.id === 'hound') { this.sfx.play('stormHit'); this.eng.dip(0.25, 0.14); for (let i = 0; i < 7; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.8 + Math.random() * 1.2)); this.bolts.spawn(() => hitAt, () => e, { life: 0.12 + Math.random() * 0.08, w: 0.06, jag: 0.25, branch: 0.7 }); } }
     this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
     this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
     this.bossFlash = Math.max(this.bossFlash, 1); b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
@@ -404,6 +405,34 @@ export class Game {
     }
     if (t >= 0.38 && t - dt < 0.38 && !this.palmWhiff) { this.palmWhiff = true; this.palmBurst(hp, false); }  // missed: still discharges forward
   }
+  bladeB = new THREE.Vector3(); bladeT = new THREE.Vector3(); tipHist: THREE.Vector3[] = [];
+  /** held heavy: the blade fills with lightning while he coils, and the release drags an arc behind the edge */
+  chargeFx(dt: number) {
+    const p = this.player, w = p.weapon; if (!w) return; const V = () => new THREE.Vector3();
+    const charging = p.state === 'charge', releasing = p.state === 'move' && p.move?.id === 'CH';
+    if (!charging && !releasing) { this.tipHist.length = 0; return; }
+    p.model.root.updateMatrixWorld(true); bladeWorld(w, this.bladeB, this.bladeT);
+    const B = this.bladeB.clone(), Tp = this.bladeT.clone(); const along = (f: number) => B.clone().lerp(Tp, f);
+    if (charging) {
+      const k = THREE.MathUtils.clamp(p.chargeT / T.CHARGE_MAX, 0, 1);
+      const n = (Math.random() < 0.4 + k * 0.6 ? 1 : 0) + (k > 0.6 ? 1 : 0);
+      for (let i = 0; i < n; i++) { const f0 = 0.15 + Math.random() * 0.5, f1 = Math.min(1, f0 + 0.25 + Math.random() * 0.4); const a = along(f0), b = along(f1); this.bolts.spawn(() => a, () => b, { life: 0.05 + Math.random() * 0.04, w: 0.018 + k * 0.022, jag: 0.5, branch: 0.4 + k * 0.4 }); }
+      if (k > 0.35 && Math.random() < k * 0.35) { const a = along(0.4 + Math.random() * 0.6); const e = a.clone().add(V().randomDirection().multiplyScalar(0.2 + k * 0.4)); this.bolts.spawn(() => a, () => e, { life: 0.05, w: 0.02, jag: 0.4, branch: 0.5 }); }
+      if (k > 0.5 && Math.random() < 0.15) this.sparks.emit(p.pos.clone().setY(0.05), 3, 1.5, '#9fd0ff', { size: 0.025, life: 0.25, grav: -2 });
+      this.palmLight.position.copy(along(0.6)); this.palmLight.intensity = Math.max(this.palmLight.intensity, (1 + k * 5) * (0.7 + 0.3 * Math.random()));
+    }
+    this.tipHist.push(Tp.clone()); if (this.tipHist.length > 6) this.tipHist.shift();
+    if (releasing && p.move!.trail && p.moveT >= p.move!.trail[0] - 0.05 && p.moveT <= p.move!.trail[1] + 0.05 && this.tipHist.length > 2) {  // the edge drags lightning through the swing
+      const h = this.tipHist, n = h.length; const a = h[n - 2].clone(), b = h[n - 1].clone();  // one short link per frame: the chain traces the arc
+      if (a.distanceTo(b) < 1.2) this.bolts.spawn(() => a, () => b, { life: 0.14, w: 0.045, jag: 0.18, branch: 0.6 });
+    }
+  }
+  chargedBurst() {
+    const p = this.player, w = p.weapon!; bladeWorld(w, this.bladeB, this.bladeT); const tip = this.bladeT.clone(), mid = this.bladeB.clone().lerp(tip, 0.5);
+    this.glints.spawn(() => tip, '#e6f2ff', 0.5, 0.18, DOT()); this.rings.spawn(p.pos.clone().setY(0.05), '#7ab8ff', 0.3, 1.8, 0.3);
+    for (let i = 0; i < 6; i++) { const e = mid.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.5 + Math.random() * 0.6)); this.bolts.spawn(() => mid, () => e, { life: 0.1, w: 0.035, jag: 0.35, branch: 0.6 }); }
+    this.palmLight.position.copy(mid); this.palmLight.intensity = 10;
+  }
   palmBurst(at: THREE.Vector3, hit: boolean) {
     const p = this.player, V = () => new THREE.Vector3(); this.palmWhiff = true;
     const fwd = V().set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
@@ -466,6 +495,16 @@ export class Game {
         }
       } this.offHandIK(o.w * (p.aiAnim ? (mv ? 0 : 0.9 * THREE.MathUtils.clamp((Math.hypot(p.vel.x, p.vel.z) - 0.4) / 1.2, 0, 1)) : (mv ? 1 : 0.9)), mv ? (params.get('guard') ?? 'low') : (params.get('guardL') ?? params.get('guard') ?? 'low'));
     }
+    if (p.state === 'charge' && this.hero.id === 'hound') {  // coil: chest back up and eyes on the target, so it reads as a wind-up and not a bow
+      const B = this.rig.B, V = () => new THREE.Vector3(); const k = Math.min(1, p.st / 0.15);
+      const fwd = V().set(Math.sin(p.yaw), 0, Math.cos(p.yaw)), right = V().crossVectors(fwd, V().set(0, 1, 0)).normalize();
+      rotWorld(B.spine_02, right, -0.3 * k); p.model.root.updateMatrixWorld(true);
+      { const hd = B.Head, nk = B.neck_01; const hu = hd.getWorldPosition(V()).sub(nk.getWorldPosition(V())).normalize();  // head 'up' = neck->head
+        const toB = this.boss.pos.clone().sub(p.pos).setY(0).normalize(); const want = V().set(0, 1, 0).addScaledVector(toB, 0.25).normalize();
+        const dq = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(hu, want), 0.75 * k);
+        setWorldQuat(nk, dq.multiply(nk.getWorldQuaternion(new THREE.Quaternion()))); }
+      p.model.root.updateMatrixWorld(true);
+    }
     if (this.fist) { this.fist.apply(); p.model.root.updateMatrixWorld(true); }
     const rov = (window as any).__rigOv as { id: string; t: number } | null;
     if (this.lab) { (window as any).__camRel = (window as any).__labCam ?? [[2.2, 1.5, 2.8, 1.0], [3.4, 1.3, 0.2, 1.0], [0.9, 1.8, -3.4, 1.1], [-2.4, 1.5, 2.4, 1.0]][this.lab.cam]; }
@@ -499,7 +538,7 @@ export class Game {
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
-    this.palmFx(dt);
+    this.palmFx(dt); if (this.hero.id === 'hound') this.chargeFx(dt);
     this.tut?.update(dt);
     // camera: behind the player on the lock axis, slight right shoulder, looking past the player to the boss
     const pp = p.model.root.position, bp = b.model.root.position;

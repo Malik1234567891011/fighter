@@ -45,7 +45,7 @@ export class Player extends Fighter {
       this.state === 'guard' ? ['m_sns_powerup', 0.18 + c(st / 0.08, 1) * 0.16]
       : this.state === 'blockstun' ? ['m_sns_powerup', 0.34 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.08]
       : this.state === 'deflected' ? ['m_sns_cross', 0.62 + c(st / 0.12, 1) * 0.26]
-      : this.state === 'charge' ? (this.aiAnim ? ['ai_ch2', 0.1 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.35] : ['m_spin_run', 0.08 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.24])
+      : this.state === 'charge' ? (this.aiAnim ? ['ai_ch2', 0.2 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.4] : ['m_spin_run', 0.08 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.24])
       : this.state === 'dodge' ? [this.dodgeClip[0], this.dodgeClip[1] + st * this.dodgeClip[2]] : null;
     if (want) {
       if (this.pose !== want[0]) { this.anim.play(want[0], 0.05, want[1]); this.pose = want[0]; }
