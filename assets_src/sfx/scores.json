@@ -1692,5 +1692,117 @@
    "lacks the bright crystalline shing"
   ],
   "verdict": "Suggestive of the idea but lacks the clarity and impact needed for a top-tier cue."
+ },
+ "chirp_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "Lacking strong transient impact",
+   "Some faint background hiss",
+   "Energy build could be more dramatic",
+   "swarm of chirps not clear enough"
+  ],
+  "verdict": "Decent representation but lacks punch and polish for a top-tier sound."
+ },
+ "chirp_1.mp3": {
+  "fit": 6.0,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lacks consistent rising whine",
+   "chirps not distinct enough",
+   "could use more crisp transients",
+   "some background hiss"
+  ],
+  "verdict": "Decent electric chirping, but needs more clarity and punch to feel truly premium."
+ },
+ "chirp_2.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "lacks density of chirps",
+   "electric whine not clearly rising",
+   "insufficient impact for a hit cue",
+   "slightly muddy texture"
+  ],
+  "verdict": "Needs more clarity and energy to truly capture that electric swarm feel."
+ },
+ "chirp_3.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "some background hiss",
+   "electric chirps not very distinct",
+   "lacks strong transient impact",
+   "slight artifacting in the tail"
+  ],
+  "verdict": "Captures some electric texture but too muddy and weak to impress in a top-tier game."
+ },
+ "chirp_4.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.25,
+  "issues": [
+   "electric chirps are present but not dense enough",
+   "lack of strong transient impact",
+   "background hiss and slight artifacts",
+   "lacks distinct high-pitched electric chirps"
+  ],
+  "verdict": "Captures the vibe but lacks density, punch, and polish for top-tier."
+ },
+ "chirp_5.mp3": {
+  "fit": 6.0,
+  "punch": 4.5,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lacks consistent high-pitched electric chirps",
+   "whine not steadily rising",
+   "slightly muddy mid-range",
+   "not enough impact for hits"
+  ],
+  "verdict": "Decent electric texture but lacks clarity and punch for a premium effect."
+ },
+ "chirp_6.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.25,
+  "issues": [
+   "some background hiss",
+   "lacks clarity in chirps",
+   "ending tail is slightly messy",
+   "electric chirps not distinct enough"
+  ],
+  "verdict": "promising concept but needs more polish and definition to feel truly premium"
+ },
+ "chirp_7.mp3": {
+  "fit": 7.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 6.0,
+  "issues": [
+   "electric chirps not distinct enough",
+   "rising whine lacks strong buildup",
+   "overall punch feels weak",
+   "not enough transient punch"
+  ],
+  "verdict": "Captures the electric swarm vibe but lacks the punch and polish needed for a top-tier game."
  }
 }

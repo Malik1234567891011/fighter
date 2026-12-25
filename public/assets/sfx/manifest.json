@@ -87,6 +87,10 @@
   "storm_0.mp3",
   "storm_1.mp3"
  ],
+ "chirp": [
+  "chirp_0.mp3",
+  "chirp_1.mp3"
+ ],
  "storm_hit": [
   "storm_hit_0.mp3",
   "storm_hit_1.mp3"

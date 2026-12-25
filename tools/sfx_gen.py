@@ -32,6 +32,7 @@ SFX = {
   'death':     ('a slow deep tragic low brass and bell swell as the hero falls, dark and final, short game over sting', 3.5, 2, 0.5),
   'storm':     ('sharp crackling electric lightning burst charged in a hand, high chirping arcs and a snapping discharge, close, no music', 1.4, 4, 0.6),
   'storm_hit': ('violent electric discharge impact, a thunder crack and sizzling arcs on contact, punchy, close, no music', 1.0, 3, 0.6),
+  'chirp':     ('a dense swarm of high-pitched electric chirps, like a thousand tiny birds made of electricity, crackling and sizzling continuously over a steadily rising electric whine, building energy charged in a hand, close, no music, no voice', 1.6, 8, 0.7),
   'swing_l2':  ('one-handed ninjato slash: a single razor-sharp air cut, very fast bright swish with a thin metallic whistle at the end, crisp transient, dry close foley, nothing else', 0.45, 12, 0.8),
   'hit_l2':    ('sword slash connecting with an armored enemy in an action game: instant sharp slice, punchy low thud and a tiny bright steel ring, very short, dry, satisfying, no reverb', 0.45, 12, 0.8),
   'hit_h2':    ('massive sword impact: a heavy cleaving slash with a deep chest-thumping boom, cracking crunch and a sharp steel ring, cinematic fighting game hit, short and dry', 0.8, 6, 0.75),

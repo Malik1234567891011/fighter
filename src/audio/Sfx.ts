@@ -119,6 +119,21 @@ export class Sfx {
       case 'bossDie': this.sample(t, 'boss_die', 1.0 * k, [1, 1], 0.5); break;
       case 'death': this.sample(t, 'death', 0.9 * k, [1, 1], 0.4); this.sample(t + 0.4, 'bell', 0.6 * k, [0.9, 0.9], 0.6); break;
       case 'storm': this.sample(t, 'storm', 0.95 * k, [0.97, 1.05], 0.3); break;
+      case 'chirp': {  // Stormpalm gather: a swarm of electric chirps over a rising whine (original synth + generated layer)
+        const c = this.ctx, d = 0.42;
+        if (this.bufs.get('chirp')) this.sample(t, 'chirp', 0.7 * k, [1.0, 1.08], 0.2);
+        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400; const bus = c.createGain(); bus.gain.value = 0.9 * k; hp.connect(bus).connect(this.master);
+        for (let i = 0; i < 26; i++) {  // chirps get denser and higher as it charges
+          const u = Math.sqrt(Math.random()), tt = t + u * d, o = c.createOscillator(), g = c.createGain(), f0 = 4200 + u * 2600 + Math.random() * 900, len = 0.018 + Math.random() * 0.025;
+          o.type = 'sine'; o.frequency.setValueAtTime(f0, tt); o.frequency.exponentialRampToValueAtTime(f0 * (0.45 + Math.random() * 0.2), tt + len);
+          g.gain.setValueAtTime(0.0001, tt); g.gain.linearRampToValueAtTime((0.025 + 0.05 * u) * (0.6 + Math.random() * 0.4), tt + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, tt + len);
+          o.connect(g).connect(hp); o.start(tt); o.stop(tt + len + 0.01);
+          if (Math.random() < 0.5) this.tick(tt, 0.05 + 0.08 * u, 3000 + Math.random() * 4000);
+        }
+        const w = c.createOscillator(), wf = c.createBiquadFilter(), wg = c.createGain(); w.type = 'sawtooth';  // rising electric whine
+        w.frequency.setValueAtTime(220, t); w.frequency.exponentialRampToValueAtTime(1300, t + d); wf.type = 'bandpass'; wf.Q.value = 6; wf.frequency.setValueAtTime(900, t); wf.frequency.exponentialRampToValueAtTime(3600, t + d);
+        wg.gain.setValueAtTime(0.0001, t); wg.gain.exponentialRampToValueAtTime(0.06 * k, t + d * 0.9); wg.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.08);
+        w.connect(wf).connect(wg).connect(this.master); w.start(t); w.stop(t + d + 0.1); break; }
       case 'stormHit': this.sample(t, 'storm_hit', 1.0 * k, [0.96, 1.04], 0.35); this.sub(t, 90, 36, 0.3, 0.8 * k); break;
       case 'ui': this.sample(t, 'glint_w', 0.4 * k, [1.4, 1.4], 0.3); break;
     }

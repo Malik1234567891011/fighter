@@ -206,7 +206,7 @@ export class Game {
       if (e === 'swing' && m?.sfx) setTimeout(() => this.sfx.play(m.sfx!), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000));
       if (e === 'dodge') { this.sfx.play('dodge'); this.ghostT = 0; }
       if (e === 'charged') { this.sfx.play('charge'); if (this.hero.id === 'hound') this.chargedBurst(); else this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
-      if (e === 'tech') this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2);
+      if (e === 'tech') { this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2); if (this.hero.id === 'hound') this.sfx.play('chirp', 1); }
     };
     for (const bb of this.bosses) this.wireBoss(bb);
   }
