@@ -6,7 +6,7 @@ import { applyLook, pocketHands } from '../game/Look';
 import { SABRE_OFF } from '../game/Captain';
 import { SH_KATANA } from '../game/Shadow';
 import { addEyes } from '../fx/Eyes';
-import { Orb } from '../fx/Orb';
+import { Fire } from '../fx/Fire';
 const WHITE = new THREE.Color('#ffffff');
 import { makeKatana, makeNinjato, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
@@ -33,7 +33,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'sel_asta', yaw: -0.5,
     arms: 'Anti-magic greatsword', style: 'Two hands · heavy', blurb: 'Not one drop of magic in him. So he trained until his arms could swing a slab of black iron that cuts spells, and anything else, clean in half.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Greatsword string'], ['L', 'Splitting slam'], ['hold L', 'Black crescent'], ['I', 'Anti-magic surge']], sig: ['SURGE', 'Black power floods the blade. One lunge through anything in the way.'] },
-  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru', yaw: -0.25,
+  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru', yaw: -0.25, size: 0.92,
     arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
     stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
   { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sel_shanks', yaw: -0.3,
@@ -48,7 +48,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'sel_kisame', yaw: -0.25,
     arms: 'Scaled blade', style: 'Two hands · water', blurb: 'All teeth and grin. His bandaged blade does not cut, it shaves; and when he is tired of land he brings the sea with him.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Shaving string'], ['L', 'Crushing swing'], ['hold L', 'Tidal wall'], ['I', 'Shark Bomb']], sig: ['SHARK BOMB', 'A shark of water as big as a boat, thrown down the arena.'] },
-  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'sel_drole3', yaw: 0.25, size: 0.62, lift: [-0.25, -0.7],
+  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'sel_drole3', yaw: 0.25, size: 0.62, lift: [-0.12, -0.3],
     arms: 'Earth', style: 'Four fists · stone', blurb: 'A king of giants who fights with his fists and lets the earth do the rest. When he strikes the floor, the floor strikes back.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Hook string'], ['L', 'Rock spikes'], ['hold L', 'Stone pillars'], ['I', 'Gaia Rupture']], sig: ['GAIA RUPTURE', 'He charges, and the ground rips open behind him in a wave of stone.'] },
 ];
@@ -133,7 +133,7 @@ type Shown = { info: SelInfo; hero: HeroModel; fist?: Fist; fist2?: Fist; idle: 
 
 /** Smash-style fighter select: icons along the bottom, the hovered fighter large and alive above, the dossier at the sides. */
 export class CharSelect {
-  el!: HTMLDivElement; private r!: THREE.WebGLRenderer; private scene = new THREE.Scene(); private palmFire: Orb | null = null; private cam = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
+  el!: HTMLDivElement; private r!: THREE.WebGLRenderer; private scene = new THREE.Scene(); private palmFire: Fire | null = null; private cam = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
   private shown = new Map<string, Shown>(); private cur = -1; private t = 0; private swapT = 9; private pickT = -1; private mx = 0; private my = 0;
   private rim1!: THREE.SpotLight; private rim2!: THREE.SpotLight; private key!: THREE.DirectionalLight; private floor!: THREE.Mesh; private aura!: THREE.Mesh;
   private motes!: Drift; private col = new THREE.Color('#7f9cff'); private col2 = new THREE.Color('#e6d6ff'); private done!: (id: string) => void;
@@ -299,9 +299,14 @@ export class CharSelect {
     if (s.weapon === 'none') pocketHands(sh.hero, (window as any).__hs ?? 0);  // hands stay in his pockets
     if (s.weapon === 'light') pocketHands(sh.hero, (window as any).__ahs ?? 0);
     if (s.id === 'flame') { // a clean flame sits in his open palm
-      this.palmFire ??= new Orb(this.scene, '#ff6a1a', 0.8); sh.hero.root.updateMatrixWorld(true);
-      const hb = sh.hero.bones.get('hand_r'); if (hb) { const at = hb.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0)); this.palmFire.set(at, 0.07 + 0.01 * Math.sin(this.t * 9), 1.3, this.t); }
-    } else this.palmFire?.hide();
+      this.palmFire ??= new Fire(this.scene, undefined, 400, 0); sh.hero.root.updateMatrixWorld(true);
+      const hb = sh.hero.bones.get('hand_r');
+      const mb = sh.hero.bones.get('middle_01_r'); if (hb) hb.scale.setScalar(0.9);
+      const palm = hb && mb ? hb.getWorldPosition(new THREE.Vector3()).lerp(mb.getWorldPosition(new THREE.Vector3()), 0.6).add(this.cam.position.clone().sub(hb.getWorldPosition(new THREE.Vector3())).setY(0).normalize().multiplyScalar(0.13)).add(new THREE.Vector3(0, 0.06, 0)) : null;
+      if (palm) for (let i = 0; i < 3; i++) { const at = palm.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.04, 0.05, (Math.random() - 0.5) * 0.04));
+        this.palmFire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.15), 0.06 + Math.random() * 0.05, 0.35 + Math.random() * 0.25, 0.85, 0.5, 2.5, 1.6); }
+    }
+    this.palmFire?.update(dt);
     if (sh.blade && /ub_idle|sel_asta|sel_yami|sel_kisame/.test(sh.idle.getClip().name)) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : s.id === 'unblessed' ? [-0.3, 0.3, 0.9] : undefined);
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);

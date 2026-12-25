@@ -53,7 +53,7 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
       const meshes: any[] = []; model.model.traverse((o: any) => { if (o.isMesh) meshes.push(o); });
       for (const o of meshes) {
-        if (look.includes('toon') && o.material.isMeshStandardMaterial) { const m = o.material; o.material = new THREE.MeshToonMaterial({ map: m.map ?? null, color: m.color.clone(), gradientMap: grad, normalMap: fist ? m.normalMap ?? null : null });
+        if (look.includes('toon') && o.material.isMeshStandardMaterial) { const m = o.material; o.material = new THREE.MeshToonMaterial({ map: m.map ?? null, color: m.color.clone(), gradientMap: grad, normalMap: fist || heroId === 'giant' ? m.normalMap ?? null : null });
           if (fist) { // his uniform is near-black: lift it to deep navy and catch a cold rim so the folds and the silhouette read
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -66,7 +66,10 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
           if (heroId === 'giant') { // the anime teal is deeper and cooler than the texture's: darken the bright teal skin a touch
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-                { vec3 c = diffuseColor.rgb; float teal = smoothstep(0.03, 0.12, min(c.g, c.b) - c.r); diffuseColor.rgb = mix(c, c * vec3(0.62, 0.78, 0.92), teal); }`); }; }
+                { vec3 c = diffuseColor.rgb; float teal = smoothstep(0.03, 0.12, min(c.g, c.b) - c.r); diffuseColor.rgb = mix(c, c * vec3(0.62, 0.78, 0.92), teal); }`)
+                .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
+                  outgoingLight += vec3(0.75, 0.85, 0.7) * fr * 0.22; }
+                #include <opaque_fragment>`); }; }
           if (heroId === 'flame') { // a warm fire edge on the silhouette
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
