@@ -188,7 +188,7 @@ export function bladeWorld(w: Weapon, base: THREE.Vector3, tip: THREE.Vector3) {
 }
 
 /** one-handed grip from the hand itself: the blade leaves the fist on the thumb/index side, the edge faces the knuckles */
-export function attachOneHand(hero: HeroModel, w: Weapon, refClip: string, refT = 0.3, roll = 0, pre?: () => void, off: number[] = [-0.045, 0.03, -0.04]) {
+export function attachOneHand(hero: HeroModel, w: Weapon, refClip: string, refT = 0.3, roll = 0, pre?: () => void, off: number[] = [-0.045, -0.055, -0.04]) {
   const src = hero.actions.get(refClip); const tmpMixer = new THREE.AnimationMixer(hero.model);
   const act = src ? tmpMixer.clipAction(src.getClip()) : null; if (act) { act.play(); act.time = refT; tmpMixer.update(0); }
   pre?.(); hero.root.updateMatrixWorld(true);
