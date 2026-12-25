@@ -613,7 +613,8 @@ export class Game {
         else if (t <= a1 + 0.08) { w = { twist: heavy ? -30 : -26, lean: heavy ? 20 : 14, drop: heavy ? 0.1 : 0.06, armDown: 0, headDown: 6 }; rate = heavy ? 26 : 38; }
         else rate = heavy ? 3.5 : 6;
       }
-      this.bpose(b).apply(dt, w, rate);
+      if (b.def.loco && b.state === 'attack') { const k = 0.35; w = { twist: w.twist * k, lean: w.lean * k, drop: w.drop * k, armDown: w.armDown * k, headDown: w.headDown * k }; }  // own takes already commit the body: only a touch of extra load
+      this.bpose(b).apply(dt, w, rate); this.bpose(b).leanCap(+(params.get('leanSoft') ?? 45), +(params.get('leanKeep') ?? 0.3));
     }
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }

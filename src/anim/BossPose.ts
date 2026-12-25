@@ -17,6 +17,21 @@ export class BossPose {
   }
   restore() { for (const s of this.saved) { s.b.position.copy(s.p); s.b.quaternion.copy(s.q); } this.saved.length = 0; }
   private save() { for (const b of Object.values(this.B)) this.saved.push({ b, p: b.position.clone(), q: b.quaternion.clone() }); }
+  /** soft cap on how far the trunk folds (pelvis->head from vertical): AI takes of heavy swings fold the body past 90deg, which reads goofy.
+   *  Below soft passes untouched; beyond it only `keep` of the excess survives. Rotation spread over the three spine joints. */
+  leanCap(softDeg = 45, keep = 0.3) {
+    const B = this.B, head = this.hero.bones.get('Head'); if (!B.pelvis || !B.spine_01 || !head) return;
+    for (let it = 0; it < 2; it++) {
+      this.hero.model.updateMatrixWorld(true);
+      const p = B.pelvis.getWorldPosition(new THREE.Vector3()), d = head.getWorldPosition(new THREE.Vector3()).sub(p), up = new THREE.Vector3(0, 1, 0);
+      const a = d.angleTo(up), soft = softDeg * D2R; if (a <= soft + 0.01) return;
+      const target = soft + (a - soft) * keep, axis = new THREE.Vector3().crossVectors(d, up).normalize();
+      if (!this.saved.length) this.save();
+      const delta = (a - target) * (it === 0 ? 1 : 0.9);
+      for (const n of ['spine_01', 'spine_02', 'spine_03']) if (B[n]) rotWorld(B[n], axis, delta / 3);
+    }
+    this.hero.model.updateMatrixWorld(true);
+  }
   apply(dt: number, want: PoseWant, rate: number) {
     this.restore(); if (!this.B.pelvis || !this.B.spine_01) return;
     const k = 1 - Math.exp(-dt * rate), c = this.cur as any, w = want as any;

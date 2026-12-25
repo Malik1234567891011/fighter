@@ -16,7 +16,7 @@ go = {"idle": "1", "walk": "b.vel&&1"}.get(mv, f"(__game.boss.begin(['{mv}'],{{p
 pin = "(()=>{const b=__game.boss;b.pos.x=0;b.pos.z=0;b.yaw=0;b.prevYaw=0;b.prevPos.copy(b.pos);return 1})()" if mv != 'walk' else "1"
 steps = f"W1200;eeval(atob('{base64.b64encode(setup.encode()).decode()}'));w20;eeval(atob('{base64.b64encode(go.encode()).decode()}'))"
 for i in range(n): steps += f";w1;eeval(atob('{base64.b64encode(pin.encode()).decode()}'))"
-subprocess.run(['node', 'tools/cap.mjs', f'?boss={boss}&hero=hound&autostart=1&god=1', out, steps, '960x540'], cwd=os.path.expanduser('~/ninthbell'), stdout=subprocess.DEVNULL)
+subprocess.run(['node', 'tools/cap.mjs', f'?boss={boss}&hero=hound&autostart=1&god=1&passive=1', out, steps, '960x540'], cwd=os.path.expanduser('~/ninthbell'), stdout=subprocess.DEVNULL)
 fs = sorted(glob.glob(out + '/f*.jpg'))[22::every]
 cols = 10; rows = []
 for r in range(0, len(fs), cols):

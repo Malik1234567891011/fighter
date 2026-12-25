@@ -54,8 +54,23 @@ export interface BossDef {
   mood?: [string, number, string];
   loco?: { idle: string; fwd: string; back: string; left: string; right: string }; gripClip?: string;
 }
+/** the Ferryman's own heavy-oar takes (AI text-to-motion): slow wind-ups, full-body swings, same move ids/telegraph windows */
+const FERRY_OWN: Record<string, MoveDef> = {
+  ...FERRY,
+  sweep: { ...FERRY.sweep, clip: 'fy_sweep', warp: [[0, 0.3], [0.5, 0.86], [0.6, 1.14], [1.35, 2.3]] },
+  s1: { ...FERRY.s1, clip: 'fy_combo', warp: [[0, 0.55], [0.42, 1.05], [0.52, 1.3], [0.66, 1.55]] },
+  s2: { ...FERRY.s2, clip: 'fy_combo', warp: [[0, 2.5], [0.5, 3.2], [0.6, 3.5], [1.2, 4.0]] },
+  s2fast: { ...FERRY.s2fast, clip: 'fy_combo', warp: [[0, 2.7], [0.3, 3.2], [0.4, 3.5], [1.0, 4.0]] },
+  s3: { ...FERRY.s3, clip: 'fy_slam', warp: [[0, 0.5], [0.46, 1.3], [0.56, 1.6], [1.3, 2.6]] },
+  slam: { ...FERRY.slam, clip: 'fy_slam', warp: [[0, 0.1], [0.75, 1.36], [0.85, 1.6], [1.65, 2.9]] },
+  toll: { ...FERRY.toll, clip: 'fy_spin', warp: [[0, 0.45], [0.7, 1.12], [0.88, 1.42], [1.7, 2.5]] },
+  lunge: { ...FERRY.lunge, clip: 'fy_thrust', warp: [[0, 0.4], [0.5, 1.12], [0.62, 1.4], [1.3, 2.3]], rm: 0.5 },
+  leap: { ...FERRY.leap, clip: 'fy_leap', warp: [[0, 0.0], [0.62, 0.7], [0.74, 0.92], [1.6, 2.4]] },
+  low: { ...FERRY.low, clip: 'fy_low', warp: [[0, 0.1], [0.42, 0.5], [0.52, 0.72], [1.1, 1.8]] },
+  retort: { ...FERRY.retort, clip: 'fy_sweep', warp: [[0, 0.75], [0.36, 0.95], [0.44, 1.14], [0.95, 1.9]] },
+};
 export const FERRYMAN: BossDef = { id: 'ferryman', name: 'THE FERRYMAN', title: 'Keeper of the Second Bell', model: 'ferryman', scale: 1, weapon: 'oar',
-  hp: 1500, moves: FERRY, patterns: FERRY_PATTERNS, speed: 1, dmgMul: 1, think: [0.45, 0.45], walk: 1.5, retort: true, phase2: true, postureRegen: 1, brokenTime: 2.6, trail: '#8aa0d8', glow: '#ff7a33' };
+  hp: 1500, moves: FERRY_OWN, loco: { idle: 'fy_idle2', fwd: 'fy_walk_f2', back: 'fy_walk_b2', left: 'fy_walk_l2', right: 'fy_walk_r2' }, gripClip: 'fy_idle2', patterns: FERRY_PATTERNS, speed: 1, dmgMul: 1, think: [0.45, 0.45], walk: 1.5, retort: true, phase2: true, postureRegen: 1, brokenTime: 2.6, trail: '#8aa0d8', glow: '#ff7a33' };
 /** the Warden fights with a bo staff, held two-handed at the middle: his own staff takes (AI text-to-motion), same move ids
  *  and telegraph rules as the Ferryman so the tutorial lessons still line up. */
 const WARDEN_MOVES: Record<string, MoveDef> = {
@@ -84,8 +99,17 @@ export const WARDEN: BossDef = { id: 'warden', name: 'THE BELL WARDEN', title: '
  *  waits, and in his second breath he chains everything. A deflect exam: dodging his strings costs you the counter. */
 const WM: Record<string, MoveDef> = {
   ...FERRY,
-  iai: { ...FERRY.lunge, id: 'iai', red: true, dmg: 26, posture: 0, glint: 0.1, lunge: [0.42, 0.58, 8.5], reach: 3.0, sfx: 'swingC' },
-  quick: { ...FERRY.s1, id: 'quick', glint: 0.04, dmg: 13 },
+  iai: { ...FERRY.lunge, id: 'iai', clip: 'wl_iai', warp: [[0, 0.0], [0.42, 0.3], [0.58, 0.42], [1.3, 1.3]], red: true, dmg: 26, posture: 0, glint: 0.1, lunge: [0.42, 0.58, 8.5], reach: 3.0, rm: 0.3, sfx: 'swingC' },
+  quick: { ...FERRY.s1, id: 'quick', clip: 'wl_combo', warp: [[0, 0.4], [0.42, 0.88], [0.52, 1.06], [0.66, 1.2]], glint: 0.04, dmg: 13 },
+  s2: { ...FERRY.s2, clip: 'wl_combo', warp: [[0, 1.2], [0.5, 1.26], [0.6, 1.42], [1.2, 1.75]] },
+  s2fast: { ...FERRY.s2fast, clip: 'wl_combo', warp: [[0, 1.2], [0.3, 1.26], [0.4, 1.42], [1.0, 1.75]] },
+  s3: { ...FERRY.s3, clip: 'wl_combo', warp: [[0, 1.75], [0.46, 1.92], [0.56, 2.1], [1.3, 3.2]] },
+  sweep: { ...FERRY.sweep, clip: 'wl_sweep', warp: [[0, 0.0], [0.5, 0.5], [0.6, 0.72], [1.35, 2.0]] },
+  slam: { ...FERRY.slam, clip: 'wl_slam', warp: [[0, 0.1], [0.75, 0.95], [0.85, 1.12], [1.65, 2.4]] },
+  toll: { ...FERRY.toll, clip: 'wl_spin', warp: [[0, 0.2], [0.7, 0.58], [0.88, 0.9], [1.7, 2.2]] },
+  leap: { ...FERRY.leap, clip: 'wl_leap', warp: [[0, 0.0], [0.62, 0.78], [0.74, 0.98], [1.6, 2.4]] },
+  low: { ...FERRY.low, clip: 'wl_low', warp: [[0, 0.2], [0.42, 0.6], [0.52, 0.76], [1.1, 1.7]] },
+  retort: { ...FERRY.retort, clip: 'wl_cross', warp: [[0, 0.5], [0.36, 0.96], [0.44, 1.1], [0.95, 1.8]] },
 };
 const WARLORD_PATTERNS: Pattern[] = [
   { id: 'str3', moves: ['quick', 's2fast', 's3'], min: 0, max: 3.6, w: 3, cd: 2.5, phase: 1 },
@@ -99,7 +123,7 @@ const WARLORD_PATTERNS: Pattern[] = [
   { id: 'tollStr', moves: ['toll', 'quick', 's2fast'], min: 0, max: 3.6, w: 2, cd: 6, phase: 2 },
 ];
 export const WARLORD: BossDef = { id: 'warlord', name: 'THE HOLLOW WARLORD', title: 'Keeper of the Third Bell', model: 'warlord', scale: 1, weapon: 'nodachi',
-  hp: 1900, moves: WM, patterns: WARLORD_PATTERNS, speed: 1.12, dmgMul: 1.05, think: [0.3, 0.35], walk: 1.9, retort: true, phase2: true, postureRegen: 1.25, brokenTime: 2.2, trail: '#b48cff', glow: '#b48cff', mood: ['#b896ff', 1.4, '#ffd6c0'] };
+  hp: 1900, moves: WM, loco: { idle: 'wl_idle', fwd: 'wl_walk_f', back: 'wl_walk_b', left: 'wl_walk_l', right: 'wl_walk_r' }, gripClip: 'wl_idle', patterns: WARLORD_PATTERNS, speed: 1.12, dmgMul: 1.05, think: [0.3, 0.35], walk: 1.9, retort: true, phase2: true, postureRegen: 1.25, brokenTime: 2.2, trail: '#b48cff', glow: '#b48cff', mood: ['#b896ff', 1.4, '#ffd6c0'] };
 
 export class Boss extends Fighter {
   name: string; title: string; def: BossDef;

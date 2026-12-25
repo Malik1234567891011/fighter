@@ -1,0 +1,7 @@
+{
+ "fy_idle2": ["A very tall proud warrior stands fully upright with his back straight and chest out, head held high, holding a giant long oar diagonally across his body with both hands, slow menacing breathing, perfectly still and imposing.", 4],
+ "fy_walk_f2": ["A very tall warrior with a straight upright back walks slowly and steadily forward, head high, holding a giant long oar diagonally across his body with both hands, slow heavy deliberate steps.", 3],
+ "fy_walk_b2": ["A very tall warrior with a straight upright back walks slowly backward, head high, holding a giant long oar diagonally across his body with both hands.", 3],
+ "fy_walk_l2": ["A very tall warrior with a straight upright back side-steps slowly to his left while facing forward, holding a giant long oar diagonally across his body with both hands.", 3],
+ "fy_walk_r2": ["A very tall warrior with a straight upright back side-steps slowly to his right while facing forward, holding a giant long oar diagonally across his body with both hands.", 3]
+}
