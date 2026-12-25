@@ -27,7 +27,7 @@ const STEPS: Step[] = [
   { key: 'guard', title: 'GUARD', body: 'Hold <b>K</b> to block. Safe, but each block costs Focus, and empty Focus breaks your guard. A shield, not a plan.<br><i>Block two blows.</i>', need: 2, allow: ['one', 'sweep'],
     count: e => e === 'block' },
   { key: 'tech', title: 'KINDLING', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: your technique, a lunging strike nothing interrupts.', need: 1, allow: [],
-    count: (e, d) => e === 'hit' && (d === 'KD' || d === 'PALM' || d === 'DRAW' || d === 'SURGE'), enter: g => { g.player.focus = g.player.maxFocus; } },
+    count: (e, d) => e === 'hit' && (d === 'KD' || d === 'PALM' || d === 'DRAW' || d === 'SURGE' || d === 'LSK'), enter: g => { g.player.focus = g.player.maxFocus; } },
   { key: 'break', title: 'POSTURE', body: 'Every deflect and every cut fills the bar beneath his name. Deflecting the last blow of a string staggers him. Fill it.<br><i>Break his posture.</i>', need: 1, allow: null,
     count: e => e === 'broken' },
   { key: 'sever', title: 'SEVER', body: 'He is broken. Close in and press <b>J</b>.', need: 1, allow: [], count: e => e === 'sever' },
@@ -51,6 +51,14 @@ const HEAVY: Record<string, { title: string; body: string }> = {
   tech: { title: 'ANTI-MAGIC', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: black power floods the blade and you tear straight through him.<br><i>Land it once.</i>' },
   sever: { title: 'SEVER', body: 'He is broken. Leap in with <b>J</b> and bring the slab down.' },
 };
+/** and in the drawl of an old officer who is made of light */
+const LIGHT: Record<string, { title: string; body: string }> = {
+  light: { title: 'THE KICK', body: 'Kick with <b>J</b>. Press again as each kick lands to flow into the next: low, round, high, and a spinning heel to finish.<br><i>Land a full four-kick string.</i>' },
+  heavy: { title: 'THE FINGER', body: '<b>L</b> points one finger. A beam of light, straight, instant, and very far. Press <b>L</b> mid-string to cut it in.<br><i>Land two heavy blows.</i>' },
+  charge: { title: 'LIGHT RAIN', body: 'Hold <b>L</b>: raise a hand to the sky. Let go and light falls out of it, all over him.' },
+  tech: { title: 'LIGHT SPEED', body: 'Deflects, clean hits and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: you are across the arena and your foot is in his chest before he sees you move.<br><i>Land it once.</i>' },
+  sever: { title: 'SEVER', body: 'He is broken. Press <b>J</b>. Ever been kicked at the speed of light?' },
+};
 export class Tutorial {
   i = 0; n = 0; done = false; moved = 0; private last = { x: 0, z: 0 };
   assists = 0; frozen = false; freezeT = 0; freezeAt = 0; private frozenMove: any = null; private armedMove: any = null; private lastBossMove: any = null;
@@ -69,7 +77,7 @@ export class Tutorial {
     this.show();
   }
   private show() {
-    const s0 = this.step, w = (this.g as any).hero?.weapon, f = w === 'none' ? FIST[s0.key] : w === 'cleaver' ? HEAVY[s0.key] : undefined, s = f ? { ...s0, ...f } : s0;
+    const s0 = this.step, w = (this.g as any).hero?.weapon, f = w === 'none' ? FIST[s0.key] : w === 'cleaver' ? HEAVY[s0.key] : w === 'light' ? LIGHT[s0.key] : undefined, s = f ? { ...s0, ...f } : s0;
     this.g.hud.tutor(s.key === 'tech' && !f ? ((this.g as any).hero?.techName ?? s.title).toUpperCase() : s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
   }
   private advancing = false;

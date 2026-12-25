@@ -46,10 +46,10 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 }
 
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
-  if (fist) rigidHands(model);
+  if (fist || heroId === 'admiral') rigidHands(model);
     const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'hound' || heroId === 'unblessed' || heroId === 'admiral' || fist ? 'toon_ink' : '');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
-      const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
+      const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
       const meshes: any[] = []; model.model.traverse((o: any) => { if (o.isMesh) meshes.push(o); });
       for (const o of meshes) {
@@ -62,6 +62,15 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.037, 0.07), (1.0 - smoothstep(0.0, 0.045, lum)) * 0.85); }`)
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                   outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.3; }
+                #include <opaque_fragment>`); }; }
+          if (heroId === 'admiral') { // the suit is lemon yellow, not khaki: lift the yellow cloth, keep shirt/tie/hair, and give him a warm gold edge
+            o.material.onBeforeCompile = (sh: any) => {
+              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                { vec3 c = diffuseColor.rgb; float lum = dot(c, vec3(0.299, 0.587, 0.114)); float yel = smoothstep(0.03, 0.12, (c.r + c.g) * 0.5 - c.b) * smoothstep(0.18, 0.4, lum) * smoothstep(0.74, 0.8, c.g / max(c.r, 0.001)) * (1.0 - smoothstep(0.5, 0.58, c.b / max(c.r, 0.001)));
+                  vec3 lifted = clamp(vec3(c.r * 1.22, c.g * 1.16, c.b * 0.62) * 1.12, 0.0, 1.0); diffuseColor.rgb = mix(c, lifted, yel);
+                  diffuseColor.rgb *= 1.0 - 0.6 * (1.0 - smoothstep(0.03, 0.09, lum)); }`)
+                .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+                  outgoingLight += vec3(1.0, 0.78, 0.3) * fr * 0.28; }
                 #include <opaque_fragment>`); }; } }
         if (look.includes('ink') && o.isSkinnedMesh) {
           model.root.updateMatrixWorld(true); const w = (look.includes('ink2') ? 0.012 : fist ? 0.0045 : 0.007) / o.getWorldScale(new THREE.Vector3()).x;

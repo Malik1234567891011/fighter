@@ -244,11 +244,11 @@ export function makeCleaver(): Weapon {
   for (let i = N; i >= 1; i--) { const y = L * 0.93 * i / N, w = W0 + (W1 - W0) * (i / N); const chip = rnd() < 0.25 ? 0.01 + rnd() * 0.018 : 0; sh.lineTo(-w + chip, y - 0.015); sh.lineTo(-w, y - 0.03); }
   sh.lineTo(-W0, 0);
   // dark gunmetal, not void: a cold fresnel sheen and a faint lengthwise brushing keep the slab's shape readable in any arena
-  const iron = new THREE.MeshStandardMaterial({ color: '#2b2a31', metalness: 0.35, roughness: 0.5 });
+  const iron = new THREE.MeshStandardMaterial({ color: '#222127', metalness: 0.2, roughness: 0.78, envMapIntensity: 0.1 });
   iron.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     { vec3 p = vViewPosition * 6.0; float n = fract(sin(dot(floor(p.xy * 3.0), vec2(12.9898, 78.233))) * 43758.5453);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.09, 0.05), smoothstep(0.82, 1.0, n) * 0.45); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    { float fr = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.55 + vec3(0.025, 0.026, 0.03); }`); };
+    { float fr = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 4.0); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.14; }`); };
   const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }), iron);
   blade.position.z = -0.012; blade.castShadow = true; g.add(blade);
   // a raised spine ridge down the centre so the slab reads as forged, not flat

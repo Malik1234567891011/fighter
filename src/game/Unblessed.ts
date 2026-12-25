@@ -111,7 +111,7 @@ export class UnblessedFx {
     const p = this.g.player; this.waveDir.set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
     this.wave.position.copy(p.pos).setY(1.0).addScaledVector(this.waveDir, 0.8); this.wave.rotation.set(-Math.PI / 2, 0, -p.yaw - Math.PI / 2); this.wave.rotation.order = 'YXZ';
     this.wave.rotation.set(-Math.PI / 2, p.yaw, 0); this.wave.rotateZ(Math.PI / 2);
-    this.wave.visible = true; this.waveT = 0; this.waveHit = false; this.g.sfx.play('swingC', 1); this.g.eng.addShake?.(0.4);
+    this.wave.visible = true; this.waveT = 0; this.waveHit = false; this.g.sfx.play('swingC', 1); this.g.sfx.play('ubDark', 1); this.g.eng.addShake?.(0.4);
   }
   private hitWave() {
     if (this.waveHit) return; const b = this.g.boss; if (b.state === 'dead') return;
@@ -124,10 +124,10 @@ export class UnblessedFx {
     g.streaks.emit(at, f, heavy ? 30 : 14, 16, '#e8ffe8', { spread: 0.5, life: 0.22 });
     if (m.id === 'H1' || m.id === 'H2' || m.id === 'SEV') { // the floor splits under the slab
       g.rings.spawn(at.clone().setY(0.05), UB_COL.white, 0.3, m.id === 'SEV' ? 6 : 3.4, 0.4, new THREE.Vector3(0, 1, 0)); g.eng.addShake?.(0.9);
-      this.smoke.burst(at.clone().setY(0.15), m.id === 'SEV' ? 70 : 40, 6, 0.5, 0.9, 0.6);
+      this.smoke.burst(at.clone().setY(0.15), m.id === 'SEV' ? 70 : 40, 6, 0.5, 0.9, 0.6); g.sfx.play('ubSlam', 1);
     }
     if (m.id === 'SURGE') { // anti-magic rips through: a dense black burst with pale shreds, the boss shoved off his feet
-      this.smoke.burst(at, 46, 7, 0.45, 0.8, 1.5, f); g.sparks.emit(at, 18, 11, UB_COL.edge, { size: 0.03, life: 0.3, grav: 3 });
+      this.smoke.burst(at, 46, 7, 0.45, 0.8, 1.5, f); g.sfx.play('ubDark', 1.2); g.sparks.emit(at, 18, 11, UB_COL.edge, { size: 0.03, life: 0.3, grav: 3 });
       g.streaks.emit(at, f, 40, 22, '#ffffff', { spread: 0.35, life: 0.25 }); g.boss.push.addScaledVector(f, 6); this.auraK = 1.6; }
   }
 }

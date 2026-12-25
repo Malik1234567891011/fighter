@@ -128,6 +128,14 @@ export class Sfx {
       case 'bdVoid': this.sample(t, 'bd_void', 0.9 * k, [1, 1], 0.7); break;
       case 'bdStill': this.sample(t, 'bd_still', 0.9 * k, [0.97, 1.05], 0.4); break;
       case 'bdBlink': this.sample(t, 'bd_blink', 0.9 * k, [0.95, 1.08], 0.2); break;
+      // the Bright Admiral: light is a high clean ping, a zip, a shimmer
+      case 'adBeam': this.sample(t, 'glint_w', 0.8 * k, [1.5, 1.6], 0.3); this.sample(t, 'bd_blue', 0.55 * k, [1.6, 1.75], 0.25); this.tick(t, 0.25 * k); break;
+      case 'adBlink': this.sample(t, 'bd_blink', 0.9 * k, [1.3, 1.4], 0.2); this.sample(t, 'glint_w', 0.5 * k, [1.7, 1.8], 0.3); break;
+      case 'adRain': this.sample(t, 'storm_hit', 0.35 * k, [1.35, 1.6], 0.2); this.sample(t, 'glint_w', 0.25 * k, [1.4, 1.9], 0.2); break;
+      case 'adKick': this.sample(t, 'kick', 0.9 * k, [1.0, 1.1], 0.15); this.sample(t, 'glint_w', 0.3 * k, [1.6, 1.7], 0.2); this.sub(t, 110, 45, 0.12, 0.5 * k); break;
+      // the Unblessed: anti-magic is a dry, swallowing whoosh; the slab lands like a door slammed on the world
+      case 'ubDark': this.sample(t, 'bd_void', 0.7 * k, [1.25, 1.35], 0.3); this.sub(t, 70, 30, 0.3, 0.7 * k); break;
+      case 'ubSlam': this.sample(t, 'hit_h', 1.0 * k, [0.78, 0.84], 0.3); this.sub(t, 60, 24, 0.5, 1.1 * k); break;
       case 'thunder': this.thunder(t + 0.25 + Math.random() * 0.8, 0.5 * k); break;
       case 'dodge': this.sample(t, 'dash', 0.7 * k, [0.95, 1.1], 0.1); break;
       case 'perfect': this.sample(t, 'flash', 0.9 * k, [1, 1], 0.5); break;

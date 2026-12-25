@@ -11,7 +11,7 @@ import type { Sfx } from '../audio/Sfx';
 /** Everything the select screen says about a fighter. */
 export interface SelInfo {
   id: string; model: string; name: string; epithet: string; color: string; color2: string;
-  weapon: 'katana' | 'ninjato' | 'none' | 'cleaver'; idle: string; yaw?: number; flourish?: [string, number, number];
+  weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light'; idle: string; yaw?: number; flourish?: [string, number, number];
   arms: string; style: string; blurb: string; stats: [number, number, number, number]; diff: number;
   moves: [string, string][]; sig: [string, string];
 }
@@ -25,9 +25,12 @@ export const SEL: SelInfo[] = [
   { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'bd_idle2',
     arms: 'Bare hands', style: 'Technique · reach', blurb: 'Blindfolded, hands in his pockets, untouchable. The space between you and him is his to fold: pull you in, throw you away, or erase it.',
     stats: [5, 4, 5, 2], diff: 3, moves: [['J', 'Strike string'], ['L', 'Red palm'], ['hold L', 'Repel'], ['I', 'Draw']], sig: ['HOLLOW', 'Blue and red, folded into one. What it touches is gone.'] },
-  { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'gs_idle', yaw: -0.4,
+  { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'ub_idle', yaw: -0.5,
     arms: 'Anti-magic greatsword', style: 'Two hands · heavy', blurb: 'Not one drop of magic in him. So he trained until his arms could swing a slab of black iron that cuts spells, and anything else, clean in half.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Greatsword string'], ['L', 'Splitting slam'], ['hold L', 'Black crescent'], ['I', 'Anti-magic surge']], sig: ['SURGE', 'Black power floods the blade. One lunge through anything in the way.'] },
+  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'ad_idle', yaw: -0.25,
+    arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
+    stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
 ];
 const STAT_NAMES = ['POWER', 'SPEED', 'REACH', 'CONTROL'];
 
@@ -103,7 +106,7 @@ const CSS = `
 @keyframes selpulse{50%{opacity:.25}}
 `;
 
-type Shown = { info: SelInfo; hero: HeroModel; fist?: Fist; idle: THREE.AnimationAction };
+type Shown = { info: SelInfo; hero: HeroModel; fist?: Fist; fist2?: Fist; idle: THREE.AnimationAction; blade?: THREE.Object3D };
 
 /** Smash-style fighter select: icons along the bottom, the hovered fighter large and alive above, the dossier at the sides. */
 export class CharSelect {
@@ -122,11 +125,13 @@ export class CharSelect {
       applyLook(hero, info.id, fist, { value: 0.6 });
       let f: Fist | undefined;
       if (info.weapon === 'katana') attachWeapon(hero, makeKatana(), clips, 'gs_idle', 0.3);
-      if (info.weapon === 'cleaver') attachWeapon(hero, makeCleaver(), clips, 'gs_idle', 0.3);
+      let blade: THREE.Object3D | undefined, f2: Fist | undefined;
+      if (info.weapon === 'light') { const sg = (window as any).__fsg ?? [1, 1]; f = new Fist(hero, 'r', sg[0], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', sg[1], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); }
+      if (info.weapon === 'cleaver') { const w = makeCleaver(); attachWeapon(hero, w, clips, 'gs_idle', 0.3); blade = w.obj; }
       if (info.weapon === 'ninjato') { attachWeapon(hero, makeNinjato(), clips, 'gs_idle', 0.3); f = new Fist(hero, 'r', 1); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
       hero.root.visible = false; this.scene.add(hero.root);
-      this.shown.set(info.id, { info, hero, fist: f, idle });
+      this.shown.set(info.id, { info, hero, fist: f, fist2: f2, idle, blade });
     }));
     await this.icons();
     const i0 = Math.max(0, this.list.findIndex(s => s.id === start));
@@ -262,8 +267,10 @@ export class CharSelect {
     // colour eases to the new fighter
     this.col.lerp(new THREE.Color(s.color), Math.min(1, dt * 6)); this.col2.lerp(new THREE.Color(s.color2), Math.min(1, dt * 6));
     this.rim1.color.copy(this.col); this.rim2.color.copy(this.col2).lerp(this.col, 0.5);
-    sh.hero.mixer.update(dt); sh.fist?.apply();
+    sh.hero.mixer.update(dt); sh.fist?.apply(); sh.fist2?.apply();
     if (s.weapon === 'none') pocketHands(sh.hero, (window as any).__hs ?? 0);  // hands stay in his pockets
+    if (s.weapon === 'light') pocketHands(sh.hero, (window as any).__ahs ?? 0);
+    if (sh.blade && sh.idle.getClip().name.endsWith('ub_idle')) restOnShoulder(sh.hero, sh.blade);
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);
     sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
@@ -279,4 +286,16 @@ export class CharSelect {
     this.cam.position.set(cx, cy - 0.06, 7.0 - push * 0.8); this.cam.lookAt(0, 0.6 + push * 0.3, 0);
     this.r.render(this.scene, this.cam);
   }
+}
+
+/** the slab lies back over his right shoulder: grip stays in the fist, the blade points behind and a little up */
+const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+function restOnShoulder(hero: HeroModel, blade: THREE.Object3D) {
+  hero.root.updateMatrixWorld(true);
+  const rq = hero.root.getWorldQuaternion(new THREE.Quaternion());
+  const a = (window as any).__ubRest ?? [-0.8, 0.5, -0.45];   // model-space: right, up, back
+  _d.set(a[0], a[1], a[2]).normalize().applyQuaternion(rq);
+  _q.setFromUnitVectors(_Y, _d);
+  // keep the edge facing outward: roll so the blade's flat faces sideways
+  blade.parent!.getWorldQuaternion(_pq); blade.quaternion.copy(_pq.invert().multiply(_q));
 }
