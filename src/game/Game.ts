@@ -62,7 +62,7 @@ export class Game {
     const lo = (params.get('loco') ?? '').split(','); const HL = this.hero.loco;
     const mocap = this.hero.id === 'hound' && params.get('anim') !== 'rig';
     const aiAnim = mocap && params.get('anim') !== 'mocap'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; this.player.aiAnim = aiAnim; }
-    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'mir_strafe_l', right: 'sns_strafe_run_r' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'mir_strafe_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
+    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
     await this.player.setup(clips, ls);
     for (const def of FLOORS) {
       const b = new Boss(new HeroModel(def.model), def);
@@ -260,7 +260,7 @@ export class Game {
     }
     separate(p, b);
     // locomotion blend from local velocity
-    const lv = (f: { yaw: number; vel: THREE.Vector3 }) => { const s = Math.sin(f.yaw), c = Math.cos(f.yaw); return new THREE.Vector2(f.vel.x * c - f.vel.z * s, f.vel.x * s + f.vel.z * c); };
+    const lv = (f: { yaw: number; vel: THREE.Vector3 }) => { const s = Math.sin(f.yaw), c = Math.cos(f.yaw); return new THREE.Vector2(-(f.vel.x * c - f.vel.z * s), f.vel.x * s + f.vel.z * c); };  // x = the fighter's own right (facing +z, right is -x)
     p.anim.update(dt, lv(p), T.RUN); b.anim.update(dt, lv(b), 2.2); if (this.offArm) this.offArm.fresh = true;
     // trails
     if (p.state === 'move' && !p.move?.blade && p.move?.trail && p.moveT >= p.move.trail[0] && p.moveT <= p.move.trail[1]) { p.blade(); this.trailP.push(p.bladeB, p.bladeT); }
