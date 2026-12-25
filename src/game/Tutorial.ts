@@ -33,6 +33,16 @@ const STEPS: Step[] = [
   { key: 'sever', title: 'SEVER', body: 'He is broken. Close in and press <b>J</b>.', need: 1, allow: [], count: e => e === 'sever' },
 ];
 
+/** the same lessons in the words of a man who fights with his hands */
+const FIST: Record<string, { title: string; body: string }> = {
+  light: { title: 'THE STRIKE', body: 'Strike with <b>J</b>. Press again as each blow lands to flow into the next: jab, cross, kick, finish.<br><i>Land a full four-strike string.</i>' },
+  heavy: { title: 'WEIGHT', body: '<b>L</b> is a heavy palm. Press <b>L</b> in the middle of a string to break it into a palm strike.<br><i>Land two heavy blows.</i>' },
+  charge: { title: 'REPEL', body: 'Hold <b>L</b>: a red point gathers on your fingertip. Let go to fire it, a force that throws everything in its line away.' },
+  perfect: { title: 'BLINK', body: 'Dash at the last instant, as the blow arrives, and time breaks open. Strike with <b>J</b> inside that moment: you are already behind him.<br><i>Land two Blink counters.</i>' },
+  red: { title: 'THE RED TOLL', body: 'A <span class="r">red glint</span> cannot be turned aside, not even by stillness. Do not deflect it: dash through, or out.<br><i>Survive two red tolls.</i>' },
+  tech: { title: 'DRAW', body: 'Deflects, clean strikes and Blink fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: a blue point that drags him to your fist from far away.<br><i>Land it once.</i>' },
+  sever: { title: 'HOLLOW', body: 'He is broken. Press <b>J</b>. Red and blue, together.' },
+};
 export class Tutorial {
   i = 0; n = 0; done = false; moved = 0; private last = { x: 0, z: 0 };
   assists = 0; frozen = false; freezeT = 0; freezeAt = 0; private frozenMove: any = null; private armedMove: any = null; private lastBossMove: any = null;
@@ -51,7 +61,8 @@ export class Tutorial {
     this.show();
   }
   private show() {
-    const s = this.step; this.g.hud.tutor(s.key === 'tech' ? ((this.g as any).hero?.techName ?? s.title).toUpperCase() : s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
+    const s0 = this.step, f = (this.g as any).hero?.weapon === 'none' ? FIST[s0.key] : undefined, s = f ? { ...s0, ...f } : s0;
+    this.g.hud.tutor(s.key === 'tech' && !f ? ((this.g as any).hero?.techName ?? s.title).toUpperCase() : s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
   }
   private advancing = false;
   ev(e: string, d?: any) {

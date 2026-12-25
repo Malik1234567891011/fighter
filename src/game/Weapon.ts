@@ -211,3 +211,23 @@ export function attachOneHand(hero: HeroModel, w: Weapon, refClip: string, refT 
   w.obj.scale.set(1 / bs.x, 1 / bs.y, 1 / bs.z); hr.add(w.obj);
   if (act) { act.stop(); tmpMixer.uncacheRoot(hero.model); }
 }
+
+/** a weapon with no mesh: the striking limb itself. Base at the joint, tip just past the knuckles / toes. */
+export function makeLimb(): Weapon {
+  const g = new THREE.Group(); g.name = 'limb';
+  return { obj: g, base: new THREE.Vector3(0, 0, 0), tip: new THREE.Vector3(0, 0.16, 0), length: 0.16, glow: [] };
+}
+/** re-seat the limb weapon on a joint, its +y running joint -> child (hand -> middle knuckle, foot -> ball), in the current pose */
+export function attachLimb(hero: HeroModel, w: Weapon, limb: string) {
+  const child: Record<string, string> = { hand_r: 'middle_01_r', hand_l: 'middle_01_l', foot_r: 'ball_r', foot_l: 'ball_l', lowerarm_r: 'hand_r', calf_r: 'foot_r' };
+  const b = hero.bones.get(limb), c = hero.bones.get(child[limb]); if (!b || !c) return;
+  if (w.obj.parent === b && w.obj.userData.limb === limb) return;
+  hero.root.updateMatrixWorld(true);
+  const p = b.getWorldPosition(new THREE.Vector3()), q = c.getWorldPosition(new THREE.Vector3()), dir = q.clone().sub(p).normalize();
+  const x = new THREE.Vector3(0, 0, 1).cross(dir); if (x.lengthSq() < 1e-4) x.set(1, 0, 0); x.normalize(); const z = new THREE.Vector3().crossVectors(x, dir);
+  const M = new THREE.Matrix4().makeBasis(x, dir, z).setPosition(p);
+  const L = b.matrixWorld.clone().invert().multiply(M); L.decompose(w.obj.position, w.obj.quaternion, w.obj.scale);
+  const bs = new THREE.Vector3(); b.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), bs); w.obj.scale.set(1 / bs.x, 1 / bs.y, 1 / bs.z);
+  b.add(w.obj); w.obj.userData.limb = limb;
+  const reach = q.distanceTo(p) + (limb.startsWith('foot') ? 0.1 : 0.06); w.tip.set(0, reach, 0); w.length = reach;
+}

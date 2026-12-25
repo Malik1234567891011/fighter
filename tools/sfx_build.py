@@ -15,7 +15,7 @@ CFG = {
   'dash': (3, -17, 0.45, True), 'flash': (2, -15, 1.4, True), 'oar_swing': (3, -14, 1.1, True),
   'glint_w': (2, -16, 0.7, True), 'glint_r': (2, -14, 1.2, True), 'bell': (2, -14, 5.0, True), 'break': (2, -12, 1.5, True),
   'sever': (2, -11, 2.5, True), 'hurt': (3, -15, 0.6, True), 'step': (4, -26, 0.4, True), 'sheathe': (1, -18, 1.2, True),
-  'storm': (2, -13, 1.2, True), 'chirp': (2, -14, 1.5, True), 'storm_hit': (2, -11, 0.9, True),
+  'storm': (2, -13, 1.2, True), 'chirp': (2, -14, 1.5, True), 'punch_l': (4, -13, 0.4, True), 'punch_h': (3, -12, 0.7, True), 'kick': (3, -13, 0.6, True), 'bd_blue': (2, -13, 1.2, True), 'bd_hitblue': (2, -12, 0.9, True), 'bd_red': (2, -11, 1.4, True), 'bd_hum': (2, -16, 1.2, True), 'bd_merge': (2, -13, 1.6, True), 'bd_purple': (2, -11, 2.2, True), 'bd_erase': (2, -10, 2.5, True), 'bd_void': (2, -14, 1.6, True), 'bd_still': (2, -14, 0.8, True), 'bd_blink': (3, -14, 0.45, True), 'storm_hit': (2, -11, 0.9, True),
   'roar': (1, -14, 2.5, True), 'boss_die': (1, -14, 3.0, True), 'ambience': (1, -30, 22.0, False), 'death': (1, -16, 3.5, True),
 }
 manifest = {}

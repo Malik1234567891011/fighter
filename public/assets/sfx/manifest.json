@@ -91,6 +91,58 @@
   "chirp_0.mp3",
   "chirp_1.mp3"
  ],
+ "punch_l": [],
+ "punch_h": [
+  "punch_h_0.mp3",
+  "punch_h_1.mp3",
+  "punch_h_2.mp3"
+ ],
+ "kick": [
+  "kick_0.mp3",
+  "kick_1.mp3",
+  "kick_2.mp3"
+ ],
+ "bd_blue": [
+  "bd_blue_0.mp3",
+  "bd_blue_1.mp3"
+ ],
+ "bd_hitblue": [
+  "bd_hitblue_0.mp3",
+  "bd_hitblue_1.mp3"
+ ],
+ "bd_red": [
+  "bd_red_0.mp3",
+  "bd_red_1.mp3"
+ ],
+ "bd_hum": [
+  "bd_hum_0.mp3",
+  "bd_hum_1.mp3"
+ ],
+ "bd_merge": [
+  "bd_merge_0.mp3",
+  "bd_merge_1.mp3"
+ ],
+ "bd_purple": [
+  "bd_purple_0.mp3",
+  "bd_purple_1.mp3"
+ ],
+ "bd_erase": [
+  "bd_erase_0.mp3",
+  "bd_erase_1.mp3"
+ ],
+ "bd_void": [
+  "bd_void_0.mp3",
+  "bd_void_1.mp3"
+ ],
+ "bd_still": [
+  "bd_still_0.mp3",
+  "bd_still_1.mp3"
+ ],
+ "bd_blink": [
+  "bd_blink_0.mp3",
+  "bd_blink_1.mp3",
+  "bd_blink_2.mp3"
+ ],
  "storm_hit": [
   "storm_hit_0.mp3",
   "storm_hit_1.mp3"

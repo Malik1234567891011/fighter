@@ -60,9 +60,9 @@ async function viewAnim() {
   camera.position.set(cam[0], cam[1], cam[2]); camera.lookAt(cam[3], cam[4], cam[5]); camera.fov = cam[6]; camera.updateProjectionMatrix();
   const rm = new THREE.Vector2();
   (window as any).__setT = (t: number) => { act.time = t; hero.mixer.update(0); if (useRM) { sampleRM(info, t, rm); hero.root.position.set(rm.x * hero.pelvisWorld.y, 0, rm.y * hero.pelvisWorld.y); } hero.model.updateMatrixWorld(true); renderer.render(scene, camera); };
-  (window as any).__analyze = (clipName: string) => {
+  (window as any).__analyze = (clipName: string, bone = 'hand_r') => {
     const c = pack.get(clipName)!; const a = hero.actions.get(clipName)!; hero.mixer.stopAllAction(); a.play();
-    const hr = hero.bones.get('hand_r')!, hl = hero.bones.get('hand_l')!, pv = hero.bones.get('pelvis')!;
+    const hr = hero.bones.get(bone)!, hl = hero.bones.get('hand_l')!, pv = hero.bones.get('pelvis')!;
     const out: number[][] = []; let prev: THREE.Vector3 | null = null; const v = new THREE.Vector3(), r = new THREE.Vector2();
     for (let f = 0; f < c.frames; f++) { a.time = f / c.fps; hero.mixer.update(0); sampleRM(c, a.time, r); hero.root.position.set(r.x * hero.pelvisWorld.y, 0, r.y * hero.pelvisWorld.y); hero.root.updateMatrixWorld(true);
       hr.getWorldPosition(v); const sp = prev ? v.distanceTo(prev) * c.fps : 0; prev = v.clone();

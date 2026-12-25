@@ -1,0 +1,18 @@
+{
+ "bd_idle": ["A tall relaxed confident young man stands casually with both hands in his trouser pockets, weight shifted onto one leg, head tilted slightly, totally unbothered, breathing slowly, swaying a little.", 4],
+ "bd_run": ["A tall athletic man runs forward fast and lightly, upright posture, arms pumping loosely, easy confident sprint.", 2],
+ "bd_back": ["A tall athletic man jogs quickly backward, facing forward, light bouncy steps, arms loose at his sides.", 2],
+ "bd_side_l": ["A tall athletic man shuffles quickly sideways to his left with fast light side steps, facing forward the whole time, arms loose and ready.", 2],
+ "bd_side_r": ["A tall athletic man shuffles quickly sideways to his right with fast light side steps, facing forward the whole time, arms loose and ready.", 2],
+ "bd_jab": ["A martial artist throws one very fast sharp left jab punch from a relaxed stance and snaps the fist back.", 1.5],
+ "bd_cross": ["A martial artist throws one powerful fast right straight punch, rotating his hips and shoulders into it, then recovers.", 1.5],
+ "bd_kick": ["A martial artist spins and delivers one fast high roundhouse kick with his right leg at head height, then lands back in stance.", 2],
+ "bd_combo_end": ["A martial artist steps in with a rising uppercut punch then immediately a powerful front push kick, then lands balanced.", 2.5],
+ "bd_heavy": ["A martial artist plants his feet and drives a devastating open palm strike straight forward with his right hand, a sharp explosive push from the hips, then stands calmly.", 2],
+ "bd_red": ["A man stands sideways, raises his right arm straight forward pointing his index finger at a target, grips his right wrist with his left hand to brace, holds it still for a moment, then his arm recoils upward sharply as if firing a huge blast, and he relaxes.", 3],
+ "bd_blue": ["A man raises his right hand in front of his face with two fingers pointing up, then sharply pulls his hand back toward his chest as if dragging something toward him, then steps in and punches forward hard.", 3],
+ "bd_purple": ["A man stretches both arms out wide to his sides with palms open, then slowly brings both hands together in front of his chest, holds them, then thrusts his right hand forward with a sharp finger flick, then lowers his arms calmly.", 4],
+ "bd_blink": ["A martial artist suddenly dashes forward very fast in a low lunge, spins around and delivers a powerful spinning back kick, then lands in stance.", 2],
+ "bd_guard": ["A calm man raises his open right palm forward at chest height as if stopping something, holding it perfectly still, relaxed and confident.", 2.5],
+ "bd_victory": ["A tall relaxed man stands with one hand in his pocket, raises his other hand to his face and pulls something down from over his eyes with one finger, tilts his head and smiles confidently.", 3.5]
+}

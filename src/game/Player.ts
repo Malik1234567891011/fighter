@@ -36,13 +36,20 @@ export class Player extends Fighter {
   rigWant: { id: string; t: number } | null = null;
   noRig = false;
   aiAnim = false;
+  fist = false;    // The Boundless: hand-to-hand poses
   victoryT = -1;  // >= 0: playing the post-fight blade flick
   private pose: string | null = null;
   private dodgeClip: [string, number, number] = ['sprint', 0.1, 1];
   /** mocap Hound: guard / parry / charge / dash as held or scrubbed slices of real takes */
   mocapPose() {
     const st = this.st, c = Math.min;
-    const want: [string, number] | null =
+    const want: [string, number] | null = this.fist ? (
+      this.state === 'guard' ? ['bd_guard', 0.35 + c(st / 0.1, 1) * 0.5]
+      : this.state === 'blockstun' ? ['bd_guard', 0.85 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.15]
+      : this.state === 'deflected' ? ['bd_guard', 0.85 + c(st / 0.2, 1) * 0.2]
+      : this.state === 'charge' ? ['bd_red', 0.55 + c(this.chargeT / T.CHARGE_MAX, 1) * 0.9]
+      : this.state === 'dodge' ? [this.dodgeClip[0], this.dodgeClip[1] + st * this.dodgeClip[2]]
+      : this.victoryT >= 0 && this.state === 'free' ? ['bd_victory', Math.min(this.victoryT, 3.4)] : null) :
       this.state === 'guard' ? ['m_sns_powerup', 0.18 + c(st / 0.08, 1) * 0.16]
       : this.state === 'blockstun' ? ['m_sns_powerup', 0.34 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.08]
       : this.state === 'deflected' ? ['m_sns_cross', 0.62 + c(st / 0.12, 1) * 0.26]
@@ -104,7 +111,7 @@ export class Player extends Fighter {
     switch (this.state) {
       case 'free': {
         // offense
-        const sev = target.severable && target.pos.distanceTo(this.pos) < 3.6;
+        const sev = target.severable && target.pos.distanceTo(this.pos) < (this.fist ? 9 : 3.6);
         const l = this.take('light', now), h = this.take('heavy', now), te = this.take('tech', now);
         if (l) { if (sev) this.begin(BLADE.SEV, target); else if (now < this.flashUntil) { this.flashUntil = -9; this.begin(BLADE.FC, target); } else this.begin(BLADE.L1, target); }
         else if (h) { this.chargeT = 0; this.setState('charge'); }
@@ -131,7 +138,7 @@ export class Player extends Fighter {
         // cancels into offense
         if (m.cancel?.attack !== undefined && this.moveT >= m.cancel.attack) {
           const l = this.take('light', now), h = l ? null : this.take('heavy', now), te = l || h ? null : this.take('tech', now);
-          const sev = target.severable && target.pos.distanceTo(this.pos) < 3.6;
+          const sev = target.severable && target.pos.distanceTo(this.pos) < (this.fist ? 9 : 3.6);
           if (l) { if (sev) this.begin(BLADE.SEV, target); else if (now < this.flashUntil) { this.flashUntil = -9; this.begin(BLADE.FC, target); } else this.begin(BLADE[m.next ?? 'L1'] ?? BLADE.L1, target); break; }
           if (h) { const hb = m.heavyBranch ? BLADE[m.heavyBranch] : null; if (hb) this.begin(hb, target); else { this.chargeT = 0; this.setState('charge'); } break; }
           if (te && this.focus >= 35) { this.focus -= 35; this.begin(this.tech, target); this.invulnUntil = now + (this.tech.invuln ?? 0.2); this.onEvent('tech'); break; }
@@ -200,7 +207,7 @@ export class Player extends Fighter {
     return out;
   }
   begin(m: MoveDef, target: Fighter, skip = 0) {
-    this.setState('move'); this.startMove(m); if (skip) this.moveT = skip;
+    this.setState('move'); this.startMove(m); if (skip) this.moveT = skip; if (m.invuln) this.invulnUntil = Math.max(this.invulnUntil, this.nowCache + m.invuln);
     // snap facing toward the target on the first frame of any attack (soft aim)
     const want = Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z);
     const d = angDiff(this.yaw, want); this.yaw += Math.max(-0.9, Math.min(0.9, d));
@@ -216,7 +223,8 @@ export class Player extends Fighter {
     // pick a clip by direction relative to facing
     const rel = angDiff(this.yaw, Math.atan2(this.dodgeDir.x, this.dodgeDir.z));
     const clip = Math.abs(rel) < 0.8 ? 'gs_run' : Math.abs(rel) > 2.3 ? 'gs_back_run' : rel > 0 ? 'gs_strafe_l' : 'gs_strafe_r';
-    if (this.noRig) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['sprint', 0.1, 1.2] : Math.abs(rel) > 2.3 ? ['m_dodge_back', 0.35, 1.6] : rel > 0 ? ['sns_strafe_run_l', 0.1, 1.2] : ['sns_strafe_run_r', 0.1, 1.2]; this.pose = null; }
+    if (this.noRig && this.fist) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['bd_run', 0.1, 1.3] : Math.abs(rel) > 2.3 ? ['bd_back', 0.1, 1.3] : rel > 0 ? ['bd_side_l', 0.1, 1.3] : ['bd_side_r', 0.1, 1.3]; this.pose = null; }
+    else if (this.noRig) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['sprint', 0.1, 1.2] : Math.abs(rel) > 2.3 ? ['m_dodge_back', 0.35, 1.6] : rel > 0 ? ['sns_strafe_run_l', 0.1, 1.2] : ['sns_strafe_run_r', 0.1, 1.2]; this.pose = null; }
     else this.anim.play(clip, 0.03, 0.1);
     this.onEvent('dodge');
   }

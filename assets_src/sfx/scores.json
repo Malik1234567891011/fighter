@@ -1804,5 +1804,746 @@
    "not enough transient punch"
   ],
   "verdict": "Captures the electric swarm vibe but lacks the punch and polish needed for a top-tier game."
+ },
+ "bd_blue_0.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 6.0,
+  "total": 6.25,
+  "issues": [
+   "lacks strong transient impact",
+   "slight muddiness in low frequencies",
+   "needs more defined inward crackle",
+   "slight hiss in tail"
+  ],
+  "verdict": "Convincing implosion vibe but lacks the punch and polish for a top-tier release."
+ },
+ "bd_blue_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks strong inward pull character",
+   "transient is soft and doesn't hit with weight",
+   "some faint muddiness in the low end",
+   "needs more defined crackles"
+  ],
+  "verdict": "Decent implosion feel but too soft and muddy to be truly impressive."
+ },
+ "bd_blue_2.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 5.5,
+  "premium": 4.5,
+  "total": 5.0,
+  "issues": [
+   "lacking strong impact",
+   "slight hiss in the background",
+   "implosion effect not quite distinct",
+   "energy buildup feels weak"
+  ],
+  "verdict": "Promising concept but needs more punch and clarity to feel top-tier."
+ },
+ "bd_blue_3.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 5.0,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "implosion character not clear enough",
+   "lacks satisfying transient",
+   "background hiss present",
+   "tail feels muddy"
+  ],
+  "verdict": "Has some promise but needs refinement for clarity, impact, and polish."
+ },
+ "bd_blue_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "lacks strong transient impact",
+   "slight background hiss",
+   "ending feels a bit abrupt",
+   "lacks a strong transient impact"
+  ],
+  "verdict": "Captures the vacuum feel but needs more punch and polish to be top-tier."
+ },
+ "bd_erase_0.mp3": {
+  "fit": 6.0,
+  "punch": 7.0,
+  "clean": 5.0,
+  "premium": 6.0,
+  "total": 6.0,
+  "issues": [
+   "slightly muddy tail",
+   "debris lacks clarity",
+   "mild hiss in aftermath",
+   "lacks the depth needed for a 'massive' impact"
+  ],
+  "verdict": "Strong impact but needs cleaner tail and more refined debris for top-tier quality."
+ },
+ "bd_erase_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "lacks a truly massive boom",
+   "debris tail is faint",
+   "some minor hiss in the decay",
+   "not uniquely cinematic"
+  ],
+  "verdict": "Decent impact but misses the earth-shattering weight and pristine clarity needed for a top-tier ultimate attack."
+ },
+ "bd_erase_2.mp3": {
+  "fit": 6.5,
+  "punch": 6.5,
+  "clean": 5.0,
+  "premium": 6.0,
+  "total": 6.0,
+  "issues": [
+   "background hiss",
+   "tail feels mushy",
+   "debris not distinct",
+   "lacks sheer weight in low end"
+  ],
+  "verdict": "Has some impact but lacks the clarity and premium polish for a top-tier ultimate attack."
+ },
+ "bd_hitblue_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "Implosion lacks depth",
+   "Shockwave crack is weak",
+   "Impact feels light",
+   "implosion lacks depth"
+  ],
+  "verdict": "Not quite the supernatural punch you\u2019d expect\u2014needs more weight and definition."
+ },
+ "bd_hitblue_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks a clear shockwave crack",
+   "impact feels soft",
+   "slight trailing noise",
+   "slight hiss"
+  ],
+  "verdict": "Captures some energy collapse feel, but the impact and crack are too subdued for a top-tier hit."
+ },
+ "bd_hitblue_2.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.5,
+  "premium": 5.5,
+  "total": 6.25,
+  "issues": [
+   "lacks strong shockwave crack",
+   "impact could be weightier",
+   "slight softness in transient",
+   "Implosion not well defined"
+  ],
+  "verdict": "Solid but needs a more pronounced crack and heft to feel truly top-tier."
+ },
+ "bd_hitblue_3.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.38,
+  "issues": [
+   "Implosion lacks depth",
+   "Shockwave crack is muted",
+   "Overall impact feels light",
+   "Tail slightly abrupt"
+  ],
+  "verdict": "Acceptable base, but needs more power and depth to impress."
+ },
+ "bd_hum_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.5,
+  "total": 5.75,
+  "issues": [
+   "Pitch rise is subtle",
+   "Lacks strong transient impact",
+   "Some faint background hiss",
+   "Crackling detail is minimal"
+  ],
+  "verdict": "Generic energy hum that needs more definition and polish to impress"
+ },
+ "bd_hum_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "pitch rise is subtle",
+   "low transient impact",
+   "slight background hiss",
+   "crackling not very distinct"
+  ],
+  "verdict": "Has the right vibe but lacks clarity and impact for a top-tier release."
+ },
+ "bd_hum_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "Pitch rise is subtle, not clearly building energy",
+   "Lacks crisp transient impact",
+   "Mild background hiss",
+   "pitch rise feels weak"
+  ],
+  "verdict": "Captures the right idea but lacks the punch and clarity for a top-tier release."
+ },
+ "bd_hum_3.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "pitch buildup not very pronounced",
+   "light crackling is weak",
+   "lacks weighty impact",
+   "slightly generic energy hum"
+  ],
+  "verdict": "It captures some energy buildup but lacks distinct presence and impact to feel premium."
+ },
+ "bd_merge_0.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.5,
+  "total": 5.75,
+  "issues": [
+   "some hiss in the background",
+   "lack of initial transient punch",
+   "slightly muddy midrange",
+   "tail feels a bit stretched"
+  ],
+  "verdict": "Evokes colliding energies but needs more punch and polish to feel truly premium."
+ },
+ "bd_merge_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "lacks distinct fusion of energies",
+   "punch is somewhat muted",
+   "slight background hiss",
+   "tail feels abrupt"
+  ],
+  "verdict": "It suggests a clash of power but falls short of a premium, satisfying ultimate technique sound."
+ },
+ "bd_merge_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "the swelling shimmer lacks depth",
+   "the pulsing roar feels muddy",
+   "there is a faint hiss",
+   "impact lacks crispness"
+  ],
+  "verdict": "It hints at the desired effect but falls short in clarity, punch, and premium polish."
+ },
+ "bd_merge_3.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 4.0,
+  "premium": 5.0,
+  "total": 5.0,
+  "issues": [
+   "the resonance lacks depth",
+   "noticeable hiss and artifacts",
+   "tail feels abrupt and unnatural",
+   "slight hiss"
+  ],
+  "verdict": "Has some energy and distortion but not convincingly supernatural or polished enough for a premium title."
+ },
+ "bd_purple_0.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 5.0,
+  "premium": 6.0,
+  "total": 6.0,
+  "issues": [
+   "lacks definitive roaring rush throughout",
+   "sub bass not impactful enough",
+   "some crackling distortion feels unintentional",
+   "tail fades with slight hiss"
+  ],
+  "verdict": "Promising energy blast but needs deeper bass, cleaner tail, and more pronounced impact"
+ },
+ "bd_purple_1.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 6.0,
+  "premium": 6.0,
+  "total": 6.25,
+  "issues": [
+   "lacks deep sub bass presence",
+   "distortion feels thin rather than powerful",
+   "tail decay is abrupt",
+   "background hiss"
+  ],
+  "verdict": "Decent energy blast but needs more weight and polish to feel truly overwhelming."
+ },
+ "bd_purple_2.mp3": {
+  "fit": 7.5,
+  "punch": 7.0,
+  "clean": 6.0,
+  "premium": 6.5,
+  "total": 6.75,
+  "issues": [
+   "slight hiss in tail",
+   "lacking deeper sub bass presence",
+   "distortion feels uncontrolled at peaks",
+   "slight muddiness in the low end"
+  ],
+  "verdict": "Delivers a strong blast but needs refinement to feel truly ultimate and polished."
+ },
+ "bd_purple_3.mp3": {
+  "fit": 6.5,
+  "punch": 6.5,
+  "clean": 5.0,
+  "premium": 6.0,
+  "total": 6.0,
+  "issues": [
+   "distortion feels uncontrolled",
+   "tail ends with hiss",
+   "sub bass lacks clarity",
+   "lacks deep sub bass"
+  ],
+  "verdict": "Has the right energy but lacks polish and clean impact to feel truly premium."
+ },
+ "bd_red_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "lacks strong transient snap",
+   "explosive boom feels muted",
+   "wind rush not distinct enough",
+   "lacks the sharp electric snap at the start"
+  ],
+  "verdict": "Decent attempt but lacks the punch and distinct energy needed to feel truly premium."
+ },
+ "bd_red_1.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 5.0,
+  "premium": 5.0,
+  "total": 5.12,
+  "issues": [
+   "lacks distinct electric snap",
+   "explosion feels muddy, not crisp",
+   "noticeable hiss in the tail",
+   "lacks clear electric snap at start"
+  ],
+  "verdict": "Has potential but needs more definition and a cleaner finish to impress."
+ },
+ "bd_red_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lacks distinct tearing wind rush",
+   "explosive boom feels muted",
+   "slight background hiss",
+   "tail ends abruptly"
+  ],
+  "verdict": "Adequate attempt but not yet premium or impactful enough for a top-tier anime blast."
+ },
+ "bd_red_3.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "initial snap lacks electric sharpness",
+   "boom feels underpowered",
+   "wind rush not prominent",
+   "overall impact not impressive enough"
+  ],
+  "verdict": "Decent attempt but lacks the sharpness and power needed for a top-tier anime energy blast."
+ },
+ "bd_red_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 4.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "Slight hiss in tail",
+   "Snap not distinct enough",
+   "Boom lacks depth",
+   "Wind rush feels subdued"
+  ],
+  "verdict": "Has the right idea but lacks clarity, depth, and impact for a truly premium feel."
+ },
+ "bd_still_0.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 5.0,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "muffled transient lacks clarity",
+   "ringing hum not distinctly crystalline",
+   "some hiss in the tail",
+   "impact feels weak"
+  ],
+  "verdict": "Recognizable concept but lacks the crisp, premium polish necessary."
+ },
+ "bd_still_1.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lacks clarity in the crystalline ringing",
+   "impact feels too muted",
+   "slight background hiss",
+   "impact lacks clarity"
+  ],
+  "verdict": "Has promise but needs sharper impact and cleaner resonance."
+ },
+ "bd_still_2.mp3": {
+  "fit": 5.0,
+  "punch": 5.5,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "the muffled thump is too faint",
+   "crystalline hum lacks presence",
+   "slight background hiss",
+   "not clearly conveying an invisible barrier"
+  ],
+  "verdict": "Needs more distinct impact and clarity to impress players."
+ },
+ "bd_still_3.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "Impact lacks clarity",
+   "Ring hum not distinct enough",
+   "Slight background hiss",
+   "the initial thump lacks distinctive muffling"
+  ],
+  "verdict": "Close to the concept but needs more definition and polish to feel truly supernatural."
+ },
+ "bd_still_4.mp3": {
+  "fit": 5.0,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.25,
+  "issues": [
+   "slightly muddy tail",
+   "lacks distinct crystalline hum",
+   "some background hiss detected",
+   "not clearly an invisible barrier impact"
+  ],
+  "verdict": "Promising concept but falls short of a polished, supernatural impact."
+ },
+ "bd_void_0.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "the shimmering tone is more synthy than choir-like",
+   "low drone lacks depth",
+   "transient isn't crisp enough",
+   "overall presence feels mild"
+  ],
+  "verdict": "Has some elements of the cosmic void but lacks impact and grandeur."
+ },
+ "bd_void_1.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "lacks distinct cosmic choir tone",
+   "low drone is muddy",
+   "weak transient impact",
+   "slight hiss on the tail"
+  ],
+  "verdict": "Some elements there but not delivering the otherworldly punch or polish needed."
+ },
+ "bd_void_2.mp3": {
+  "fit": 6.5,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "lacks a distinct high choir-like shimmer",
+   "low drone not impactful enough",
+   "slight hiss in the tail",
+   "lack of distinct cosmic choir tone"
+  ],
+  "verdict": "Has potential but needs more clarity and emphasis to truly evoke the cosmic void."
+ },
+ "bd_void_3.mp3": {
+  "fit": 7.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks strong transient impact",
+   "some slight hiss in the background",
+   "shimmering tone not as vast or cosmic as desired",
+   "lacks strong transient impact"
+  ],
+  "verdict": "Serviceable attempt with room for more depth and clarity."
+ },
+ "kick_0.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "body impact feels weak",
+   "whoosh lacks distinct martial arts character",
+   "overall lacks heft for top-tier delivery",
+   "kick whoosh lacks distinct character"
+  ],
+  "verdict": "Decent attempt but needs more weight and character to feel truly premium."
+ },
+ "kick_1.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.5,
+  "issues": [
+   "Lacks a distinct martial arts kick whoosh",
+   "Impact is a bit dull",
+   "Some faint background noise",
+   "Overall feels generic rather than premium"
+  ],
+  "verdict": "Decent attempt but lacks the sharp whoosh and satisfying thud a top-tier anime fight effect needs."
+ },
+ "kick_2.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "impact lacks weight",
+   "slight hiss",
+   "whoosh not distinct enough",
+   "impact lacks depth"
+  ],
+  "verdict": "Decent kick effect but lacking the punch and polish for a premium anime game."
+ },
+ "kick_3.mp3": {
+  "fit": 7.0,
+  "punch": 6.0,
+  "clean": 8.0,
+  "premium": 6.0,
+  "total": 6.75,
+  "issues": [
+   "impact could use more low-end weight",
+   "whoosh a bit short",
+   "not as memorable or distinct as top-tier"
+  ],
+  "verdict": "Solid attempt with clear elements but lacks the heft and distinctiveness needed for a premium anime fight sound."
+ },
+ "kick_4.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.88,
+  "issues": [
+   "whoosh is too subtle",
+   "impact lacks weight",
+   "slight background hiss",
+   "tail feels abrupt"
+  ],
+  "verdict": "Not quite the powerful, clean kick and thud needed for a top-tier anime fight."
+ },
+ "punch_h_0.mp3": {
+  "fit": 5.5,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "impact lacks low-end weight",
+   "transient not sharp enough",
+   "slight tail noise",
+   "Impact lacks deep thump"
+  ],
+  "verdict": "Has elements of a heavy punch but lacks the impactful depth and crispness expected from a top-tier anime fighter hit."
+ },
+ "punch_h_1.mp3": {
+  "fit": 6.5,
+  "punch": 5.5,
+  "clean": 7.0,
+  "premium": 5.5,
+  "total": 6.12,
+  "issues": [
+   "lacks a distinct crack",
+   "punch feels muted",
+   "tail is slightly too long",
+   "impact could be heavier"
+  ],
+  "verdict": "Decent but lacks the sharp impact and presence needed for a top-tier heavy punch."
+ },
+ "punch_h_2.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 6.5,
+  "premium": 5.0,
+  "total": 5.62,
+  "issues": [
+   "impact lacks depth",
+   "crack isn't sharp enough",
+   "overall weight feels light",
+   "slight trailing tail"
+  ],
+  "verdict": "Somewhat convincing but lacks the heavy impact and sharpness needed for a premium anime hit."
+ },
+ "punch_h_3.mp3": {
+  "fit": 6.0,
+  "punch": 5.0,
+  "clean": 7.0,
+  "premium": 5.0,
+  "total": 5.75,
+  "issues": [
+   "lacks deep thump",
+   "crack feels muted",
+   "tail slightly muddy",
+   "impact feels a bit hollow"
+  ],
+  "verdict": "Needs more weight and clarity to feel like a devastating anime punch."
+ },
+ "punch_h_4.mp3": {
+  "fit": 6.0,
+  "punch": 5.5,
+  "clean": 6.5,
+  "premium": 5.5,
+  "total": 5.88,
+  "issues": [
+   "impact lacks deep thump",
+   "transient not crisp enough",
+   "missing burst of air pressure",
+   "slight muddiness"
+  ],
+  "verdict": "Adequate for a heavy hit but needs more weight and clarity to feel premium."
+ },
+ "bd_blink_0.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "lacks strong transient impact",
+   "whoosh feels generic",
+   "not enough supernatural character",
+   "lack of distinct transient pop"
+  ],
+  "verdict": "Technically clean but lacks the punch and distinctiveness needed for a premium teleport effect."
+ },
+ "bd_blink_1.mp3": {
+  "fit": 5.5,
+  "punch": 5.5,
+  "clean": 5.5,
+  "premium": 5.0,
+  "total": 5.38,
+  "issues": [
+   "lacks a distinct sharp pop",
+   "whoosh feels too long and not tight enough",
+   "some hiss in tail",
+   "overall lacks supernatural edge"
+  ],
+  "verdict": "Some potential but it's too generic and not polished enough for a premium teleport effect."
+ },
+ "bd_blink_2.mp3": {
+  "fit": 5.0,
+  "punch": 5.0,
+  "clean": 6.0,
+  "premium": 4.5,
+  "total": 5.12,
+  "issues": [
+   "lacks distinct reversed whoosh",
+   "transient is soft, not crisp",
+   "slight muddiness in mid frequencies",
+   "lack of sharp transient"
+  ],
+  "verdict": "Some elements of an instant teleport are there, but it's too soft and lacks a clear, crisp impact."
+ },
+ "bd_blink_3.mp3": {
+  "fit": 5.5,
+  "punch": 4.5,
+  "clean": 6.5,
+  "premium": 4.5,
+  "total": 5.25,
+  "issues": [
+   "lacks a pronounced transient pop",
+   "reversed whoosh is faint",
+   "overall impact feels weak",
+   "slight background noise"
+  ],
+  "verdict": "Needs more punch and clarity to feel like a premium teleport sound."
+ },
+ "bd_blink_4.mp3": {
+  "fit": 5.0,
+  "punch": 4.5,
+  "clean": 5.5,
+  "premium": 4.5,
+  "total": 4.88,
+  "issues": [
+   "lacks sharp transient",
+   "whoosh not clearly reversed",
+   "slight background noise",
+   "not very supernatural"
+  ],
+  "verdict": "Serviceable but unremarkable, needs more punch and clarity to stand out."
  }
 }

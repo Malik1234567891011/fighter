@@ -12,10 +12,12 @@ import { separate } from './Fighter';
 import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, attachWeapon, attachOneHand, bladeWorld } from './Weapon';
 import { HB, mixKey } from './HoundAnims';
 import { BossPose, type PoseWant } from '../anim/BossPose';
+import { BoundlessFx, BD_TECH, useBoundless } from './Boundless';
+import { makeLimb, attachLimb } from './Weapon';
 import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, Bolts, DOT, impactFrame } from '../fx/Fx';
 import { Sfx } from '../audio/Sfx';
 import { Hud } from '../ui/Hud';
-import { useMocap, type MoveDef } from './Moves';
+import { useMocap, BLADE, type MoveDef } from './Moves';
 import { BladeRig, twoBone, rotWorld, setWorldQuat } from '../anim/BladeRig';
 import { Fist } from '../anim/Fist';
 import { BA } from './BladeAnims';
@@ -23,12 +25,15 @@ import { Bot, SKILLS, TutorBot } from './Bot';
 
 type Mode = 'loading' | 'title' | 'fight' | 'dead' | 'win' | 'marks';
 export const FLOORS: BossDef[] = [WARDEN, FERRYMAN, WARLORD];
-export interface HeroDef { id: string; name: string; model: string; weapon: 'katana' | 'ninjato'; oneHand: boolean; trail: string; core: string; ghost: string; tech: MoveDef; techName: string; ready: boolean; loco?: { idle: string; fwd: string; back: string; left: string; right: string } }
+export interface HeroDef { id: string; name: string; model: string; weapon: 'katana' | 'ninjato' | 'none'; oneHand: boolean; trail: string; core: string; ghost: string; tech: MoveDef; techName: string; ready: boolean; loco?: { idle: string; fwd: string; back: string; left: string; right: string } }
 export const HEROES: HeroDef[] = [
   { id: 'ashe', name: 'RYUGA ASHE', model: 'hv_ashe', weapon: 'katana', oneHand: false, trail: '#ff5a1f', core: '#fff1d6', ghost: '#c2401a', tech: KINDLING, techName: 'Kindling Draw', ready: true },
   { id: 'hound', name: 'THE PALE HOUND', model: 'hound', weapon: 'ninjato', oneHand: true, trail: '#6aa8ff', core: '#eef6ff', ghost: '#3a6ac2',
     tech: { ...KINDLING, id: 'PALM', blade: 'PALM', dmg: 30, posture: 40, reach: 2.6, arc: 0.9, end: 0.86, active: [0.3, 0.38], lunge: [0.2, 0.33, 8], hitstop: 0.17, shake: 0.9, invuln: 0.34, cancel: { dodge: 0.5, deflect: 0.52, attack: 0.58 }, trail: [0.27, 0.4], sfx: 'swingC' }, techName: 'Stormpalm', ready: true,
     loco: { idle: 'gs_idle', fwd: 'sprint', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } },
+  { id: 'boundless', name: 'THE BOUNDLESS', model: 'boundless', weapon: 'none', oneHand: true, trail: '#9fc4ff', core: '#ffffff', ghost: '#6a8cff',
+    tech: BD_TECH, techName: 'Draw', ready: true,
+    loco: { idle: 'bd_idle', fwd: 'bd_run', back: 'bd_back', left: 'bd_side_l', right: 'bd_side_r' } },
 ];
 const params = new URLSearchParams(location.search);
 
@@ -41,7 +46,7 @@ export class Game {
   trailP!: Trail; trailB!: Trail; sparks!: Sparks; rings!: Rings; glints!: Glints; ghosts!: Ghosts;
   mode: Mode = 'loading'; modeT = 0; paused = false;
   axis = new THREE.Vector3(0, 0, 1); camYaw = 0; camPos = new THREE.Vector3(); camLook = new THREE.Vector3(); fovKick = 0;
-  ghostT = 0; bossFlash = 0; playerFlash = 0;
+  ghostT = 0; bossFlash = 0; playerFlash = 0; bd: BoundlessFx | null = null;
   bossGlow = 0;
   canvas: HTMLCanvasElement;
   rig!: BladeRig; rigTrailT = -1; rigTrailId = '';
@@ -61,6 +66,7 @@ export class Game {
     this.hud.setHero(this.hero.name, this.hero.techName); this.heroPick();
     const lo = (params.get('loco') ?? '').split(','); const HL = this.hero.loco;
     const mocap = this.hero.id === 'hound' && params.get('anim') !== 'rig';
+    const fist = this.hero.weapon === 'none'; if (fist) { useBoundless(BLADE); this.player.noRig = true; this.player.fist = true; }
     const aiAnim = mocap && params.get('anim') !== 'mocap'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; this.player.aiAnim = aiAnim; }
     const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
     await this.player.setup(clips, ls);
@@ -72,8 +78,8 @@ export class Game {
     }
     this.boss = this.bosses[1];
     if (this.hero.id === 'hound') this.fist = new Fist(this.player.model, 'r', +(params.get('fsign') ?? 1));
-    this.player.weapon = this.hero.weapon === 'ninjato' ? makeNinjato() : makeKatana(); attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined);
-    if (mocap || params.get('lab')) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
+    this.player.weapon = fist ? makeLimb() : this.hero.weapon === 'ninjato' ? makeNinjato() : makeKatana(); if (fist) attachLimb(this.player.model, this.player.weapon, 'hand_r'); else attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined);
+    if (mocap || (params.get('lab') && !fist)) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
       const [oc, ot, ow] = (params.get('off') ?? 'box_idle:0.5:0.85').split(':'); const h = this.player.model;
       const names = ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l']; const bones = names.map(n => h.bones.get(n)!).filter(Boolean);
       const mx = new THREE.AnimationMixer(h.model), act = h.actions.get(oc) ? mx.clipAction(h.actions.get(oc)!.getClip()) : null;
@@ -85,7 +91,7 @@ export class Game {
       this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); if (this.hero.oneHand) { this.rig.hero.root.updateMatrixWorld(true); const sh = this.rig.B.upperarm_r.getWorldPosition(new THREE.Vector3()).y - this.rig.hero.root.getWorldPosition(new THREE.Vector3()).y; this.rig.scale = THREE.MathUtils.clamp(sh / 1.45, 0.6, 1.3); this.rig.headLock = 0.85; } a.stop(); tmp.uncacheRoot(h.model); }
     eng.scene.add(this.player.model.root);
     this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : 0.3);
-    const look = new URLSearchParams(location.search).get('look') ?? (this.hero.id === 'hound' ? 'toon_ink' : '');
+    const look = new URLSearchParams(location.search).get('look') ?? (this.hero.id === 'hound' || fist ? 'toon_ink' : '');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
@@ -100,8 +106,8 @@ export class Game {
         }
       }
     }
-    if (this.hero.id === 'hound') { // aura: a cold fresnel edge on the body and a soft key light that travels with him
-      const rimC = new THREE.Color('#8fb8ff');
+    if (this.hero.id === 'hound' || fist) { // aura: a cold fresnel edge on the body and a soft key light that travels with him
+      const rimC = new THREE.Color(fist ? '#a9c8ff' : '#8fb8ff');
       this.player.model.model.traverse((o: any) => { if (!o.isMesh) return; for (const m of ([] as any[]).concat(o.material)) {
         if (!m.isMeshStandardMaterial) continue;
         m.onBeforeCompile = (sh: any) => { sh.uniforms.rimC = { value: rimC }; sh.uniforms.rimK = this.rimK;
@@ -113,6 +119,7 @@ export class Game {
     this.sparks = new Sparks(eng.scene); this.streaks = new Streaks(eng.scene); this.rings = new Rings(eng.scene); this.glints = new Glints(eng.scene);
     this.ghosts = new Ghosts(eng.scene, this.player.model, 6, this.hero.ghost);
     this.bolts = new Bolts(eng.scene, eng.camera); this.palmLight = new THREE.PointLight('#7ab8ff', 0, 5, 1.4); eng.scene.add(this.palmLight);
+    if (fist) { this.bd = new BoundlessFx(this); const pr = document.querySelector('#hud .prompt'); if (pr) pr.innerHTML = 'HOLLOW<b>J</b>'; }
     this.wire();
     (window as any).__regrip = (o: { sign?: number; amt?: number[]; thumb?: number[]; roll?: number; off?: number[] } = {}) => {  // debug: live grip tuning
       const h = this.player.model; this.fist?.joints.forEach(j => j.b.quaternion.copy(j.base));
@@ -203,10 +210,11 @@ export class Game {
   wire() {
     const p = this.player, b = this.boss;
     p.onEvent = (e, m?: MoveDef) => {
+      this.bd?.ev(e, m);
       if (e === 'swing' && m?.sfx) setTimeout(() => this.sfx.play(m.sfx!), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000));
       if (e === 'dodge') { this.sfx.play('dodge'); this.ghostT = 0; }
-      if (e === 'charged') { this.sfx.play('charge'); if (this.hero.id === 'hound') this.chargedBurst(); else this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
-      if (e === 'tech') { this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2); if (this.hero.id === 'hound') this.sfx.play('chirp', 1); }
+      if (e === 'charged') { if (!this.bd) this.sfx.play('charge'); if (this.bd) {} else if (this.hero.id === 'hound') this.chargedBurst(); else this.glints.spawn(() => p.blade().clone(), '#ffb36a', 0.8, 0.3); }
+      if (e === 'tech' && !this.bd) { this.sfx.play(this.hero.oneHand ? 'storm' : 'swingC', 1.2); if (this.hero.id === 'hound') this.sfx.play('chirp', 1); }
     };
     for (const bb of this.bosses) this.wireBoss(bb);
   }
@@ -250,7 +258,7 @@ export class Game {
     const ax = b.pos.clone().sub(p.pos).setY(0); if (ax.lengthSq() > 0.01) this.axis.copy(ax.normalize());
     const camFwd = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
     if (this.mode === 'fight' || this.mode === 'dead') {
-      const pr = p.step(dt, now, b, camFwd);
+      const pr = p.step(dt, now, b, camFwd); this.bd?.sim(dt);
       p.dodgeAnim();
       if (pr.hit && p.move && p.inSector(b, p.move.reach ?? 2.5, p.move.arc ?? 1.2) && b.state !== 'dead') this.playerHits(pr.hit, now);
     }
@@ -272,9 +280,10 @@ export class Game {
     if (this.mode === 'dead' && this.modeT > 1.3 && this.modeT - dt <= 1.3) this.hud.show('death', true, this.deathTip());
     if (this.mode === 'fight' && b.state === 'dead') { this.hud.tutor('', '', '', ''); this.mode = 'win'; this.modeT = 0; this.eng.dip(0.25, 1.2); this.record(true); }
     if (this.bot && (this.mode === 'dead' || this.mode === 'win') && this.modeT > 0.5) { this.input.clearPresses(); this.reset(); this.setMode('fight'); }
-    if (this.mode === 'win' && p.aiAnim && !this.bot) {  // chiburi: once he is still, a calm raise, one sharp flick of the blade, then stillness
+    if (this.mode === 'win' && (p.aiAnim || p.fist) && !this.bot) {  // chiburi: once he is still, a calm raise, one sharp flick of the blade, then stillness
       const v = this.modeT - 0.5; if (v >= 0) { this.input.clearPresses(); if (p.state !== 'free') { p.setState('free'); p.move = null; } p.vel.set(0, 0, 0); const was = p.victoryT; p.victoryT = v; p.mocapPose();
-        if (was < 1.0 && v >= 1.0 && p.weapon) { this.sfx.play('swing1', 0.9); this.sfx.play('zap', 1); bladeWorld(p.weapon, this.bladeB, this.bladeT); const a = this.bladeB.clone(), e = this.bladeT.clone(); for (let i = 0; i < 3; i++) this.bolts.spawn(() => a, () => e, { life: 0.18, w: 0.03, jag: 0.3, branch: 0.6 }); }
+        if (p.fist && was < 1.7 && v >= 1.7) this.bd?.eyes();
+        if (!p.fist && was < 1.0 && v >= 1.0 && p.weapon) { this.sfx.play('swing1', 0.9); this.sfx.play('zap', 1); bladeWorld(p.weapon, this.bladeB, this.bladeT); const a = this.bladeB.clone(), e = this.bladeT.clone(); for (let i = 0; i < 3; i++) this.bolts.spawn(() => a, () => e, { life: 0.18, w: 0.03, jag: 0.3, branch: 0.6 }); }
       }
     } else if (this.mode !== 'win') p.victoryT = -1;
     if (this.mode === 'win' && this.modeT > 2.4 && this.modeT - dt <= 2.4) {
@@ -301,6 +310,15 @@ export class Game {
       'His second swing waits. Watch the oar, not the rhythm.', 'Too many free hits and he answers. Strike, then step out.', 'Deflect the last swing of a string and he reels.'];
     return tips[Math.floor(Math.random() * tips.length)];
   }
+  /** The Boundless: fist impacts. Punch / kick sounds, a white-violet burst, then his technique's own beat. */
+  bdHit(m: MoveDef, at: THREE.Vector3, sw: THREE.Vector3, heavy: boolean) {
+    const kick = m.id === 'L3' || m.id === 'L4' || m.id === 'FC';
+    this.sfx.play(kick ? 'kickHit' : heavy ? 'punchH' : 'punch');
+    this.streaks.emit(at, sw, heavy ? 26 : 14, heavy ? 14 : 10, '#ffffff', { spread: 0.45, life: heavy ? 0.22 : 0.15 });
+    this.sparks.emit(at, heavy ? 10 : 5, 2.2, '#c8b8ff', { size: 0.028, life: 0.4, grav: 2 });
+    this.glints.spawn(() => at, '#e8e0ff', heavy ? 0.75 : 0.45, 0.07, DOT());
+    this.bd!.hit(m, at, sw);
+  }
   contactPoint() { const p = this.player, b = this.boss; return p.pos.clone().lerp(b.pos, 0.6).setY(1.25); }
   playerHits(m: MoveDef, now: number) {
     const p = this.player, b = this.boss; p.hitThisMove = true;
@@ -316,20 +334,21 @@ export class Game {
     const hitAt = tip.distanceTo(at) < 1.2 ? tip.lerp(at, 0.5) : at;
     const heavy = m.weight !== 'light';
     const sw = this.pTipV.lengthSq() > 1 ? this.pTipV.clone().normalize() : this.axis.clone().cross(new THREE.Vector3(0, 1, 0));
-    const cool = this.hero.id === 'hound';  // the Hound's hits are cold and sharp: white cut-flash, blue-white sparks, a crisp star
+    if (this.bd) { this.bdHit(m, hitAt, sw, heavy); }
+    const cool = this.hero.id === 'hound' || !!this.bd;  // the Hound's hits are cold and sharp: white cut-flash, blue-white sparks, a crisp star
     this.streaks.emit(hitAt, sw, heavy ? 34 : 18, heavy ? 15 : 11, cool ? '#cfe6ff' : '#ff8a3a', { spread: 0.35, life: heavy ? 0.26 : 0.18 });
     this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, cool ? '#7ab8ff' : '#ff5a2a', { spread: 0.6, life: 0.16 });
     this.sparks.emit(hitAt, heavy ? 14 : 6, 2.5, cool ? '#bfe0ff' : '#ffb070', { size: 0.03, life: 0.5, grav: 3 });
-    if (cool) { const L = heavy ? 1.3 : 0.9, a = hitAt.clone().addScaledVector(sw, -L), e = hitAt.clone().addScaledVector(sw, L); this.bolts.spawn(() => a, () => e, { life: heavy ? 0.1 : 0.07, w: heavy ? 0.05 : 0.035, jag: 0.01, branch: 0 }); this.glints.spawn(() => hitAt, '#ffffff', heavy ? 0.55 : 0.4, 0.06); }
+    if (cool && !this.bd) { const L = heavy ? 1.3 : 0.9, a = hitAt.clone().addScaledVector(sw, -L), e = hitAt.clone().addScaledVector(sw, L); this.bolts.spawn(() => a, () => e, { life: heavy ? 0.1 : 0.07, w: heavy ? 0.05 : 0.035, jag: 0.01, branch: 0 }); this.glints.spawn(() => hitAt, '#ffffff', heavy ? 0.55 : 0.4, 0.06); }
     else this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
-    this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.palmBurst(hitAt.clone(), true); }
+    if (!this.bd) this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.palmBurst(hitAt.clone(), true); }
     if (m.id === 'FC' && this.hero.id === 'hound') { this.sfx.play('zap', 1.2); for (let i = 0; i < 5; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.6 + Math.random() * 0.9)); this.bolts.spawn(() => hitAt, () => e, { life: 0.1 + Math.random() * 0.06, w: 0.045, jag: 0.25, branch: 0.6 }); } this.palmLight.position.copy(hitAt); this.palmLight.intensity = 10; }
     if (m.id === 'CH' && this.hero.id === 'hound') { this.sfx.play('stormHit'); this.eng.dip(0.25, 0.14); for (let i = 0; i < 7; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.8 + Math.random() * 1.2)); this.bolts.spawn(() => hitAt, () => e, { life: 0.12 + Math.random() * 0.08, w: 0.06, jag: 0.25, branch: 0.7 }); } }
     this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
     this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
     this.bossFlash = Math.max(this.bossFlash, 1); b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
     if (m.id === 'SEV' && this.hero.id === 'hound') this.sevBurst(hitAt.clone(), sw.clone());
-    if (m.id === 'SEV') { this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge('SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
+    if (m.id === 'SEV') { if (!this.bd) this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge(this.bd ? 'ERASED' : 'SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
     if (res === 'phase') this.eng.addHitstop(0.18);
     if (res === 'dead') { this.eng.addHitstop(0.3); impactFrame(this.canvas, 45); this.hud.judge('STILLED', '#ffffff'); }
     this.fovKick = Math.max(this.fovKick, heavy ? 1.6 : 0.6);
@@ -344,7 +363,7 @@ export class Game {
     if (r === 'perfect') {
       const M = this.mods; const rr = M.tollFlash && m.red;
       p.perfectDone = true; p.stats.perfect++; p.flashUntil = now + T.FLASH_WIN * (rr ? 2 : 1); p.focus = Math.min(p.maxFocus, p.focus + (10 + (rr ? 20 : 0)) * M.focusGain);
-      this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.sfx.duck(0.35, 0.8); const cool = this.hero.id === 'hound'; this.hud.judge('FLASH', cool ? '#cfe6ff' : '#ffc48a', true);
+      this.bd?.deflect(true); this.eng.dip(0.22, 0.32); this.sfx.play('perfect'); this.sfx.duck(0.35, 0.8); const cool = this.hero.id === 'hound'; this.hud.judge('FLASH', cool ? '#cfe6ff' : '#ffc48a', true);
       this.ghosts.snap(0.45, 0.24); this.rings.spawn(p.pos.clone().setY(1.0), cool ? '#7ab8ff' : '#ffb36a', 0.3, 1.5, 0.18, this.axis.clone());
       if (cool) { const c = p.pos.clone().setY(1.1); for (let i = 0; i < 6; i++) { const a = c.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.35)), e = c.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.9 + Math.random() * 0.5)); this.bolts.spawn(() => a, () => e, { life: 0.12, w: 0.03, jag: 0.35, branch: 0.6 }); } this.palmLight.position.copy(c); this.palmLight.intensity = 9; }
       return;
@@ -353,6 +372,7 @@ export class Game {
       p.stats.deflects++; p.deflectOpen = -1; p.focus = Math.min(p.maxFocus, p.focus + 12 * this.mods.focusGain); p.hp = Math.min(p.maxHp, p.hp + this.mods.deflectHeal);
       p.setState('deflected'); p.anim.play('gs_blocked_impact', 0.03, 0.1);
       const at = p.blade().clone().lerp(b.blade().clone(), 0.2);
+      if (this.bd) { this.bd.deflect(false); this.sfx.play('clang', 0.5); this.arena.ring(0.25); this.eng.addHitstop(0.09); this.eng.addShake(0.25); p.push.addScaledVector(this.axis, -0.6); const r2 = b.deflected({ ...m, posture: (m.posture ?? 10) * this.mods.posture }); if (r2 === 'recoil') this.eng.addHitstop(0.03); return; }
       const bd = this.bTipV.lengthSq() > 1 ? this.bTipV.clone().normalize() : this.axis.clone().negate();
       const up = new THREE.Vector3(0, 1, 0), side = bd.clone().cross(this.axis).normalize();
       this.streaks.emit(at, bd.clone().multiplyScalar(-0.3).add(up).addScaledVector(side, 0.8), 34, 16, '#ffd38a', { spread: 0.5, life: 0.3 });
@@ -619,7 +639,7 @@ export class Game {
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
-    this.palmFx(dt); if (this.hero.id === 'hound') { this.chargeFx(dt); this.sevFx(dt);
+    this.bd?.update(dt); this.palmFx(dt); if (this.hero.id === 'hound') { this.chargeFx(dt); this.sevFx(dt);
       if (p.state === 'move' && p.move?.id === 'FC' && p.moveT < (p.move.active?.[1] ?? 0.2)) { this.palmGhostT -= dt; if (this.palmGhostT <= 0) { this.palmGhostT = 0.035; this.ghosts.snap(0.2, 0.14); } }  // flash counter: he blinks in
     }
     this.tut?.update(dt);
@@ -661,7 +681,7 @@ export class Game {
     this.arena.update(dt); this.trailP.update(dt); this.trailB.update(dt); this.sparks.update(dt); this.rings.update(dt); this.glints.update(dt); this.ghosts.update(dt);
     // post: chroma on dips
     const dip = this.eng.scaleNow < 0.9 ? 1 : 0; const ch = this.eng.chroma.offset as THREE.Vector2; ch.x += ((dip ? 0.0025 : 0) - ch.x) * Math.min(1, dt * 10); ch.y = ch.x * 0.5;
-    const sev = b.severable && p.pos.distanceTo(b.pos) < 3.6 && this.mode === 'fight';
+    const sev = b.severable && p.pos.distanceTo(b.pos) < (p.fist ? 9 : 3.6) && this.mode === 'fight';
     this.hud.update(dt, { bossHp: b.hp / b.maxHp, posture: b.posture / b.maxPosture, broken: b.state === 'broken', hp: p.hp / p.maxHp, focus: p.focus / p.maxFocus, sever: sev,
       bossVisible: this.mode !== 'title', stats: params.get('debug') ? `${this.eng.fps.toFixed(0)} fps\np:${p.state} ${p.move?.id ?? ''}\nb:${b.state} ${b.move?.id ?? ''} ph${b.phase}` : '' });
   }
