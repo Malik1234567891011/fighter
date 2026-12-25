@@ -322,6 +322,7 @@ export class Game {
     this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
     this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
     this.bossFlash = Math.max(this.bossFlash, 1); b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
+    if (m.id === 'SEV' && this.hero.id === 'hound') this.sevBurst(hitAt.clone(), sw.clone());
     if (m.id === 'SEV') { this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge('SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
     if (res === 'phase') this.eng.addHitstop(0.18);
     if (res === 'dead') { this.eng.addHitstop(0.3); impactFrame(this.canvas, 45); this.hud.judge('STILLED', '#ffffff'); }
@@ -429,6 +430,29 @@ export class Game {
       if (a.distanceTo(b) < 1.2) this.bolts.spawn(() => a, () => b, { life: 0.14, w: 0.045, jag: 0.18, branch: 0.6 });
     }
   }
+  sevDim: HTMLDivElement | null = null; sevHit = false; camLift = 0;
+  /** Sever: the world dims to the edges while the blade fills with lightning, then one huge cut */
+  sevFx(dt: number) {
+    const p = this.player, on = p.state === 'move' && p.move?.id === 'SEV', t = p.moveT, a0 = p.move?.active?.[0] ?? 0.46;
+    if (!this.sevDim) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;background:radial-gradient(ellipse at 50% 50%, rgba(4,8,22,0.45) 18%, rgba(1,2,8,0.97) 75%)'; document.body.appendChild(d); this.sevDim = d; }
+    let dim = 0;
+    if (on) {
+      if (t < a0) { dim = Math.min(1, t / a0) * 0.85; if (t < 0.05) this.sevHit = false;
+        const w = p.weapon; if (w) { bladeWorld(w, this.bladeB, this.bladeT); const k = t / a0; const B = this.bladeB.clone(), Tp = this.bladeT.clone();
+          for (let i = 0; i < 1 + (k > 0.5 ? 1 : 0); i++) { const f0 = Math.random() * 0.5, a = B.clone().lerp(Tp, f0), b = B.clone().lerp(Tp, Math.min(1, f0 + 0.3 + Math.random() * 0.5)); this.bolts.spawn(() => a, () => b, { life: 0.06, w: 0.02 + k * 0.03, jag: 0.45, branch: 0.6 }); }
+          this.palmLight.position.copy(B.lerp(Tp, 0.6)); this.palmLight.intensity = Math.max(this.palmLight.intensity, 2 + k * 8); } }
+      else dim = this.sevHit ? Math.max(0, 0.85 - (t - a0) * 3) : Math.max(0, 0.85 - (t - a0) * 6);
+    }
+    const cur = +(this.sevDim.style.opacity || 0); this.sevDim.style.opacity = String(on ? dim : Math.max(0, cur - dt * 4));
+  }
+  sevBurst(at: THREE.Vector3, sw: THREE.Vector3) {
+    this.sevHit = true; const V = () => new THREE.Vector3();
+    const L = 3.2, a = at.clone().addScaledVector(sw, -L), e = at.clone().addScaledVector(sw, L);
+    this.bolts.spawn(() => a, () => e, { life: 0.22, w: 0.09, jag: 0.012, branch: 0 });            // the cut: one long white line through him
+    this.bolts.spawn(() => a, () => e, { life: 0.16, w: 0.04, jag: 0.06, branch: 0.5 });
+    for (let i = 0; i < 14; i++) { const end = at.clone().add(V().randomDirection().multiplyScalar(1.2 + Math.random() * 2.2)); this.bolts.spawn(() => at, () => end, { life: 0.15 + Math.random() * 0.15, w: 0.06, jag: 0.25, branch: 0.7 }); }
+    this.palmLight.position.copy(at); this.palmLight.intensity = 18; this.fovKick = Math.max(this.fovKick, 6);
+  }
   chargedBurst() {
     const p = this.player, w = p.weapon!; bladeWorld(w, this.bladeB, this.bladeT); const tip = this.bladeT.clone(), mid = this.bladeB.clone().lerp(tip, 0.5);
     this.glints.spawn(() => tip, '#e6f2ff', 0.5, 0.18, DOT()); this.rings.spawn(p.pos.clone().setY(0.05), '#7ab8ff', 0.3, 1.8, 0.3);
@@ -478,6 +502,10 @@ export class Game {
       const ks = THREE.MathUtils.clamp((Math.abs(fx) - 1.2) / 2.0, 0, 1) * (1 - kr); this.sideK += (ks - this.sideK) * Math.min(1, dt * 8);
       const side = fx > 0 ? HB.SIDE_R : HB.SIDE_L; const base: any = {}; mixKey(base, HB.CARRY_K, side, this.sideK);
       for (const k of AN.CARRY.keys) mixKey(k, base, HB.NRUN_K, this.runK);
+    }
+    if (p.state === 'move' && p.move?.id === 'SEV' && this.hero.id === 'hound') {  // the AI leap goes 4 m up: flatten it so the camera keeps him
+      const pv = p.model.bones.get('pelvis'); if (pv && pv.parent) { p.model.root.updateMatrixWorld(true); const w = pv.getWorldPosition(new THREE.Vector3()); const base = p.model.root.position.y + 0.63;
+        if (w.y > base) { w.y = base + (w.y - base) * 0.45; pv.parent.worldToLocal(w); pv.position.copy(w); p.model.root.updateMatrixWorld(true); } }
     }
     if (this.offArm) { const o = this.offArm; if (o.fresh) { o.bones.forEach((b, i) => o.cache[i].copy(b.quaternion)); o.handR.copy(this.rig.B.hand_r.quaternion); o.fresh = false; }
       o.bones.forEach((b, i) => b.quaternion.copy(o.cache[i])); this.rig.B.hand_r.quaternion.copy(o.handR); p.model.root.updateMatrixWorld(true);
@@ -540,7 +568,7 @@ export class Game {
     p.model.spring?.update(dt); b.model.spring?.update(dt);
     { const pt = p.blade(), bt = b.blade(); if (dt > 0) { this.pTipV.lerp(pt.clone().sub(this.pTip).divideScalar(dt), 0.6); this.bTipV.lerp(bt.clone().sub(this.bTip).divideScalar(dt), 0.6); } this.pTip.copy(pt); this.bTip.copy(bt); }
     this.streaks.update(dt);
-    this.palmFx(dt); if (this.hero.id === 'hound') this.chargeFx(dt);
+    this.palmFx(dt); if (this.hero.id === 'hound') { this.chargeFx(dt); this.sevFx(dt); }
     this.tut?.update(dt);
     // camera: behind the player on the lock axis, slight right shoulder, looking past the player to the boss
     const pp = p.model.root.position, bp = b.model.root.position;
@@ -553,8 +581,9 @@ export class Game {
     const back = 3.8 + Math.min(dist, 10) * 0.16 + close * 0.5;
     const want = pp.clone().addScaledVector(f, -back).addScaledVector(right, 1.5 + close * 1.3).setY(1.75 + Math.min(dist, 10) * 0.07 + close * 0.25);
     const lim = 15; const r = Math.hypot(want.x, want.z); if (r > lim) { want.x *= lim / r; want.z *= lim / r; }
-    this.camPos.lerp(want, Math.min(1, dt * 10));
-    const look = pp.clone().setY(1.3).lerp(bp.clone().setY(1.6), Math.min(0.62, 0.45 + dist * 0.03));
+    want.y += this.camLift * 0.8; this.camPos.lerp(want, Math.min(1, dt * 10));
+    { const pv = p.model.bones.get('pelvis'); const lift = pv ? Math.max(0, pv.getWorldPosition(new THREE.Vector3()).y - pp.y - 0.95) : 0; this.camLift += (lift - this.camLift) * Math.min(1, dt * (lift > this.camLift ? 12 : 6)); }  // follow airborne moves (sever leap) up
+    const look = pp.clone().setY(1.3 + this.camLift * 0.95).lerp(bp.clone().setY(1.6), Math.min(0.62, 0.45 + dist * 0.03));
     this.camLook.lerp(look, Math.min(1, dt * 12));
     // backlight: the rim sits beyond the boss, facing the camera, so both fighters get an edge against the dark
     this.arena.rim.position.copy(bp).addScaledVector(f, 9).setY(3.2).addScaledVector(right, -3); this.arena.rim.target.position.copy(pp).lerp(bp, 0.5).setY(1.2);
@@ -564,7 +593,7 @@ export class Game {
     // debug: camera fixed relative to the player's facing [right, up, fwd, lookY] for showreels
     const cr = (window as any).__camRel as number[] | null;
     if (cr) { const q = p.model.root.getWorldQuaternion(new THREE.Quaternion()); const o = new THREE.Vector3(-cr[0], cr[1], cr[2]).applyQuaternion(q); cam.position.copy(pp).add(o); cam.lookAt(pp.x, cr[3] ?? 1.1, pp.z); }
-    this.fovKick *= Math.exp(-dt * 8); cam.fov = 38 - this.fovKick; cam.updateProjectionMatrix();
+    this.fovKick *= Math.exp(-dt * 8); cam.fov = 38 - this.fovKick + Math.min(this.camLift, 3) * 3; cam.updateProjectionMatrix();
     const cb = (window as any).__camBone as [string, number, number, number] | null;  // debug: [bone, right, up, fwd] in the hero's frame, looking at the bone
     if (cb) { const bp = p.model.bones.get(cb[0])!.getWorldPosition(new THREE.Vector3()); const q = p.model.root.getWorldQuaternion(new THREE.Quaternion()); cam.position.copy(bp).add(new THREE.Vector3(-cb[1], cb[2], cb[3]).applyQuaternion(q)); cam.lookAt(bp); cam.fov = 30; cam.updateProjectionMatrix(); }
     // flashes
