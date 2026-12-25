@@ -48,7 +48,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'sel_kisame', yaw: -0.25,
     arms: 'Scaled blade', style: 'Two hands · water', blurb: 'All teeth and grin. His bandaged blade does not cut, it shaves; and when he is tired of land he brings the sea with him.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Shaving string'], ['L', 'Crushing swing'], ['hold L', 'Tidal wall'], ['I', 'Shark Bomb']], sig: ['SHARK BOMB', 'A shark of water as big as a boat, thrown down the arena.'] },
-  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'sel_drole3', yaw: 0.25, size: 0.62, lift: [-0.12, -0.3],
+  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'gs_pose_idle', yaw: 0.2, size: 0.62, lift: [0, 0.05],
     arms: 'Earth', style: 'Four fists · stone', blurb: 'A king of giants who fights with his fists and lets the earth do the rest. When he strikes the floor, the floor strikes back.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Hook string'], ['L', 'Rock spikes'], ['hold L', 'Stone pillars'], ['I', 'Gaia Rupture']], sig: ['GAIA RUPTURE', 'He charges, and the ground rips open behind him in a wave of stone.'] },
 ];

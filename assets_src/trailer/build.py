@@ -43,8 +43,8 @@ t = now(); vo(t + 0.4, 'l3')
 for c in 'abcdefghij': still(f'{C}/../trsel/{c}.jpg', 0.22, 1.0, 1.05)
 fx(t, 'flash_0', -10)
 # ---- 4. one landed hit per hero, alternating arenas
-win = [('ashe_warden', 3.85), ('unblessed', 3.75), ('boundless_warden', 4.2), ('captain', 3.75), ('admiral_warden', 3.75),
-       ('hound_warden', 4.0), ('shadow_warden', 3.95), ('shark', 3.8), ('giant_warden', 4.3), ('flame', 2.25)]
+win = [('ashe_warden', 3.85), ('unblessed', 3.75), ('boundless_warden', 4.32), ('captain', 3.75), ('admiral_warden', 3.75),
+       ('hound_warden', 4.0), ('shadow_warden', 3.95), ('shark', 3.8), ('giant_warden', 4.3), ('flame', 2.45)]
 for i, (h, s0) in enumerate(win):
     t = now(); clip(h, s0, 0.62); fx(t + 0.0, 'swing_h_0' if i % 2 else 'swing_c_0', -13); fx(t + 0.2, 'hit_h_0' if i % 2 else 'hit_h_1', -9)
 # ---- 5. "Read every strike." lit deflects -> "Break their guard." BROKEN
