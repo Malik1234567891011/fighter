@@ -4,6 +4,7 @@ import { Input } from '../core/Input';
 import { loadClipPack } from '../anim/Clips';
 import { loadYaw } from '../anim/Yaw';
 import { applyLook, pocketHands } from './Look';
+import { addEyes } from '../fx/Eyes';
 import { HeroModel } from '../anim/Hero';
 import { Arena } from '../world/Arena';
 import { Player, T, KINDLING } from './Player';
@@ -125,6 +126,7 @@ export class Game {
     eng.scene.add(this.player.model.root);
     const darkT = this.hero.darkTrail ?? this.hero.id === 'unblessed'; this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : heavy ? 0.16 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : heavy ? 0.12 : 0.3, darkT);
     applyLook(this.player.model, this.hero.id, fist, this.rimK);
+    if (this.hero.id === 'flame') addEyes(this.player.model);
     if (this.kit === 'hound' || fist) {
       this.heroLight = new THREE.PointLight('#cfe0ff', 1.6, 4.5, 1.6); eng.scene.add(this.heroLight);
     }

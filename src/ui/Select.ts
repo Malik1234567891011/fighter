@@ -5,6 +5,7 @@ import { loadClipPack } from '../anim/Clips';
 import { applyLook, pocketHands } from '../game/Look';
 import { SABRE_OFF } from '../game/Captain';
 import { SH_KATANA } from '../game/Shadow';
+import { addEyes } from '../fx/Eyes';
 import { makeKatana, makeNinjato, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -39,7 +40,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shadow', model: 'shadow', name: 'THE NIGHT CAPTAIN', epithet: 'surpass your limits, right here, right now', color: '#9a6bff', color2: '#e0d0ff', weapon: 'dark', idle: 'ub_idle', yaw: -0.25,
     arms: 'Katana', style: 'Two hands · darkness', blurb: 'A huge, bored man who would rather be anywhere else. His blade drinks the light around it; whatever it cuts stays cut, even the space in between.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Katana string'], ['L', 'Iai draw'], ['hold L', 'Dark crescent'], ['I', 'Dimension Slash']], sig: ['DIMENSION SLASH', 'One draw. A black line opens across the arena, and space itself parts along it.'] },
-  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff6a1a', color2: '#ffe0b8', weapon: 'fire', idle: 'box_idle', yaw: -0.3,
+  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff6a1a', color2: '#ffe0b8', weapon: 'fire', idle: 'fight_idle_bounce', yaw: -0.15,
     arms: 'Fire', style: 'Fists · flame', blurb: 'He yawns through every briefing. Then the fire starts, and nobody on either side of it can keep up with him.',
     stats: [4, 4, 4, 3], diff: 1, moves: [['J', 'Strike string'], ['L', 'Fire blast'], ['hold L', 'Falling flame'], ['I', 'Flame Jet']], sig: ['FLAME JET', 'Fire bursts from his heels and he arrives as a burning kick.'] },
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'ub_idle', yaw: -0.25,
@@ -150,6 +151,7 @@ export class CharSelect {
       if (info.weapon === 'cleaver') { const w = makeCleaver(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'ninjato') { attachWeapon(hero, makeNinjato(), clips, 'gs_idle', 0.3); f = new Fist(hero, 'r', 1); }
       if (info.weapon === 'dark') { const w = makeKatana(SH_KATANA); f = new Fist(hero, 'r', 1, [1.1, 1.25, 0.9]); f2 = new Fist(hero, 'l', 1, [1.1, 1.25, 0.9]); gripCleaver(hero, w, f, f2); blade = w.obj; }
+      if (info.id === 'flame') addEyes(hero);
       if (info.weapon === 'fire' || info.weapon === 'earth') { const k = info.weapon === 'earth' ? 1.15 : 0.9; f = new Fist(hero, 'r', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); }
       if (info.weapon === 'samehada') { const w = makeSamehada(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'sabre') { const w = makeSabre(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); }

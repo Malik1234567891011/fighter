@@ -64,6 +64,13 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                   outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.3; }
                 #include <opaque_fragment>`); }; }
+          if (heroId === 'flame') { // the kimono coat is navy, not black: push blue-ish texels to a clear navy; a warm fire edge on the silhouette
+            o.material.onBeforeCompile = (sh: any) => {
+              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                { vec3 c = diffuseColor.rgb; float blu = smoothstep(0.005, 0.04, c.b - max(c.r, c.g * 0.9)); diffuseColor.rgb = mix(c, vec3(0.07, 0.1, 0.26) + c * 0.6, blu); }`)
+                .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+                  outgoingLight += vec3(1.0, 0.45, 0.15) * fr * 0.22; }
+                #include <opaque_fragment>`); }; }
           if (heroId === 'admiral') { // the suit is lemon yellow, not khaki: lift the yellow cloth, keep shirt/tie/hair, and give him a warm gold edge
             o.material.onBeforeCompile = (sh: any) => {
               sh.vertexShader = 'varying vec3 vBP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP = position;');
