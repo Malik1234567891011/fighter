@@ -66,7 +66,9 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
           if (heroId === 'giant') { // the anime teal is deeper and cooler than the texture's: darken the bright teal skin a touch
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-                { vec3 c = diffuseColor.rgb; float teal = smoothstep(0.03, 0.12, min(c.g, c.b) - c.r); diffuseColor.rgb = mix(c, c * vec3(0.62, 0.78, 0.92), teal); }`)
+                { vec3 c = diffuseColor.rgb; float teal = smoothstep(0.03, 0.12, min(c.g, c.b) - c.r); diffuseColor.rgb = mix(c, c * vec3(0.62, 0.78, 0.92), teal);
+                  // Tripo bakes the painted muscle shading in faintly: stretch the skin's luminance so pecs/abs/arms read
+                  float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb *= mix(1.0, clamp(0.35 + 1.9 * smoothstep(0.02, 0.32, l), 0.45, 1.6), teal); }`)
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
                   outgoingLight += vec3(0.75, 0.85, 0.7) * fr * 0.22; }
                 #include <opaque_fragment>`); }; }
