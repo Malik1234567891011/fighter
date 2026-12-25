@@ -395,6 +395,7 @@ export class Game {
     const charge = THREE.MathUtils.clamp(t / 0.3, 0, 1);
     this.palmLight.position.copy(hp); this.palmLight.intensity = (2 + charge * 9) * (0.7 + 0.3 * Math.random()) * (t < 0.42 ? 1 : Math.max(0, 1 - (t - 0.42) * 5));
     if (t < 0.42) {
+      this.zap(dt, 10 + charge * 14, 0.6 + charge * 0.6);
       const n = 1 + Math.floor(charge * 2.5 + Math.random());  // crackle: short arcs leaping off the hand, longer as it charges
       for (let i = 0; i < n; i++) { const r = 0.12 + charge * 0.38 * Math.random(); const off = V().randomDirection().multiplyScalar(r); this.bolts.spawn(at, () => at().add(off), { life: 0.05 + Math.random() * 0.04, w: 0.025 + charge * 0.02, jag: 0.35, branch: 0.6 }); }
       if (fore && Math.random() < 0.5) this.bolts.spawn(() => fore.getWorldPosition(V()), at, { life: 0.06, w: 0.02, jag: 0.3, branch: 0.3 });
@@ -409,7 +410,8 @@ export class Game {
     }
     if (t >= 0.38 && t - dt < 0.38 && !this.palmWhiff) { this.palmWhiff = true; this.palmBurst(hp, false); }  // missed: still discharges forward
   }
-  bladeB = new THREE.Vector3(); bladeT = new THREE.Vector3(); tipHist: THREE.Vector3[] = [];
+  bladeB = new THREE.Vector3(); bladeT = new THREE.Vector3(); tipHist: THREE.Vector3[] = []; zapT = 0;
+  zap(dt: number, rate: number, k = 1) { this.zapT -= dt; if (this.zapT <= 0) { this.zapT = (0.5 + Math.random()) / rate; this.sfx.play('zap', k); } }
   /** held heavy: the blade fills with lightning while he coils, and the release drags an arc behind the edge */
   chargeFx(dt: number) {
     const p = this.player, w = p.weapon; if (!w) return; const V = () => new THREE.Vector3();
@@ -418,7 +420,7 @@ export class Game {
     p.model.root.updateMatrixWorld(true); bladeWorld(w, this.bladeB, this.bladeT);
     const B = this.bladeB.clone(), Tp = this.bladeT.clone(); const along = (f: number) => B.clone().lerp(Tp, f);
     if (charging) {
-      const k = THREE.MathUtils.clamp(p.chargeT / T.CHARGE_MAX, 0, 1);
+      const k = THREE.MathUtils.clamp(p.chargeT / T.CHARGE_MAX, 0, 1); this.zap(dt, 5 + k * 14, 0.4 + k * 0.7);
       const n = (Math.random() < 0.4 + k * 0.6 ? 1 : 0) + (k > 0.6 ? 1 : 0);
       for (let i = 0; i < n; i++) { const f0 = 0.15 + Math.random() * 0.5, f1 = Math.min(1, f0 + 0.25 + Math.random() * 0.4); const a = along(f0), b = along(f1); this.bolts.spawn(() => a, () => b, { life: 0.05 + Math.random() * 0.04, w: 0.018 + k * 0.022, jag: 0.5, branch: 0.4 + k * 0.4 }); }
       if (k > 0.35 && Math.random() < k * 0.35) { const a = along(0.4 + Math.random() * 0.6); const e = a.clone().add(V().randomDirection().multiplyScalar(0.2 + k * 0.4)); this.bolts.spawn(() => a, () => e, { life: 0.05, w: 0.02, jag: 0.4, branch: 0.5 }); }
@@ -438,7 +440,7 @@ export class Game {
     if (!this.sevDim) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;background:radial-gradient(ellipse at 50% 50%, rgba(4,8,22,0.45) 18%, rgba(1,2,8,0.97) 75%)'; document.body.appendChild(d); this.sevDim = d; }
     let dim = 0;
     if (on) {
-      if (t < a0) { dim = Math.min(1, t / a0) * 0.85; if (t < 0.05) this.sevHit = false;
+      if (t < a0) { dim = Math.min(1, t / a0) * 0.85; if (t < 0.05) this.sevHit = false; this.zap(dt, 8 + 16 * t / a0, 0.5 + t / a0);
         const w = p.weapon; if (w) { bladeWorld(w, this.bladeB, this.bladeT); const k = t / a0; const B = this.bladeB.clone(), Tp = this.bladeT.clone();
           for (let i = 0; i < 1 + (k > 0.5 ? 1 : 0); i++) { const f0 = Math.random() * 0.5, a = B.clone().lerp(Tp, f0), b = B.clone().lerp(Tp, Math.min(1, f0 + 0.3 + Math.random() * 0.5)); this.bolts.spawn(() => a, () => b, { life: 0.06, w: 0.02 + k * 0.03, jag: 0.45, branch: 0.6 }); }
           this.palmLight.position.copy(B.lerp(Tp, 0.6)); this.palmLight.intensity = Math.max(this.palmLight.intensity, 2 + k * 8); } }

@@ -110,6 +110,10 @@ export class Sfx {
       case 'sever': this.sample(t, 'sever', 1.0 * k, [0.98, 1.02], 0.45); this.sub(t, 70, 28, 0.9, 1.0 * k); break;
       case 'step': this.sample(t, 'step', 0.35 * k, [0.9, 1.1], 0.08); break;
       case 'charge': this.riser(t, 0.12 * k); break;
+      case 'zap': {  // electric crackle: a few sharp noise pops + a short buzz
+        const n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) this.tick(t + Math.random() * 0.05, (0.08 + Math.random() * 0.14) * k, 2500 + Math.random() * 5000);
+        const o = this.ctx.createOscillator(); o.type = 'square'; o.frequency.value = 90 + Math.random() * 60; const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 1.5;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.05 * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 + Math.random() * 0.04); o.connect(f).connect(g).connect(this.master); o.start(t); o.stop(t + 0.1); break; }
       case 'sheathe': this.sample(t, 'sheathe', 0.8 * k, [1, 1], 0.3); break;
       case 'roar': this.sample(t, 'roar', 1.0 * k, [0.95, 1], 0.5); break;
       case 'bossDie': this.sample(t, 'boss_die', 1.0 * k, [1, 1], 0.5); break;
