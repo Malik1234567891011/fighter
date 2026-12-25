@@ -82,6 +82,16 @@ export class Sfx {
     const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
     s.connect(hp).connect(g).connect(this.master); s.start(t, Math.random() * 0.5); s.stop(t + 0.04);
   }
+  /** distant thunder: a crack, then a rolling low rumble that swells and dies (filtered noise, nothing sampled) */
+  private thunder(t: number, vol: number) {
+    const c = this.ctx, mk = (f: number, type: BiquadFilterType, q = 0.7) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; const lp = mk(160, 'lowpass'), lp2 = mk(300, 'lowpass');
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.25); g.gain.linearRampToValueAtTime(vol * 0.55, t + 0.9); g.gain.linearRampToValueAtTime(vol * 0.8, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.2);
+    lp.frequency.setValueAtTime(320, t); lp.frequency.exponentialRampToValueAtTime(90, t + 4);
+    s.connect(lp).connect(lp2).connect(g).connect(this.master); g.connect(this.verbIn); s.start(t, Math.random() * 0.5); s.stop(t + 4.3);
+    const k = c.createBufferSource(); k.buffer = this.noiseBuf; const bp = mk(1400, 'bandpass', 0.6); const kg = c.createGain(); kg.gain.setValueAtTime(vol * 0.35, t); kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    k.connect(bp).connect(kg).connect(this.master); kg.connect(this.verbIn); k.start(t, Math.random() * 0.5); k.stop(t + 0.4);
+  }
   private riser(t: number, vol: number) {
     const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.5);
     const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 4;
@@ -118,6 +128,7 @@ export class Sfx {
       case 'bdVoid': this.sample(t, 'bd_void', 0.9 * k, [1, 1], 0.7); break;
       case 'bdStill': this.sample(t, 'bd_still', 0.9 * k, [0.97, 1.05], 0.4); break;
       case 'bdBlink': this.sample(t, 'bd_blink', 0.9 * k, [0.95, 1.08], 0.2); break;
+      case 'thunder': this.thunder(t + 0.25 + Math.random() * 0.8, 0.5 * k); break;
       case 'dodge': this.sample(t, 'dash', 0.7 * k, [0.95, 1.1], 0.1); break;
       case 'perfect': this.sample(t, 'flash', 0.9 * k, [1, 1], 0.5); break;
       case 'hurt': this.sample(t, 'hurt', 0.9 * k, [0.94, 1.04], 0.15); this.sub(t, 100, 45, 0.18, 0.6 * k); break;

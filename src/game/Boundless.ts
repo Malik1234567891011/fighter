@@ -146,9 +146,7 @@ export class BoundlessFx {
     this.voidEl.style.opacity = String(Math.min(1, this.voidK) * 0.0);
     const dmm = this.dome.material as THREE.ShaderMaterial; dmm.uniforms.uA.value = Math.min(1, this.voidK); dmm.uniforms.uT.value = this.t; this.dome.visible = this.voidK > 0.01;
     this.dome.position.set(0, 0, 0);
-    const inVoid = this.voidK > 0.5; if (inVoid !== this.voidHid) { this.voidHid = inVoid;  // only the floor and the two of them remain
-      for (const o of this.g.arena.group.children) { const P = o.position; if ((o as THREE.Light).isLight || o === (this.g.arena as any).pool?.target || (o as any).isObject3D && o.type === "Object3D") continue; if (Math.hypot(P.x, P.z) > 10.2 || P.y > 4 || P.y < -0.4 || (o as THREE.Mesh).isMesh && ((o as THREE.Mesh).geometry as THREE.BufferGeometry).boundingSphere?.radius! > 30) o.visible = !inVoid; }
-      this.g.eng.scene.fog = inVoid ? null : this.fog; }
+    this.g.arena.setVoid(this.voidK > 0.5);
   }
   fwd() { return this.b.pos.clone().sub(this.p.pos).setY(0).normalize(); }
 

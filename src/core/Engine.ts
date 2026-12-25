@@ -11,7 +11,7 @@ export class Engine {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 300);
   composer: EffectComposer;
-  bloom: BloomEffect;
+  bloom: BloomEffect; tone!: ToneMappingEffect;
   chroma: ChromaticAberrationEffect;
   vignette: VignetteEffect;
   /** seconds of simulated time since start (the game clock; frozen during hitstop) */
@@ -40,7 +40,7 @@ export class Engine {
     this.bloom = new BloomEffect({ intensity: 0.6, luminanceThreshold: 0.92, luminanceSmoothing: 0.25, mipmapBlur: true, radius: 0.7 });
     this.chroma = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.2 });
     this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.62 });
-    const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
+    const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX }); this.tone = tone;
     this.composer.addPass(new EffectPass(this.camera, this.bloom, tone, this.vignette));
     this.composer.addPass(new EffectPass(this.camera, this.chroma));
     this.composer.addPass(new EffectPass(this.camera, new SMAAEffect()));

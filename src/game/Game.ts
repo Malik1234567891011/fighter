@@ -58,7 +58,7 @@ export class Game {
 
   async init() {
     const { eng } = this;
-    this.arena = new Arena(eng.scene, eng.renderer);
+    this.arena = new Arena(eng.scene, eng.renderer, eng.bloom, eng.tone);
     const clips = await loadClipPack('assets/anim/all');
     const hid = params.get('hero') || localStorage.getItem('nb_hero') || 'ashe';
     this.hero = HEROES.find(h => h.id === hid && h.ready) ?? HEROES[0];
@@ -152,7 +152,7 @@ export class Game {
     this.floor = i; this.boss = this.bosses[i]; this.trailB = this.trailsB[i];
     this.eng.scene.add(this.boss.model.root);
     this.hud.setBoss(this.boss.name, this.boss.title);
-    const md = this.boss.def.mood ?? ['#b8c4e0', 1.3, '#ffc89a']; this.arena.setMood(md[0], md[1], md[2]);
+    this.arena.setStage(this.boss.def.id); this.arena.onThunder = () => this.sfx.play('thunder', 1);
     this.boss.allow = null; this.boss.hpFloor = 0;
     this.reset();
     this.hud.setTitleGo(this.floor === 0 ? 'PRESS J TO BEGIN THE LESSON' : 'PRESS J TO BEGIN &nbsp;·&nbsp; T FOR THE LESSON');
@@ -193,6 +193,7 @@ export class Game {
     if (e.code === 'Escape' && this.mode === 'fight') { this.paused = !this.paused; this.eng.paused = this.paused; this.hud.show('pause', this.paused); }
   }
   reset() {
+    this.arena.phase(1);
     const p = this.player, b = this.boss;
     p.pos.set(0, 0, -5.5); p.yaw = 0; p.hp = p.maxHp; p.focus = 30; p.state = 'free'; p.st = 0; p.move = null; p.push.set(0, 0, 0); p.flashUntil = -9; p.invulnUntil = -9; p.deflectOpen = -1;
     p.stats = { deflects: 0, perfect: 0, hits: 0, taken: 0, blocks: 0 };
@@ -222,7 +223,7 @@ export class Game {
     b.onEvent = (e, m?: MoveDef) => {
       if (e === 'glint' && m) { this.glints.spawn(() => b.blade().clone(), m.red ? '#ff2a2a' : '#ffffff', m.red ? 1.1 : 0.75, m.red ? 0.5 : 0.36); this.sfx.play(m.red ? 'glintR' : 'glintW'); if (m.red) this.rings.spawn(b.pos.clone().setY(0.03), '#ff2020', 0.5, 4.2, 0.5); }
       if (e === 'start' && m?.sfx) setTimeout(() => this.sfx.play('oar', m.red ? 1.2 : 1), Math.max(0, ((m.trail?.[0] ?? 0) - 0.02) * 1000 / b.moveSpeed));
-      if (e === 'roar') { this.sfx.duck(0.2, 1.6); this.sfx.play('roar'); this.sfx.play('bell', 1); this.arena.ring(1.6); this.eng.addShake(0.6); this.rings.spawn(b.pos.clone().setY(0.05), '#ff7a33', 0.5, 9, 0.9); this.hud.judge('THE SECOND TOLL', '#ffb07a'); this.bossGlow = 1; }
+      if (e === 'roar') { if (b.phase === 2) this.arena.phase(2); this.sfx.duck(0.2, 1.6); this.sfx.play('roar'); this.sfx.play('bell', 1); this.arena.ring(1.6); this.eng.addShake(0.6); this.rings.spawn(b.pos.clone().setY(0.05), '#ff7a33', 0.5, 9, 0.9); this.hud.judge('THE SECOND TOLL', '#ffb07a'); this.bossGlow = 1; }
       if (e === 'broken') { this.tut?.ev('broken'); this.sfx.play('break'); this.arena.ring(1.2); this.hud.judge('BROKEN', '#ffffff'); this.eng.addHitstop(0.11); this.streaks.emit(b.pos.clone().setY(1.3), new THREE.Vector3(0, 1, 0), 50, 9, '#ffb070', { spread: 1, life: 0.35 }); this.eng.addShake(0.8); this.rings.spawn(b.pos.clone().setY(0.04), '#ffa060', 0.4, 3.2, 0.35); }
       if (e === 'dead') { this.sfx.play('bossDie'); this.sfx.play('bell', 1.1); this.arena.ring(2); }
     };
