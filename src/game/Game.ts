@@ -3,6 +3,7 @@ import { Engine } from '../core/Engine';
 import { Input } from '../core/Input';
 import { loadClipPack } from '../anim/Clips';
 import { loadYaw } from '../anim/Yaw';
+import { applyLook } from './Look';
 import { HeroModel } from '../anim/Hero';
 import { Arena } from '../world/Arena';
 import { Player, T, KINDLING } from './Player';
@@ -92,38 +93,8 @@ export class Game {
       this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); if (this.hero.oneHand) { this.rig.hero.root.updateMatrixWorld(true); const sh = this.rig.B.upperarm_r.getWorldPosition(new THREE.Vector3()).y - this.rig.hero.root.getWorldPosition(new THREE.Vector3()).y; this.rig.scale = THREE.MathUtils.clamp(sh / 1.45, 0.6, 1.3); this.rig.headLock = 0.85; } a.stop(); tmp.uncacheRoot(h.model); }
     eng.scene.add(this.player.model.root);
     this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : 0.3);
-    const look = new URLSearchParams(location.search).get('look') ?? (this.hero.id === 'hound' || fist ? 'toon_ink' : '');
-    if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
-      const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
-      grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
-      const meshes: any[] = []; this.player.model.model.traverse((o: any) => { if (o.isMesh) meshes.push(o); });
-      for (const o of meshes) {
-        if (look.includes('toon') && o.material.isMeshStandardMaterial) { const m = o.material; o.material = new THREE.MeshToonMaterial({ map: m.map ?? null, color: m.color.clone(), gradientMap: grad, normalMap: fist ? m.normalMap ?? null : null });
-          if (fist) { // his uniform is near-black: lift it to deep navy and catch a cold rim so the folds and the silhouette read
-            o.material.onBeforeCompile = (sh: any) => {
-              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-                { float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); float dk = 1.0 - smoothstep(0.0, 0.2, lum);
-                  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + vec3(0.014, 0.018, 0.04), dk);
-                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.037, 0.07), (1.0 - smoothstep(0.0, 0.045, lum)) * 0.85); }`)
-                .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
-                  outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.3; }
-                #include <opaque_fragment>`); }; } }
-        if (look.includes('ink') && o.isSkinnedMesh) {
-          this.player.model.root.updateMatrixWorld(true); const w = (look.includes('ink2') ? 0.012 : fist ? 0.0045 : 0.007) / o.getWorldScale(new THREE.Vector3()).x;
-          const ink = new THREE.MeshBasicMaterial({ color: fist ? '#0b0e1c' : '#07080d', side: THREE.BackSide });
-          ink.onBeforeCompile = (sh: any) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position) + normalize(normal) * ${w.toFixed(6)};`); };
-          const hull = new THREE.SkinnedMesh(o.geometry, ink); hull.bind(o.skeleton, o.bindMatrix); hull.frustumCulled = false; o.parent.add(hull); hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale);
-        }
-      }
-    }
-    if (this.hero.id === 'hound' || fist) { // aura: a cold fresnel edge on the body and a soft key light that travels with him
-      const rimC = new THREE.Color(fist ? '#a9c8ff' : '#8fb8ff');
-      this.player.model.model.traverse((o: any) => { if (!o.isMesh) return; for (const m of ([] as any[]).concat(o.material)) {
-        if (!m.isMeshStandardMaterial) continue;
-        m.onBeforeCompile = (sh: any) => { sh.uniforms.rimC = { value: rimC }; sh.uniforms.rimK = this.rimK;
-          sh.fragmentShader = 'uniform vec3 rimC; uniform float rimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-            '#include <emissivemap_fragment>\n float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.5); totalEmissiveRadiance += rimC * rimF * rimK;'); };
-        m.needsUpdate = true; } });
+    applyLook(this.player.model, this.hero.id, fist, this.rimK);
+    if (this.hero.id === 'hound' || fist) {
       this.heroLight = new THREE.PointLight('#cfe0ff', 1.6, 4.5, 1.6); eng.scene.add(this.heroLight);
     }
     this.sparks = new Sparks(eng.scene); this.streaks = new Streaks(eng.scene); this.rings = new Rings(eng.scene); this.glints = new Glints(eng.scene);
@@ -169,7 +140,7 @@ export class Game {
   }
   heroPick() {
     const ready = HEROES.filter(h => h.ready);
-    this.hud.setHeroPick(ready.length > 1 ? `<span style="opacity:.5">A</span> &nbsp; ${this.hero.name} &nbsp; <span style="opacity:.5">D</span><div style="font-size:11px;letter-spacing:.3em;color:#a8977c;margin-top:6px">${this.hero.techName.toUpperCase()} · I</div>` : '');
+    this.hud.setHeroPick(ready.length > 1 ? `${this.hero.name}<div style="font-size:10px;letter-spacing:.3em;color:#8a7c66;margin-top:8px">C &nbsp;TO CHANGE FIGHTER</div><div style="font-size:11px;letter-spacing:.3em;color:#a8977c;margin-top:6px">${this.hero.techName.toUpperCase()} · I</div>` : '');
   }
   newRun() { resetT(); this.mods = baseMods(); this.owned = []; this.player.maxHp = 100; this.hud.setMarks(this.owned.map(id => MARKS.find(k => k.id === id)!.name)); }
   setMode(m: Mode) {
@@ -186,10 +157,8 @@ export class Game {
       if (e.code === 'KeyJ' || e.code === 'Enter' || n >= 0) this.takeMark(this.offers[this.sel]);
       return;
     }
-    if (this.mode === 'title' && (e.code === 'KeyA' || e.code === 'KeyD')) {
-      const ready = HEROES.filter(h => h.ready); if (ready.length < 2) return;
-      const i = (ready.indexOf(this.hero) + (e.code === 'KeyD' ? 1 : ready.length - 1)) % ready.length;
-      localStorage.setItem('nb_hero', ready[i].id); location.reload(); return;
+    if (this.mode === 'title' && e.code === 'KeyC') { // back to the fighter select (it runs on boot)
+      const u = new URL(location.href); u.searchParams.delete('hero'); location.href = u.toString(); return;
     }
     if (this.mode === 'title' && e.code === 'KeyT') { this.setFloor(0); }
     if (this.mode === 'title') this.newRun();

@@ -2,7 +2,10 @@ import * as THREE from 'three';
 
 /** Loads retargeted clip packs written by tools/retarget.mjs. */
 export interface ClipInfo { clip: THREE.AnimationClip; rm: Float32Array; fps: number; frames: number; duration: number }
-export async function loadClipPack(url: string): Promise<Map<string, ClipInfo>> {
+const PACKS = new Map<string, Promise<Map<string, ClipInfo>>>();
+/** cached: the select screen and the fight share one download */
+export function loadClipPack(url: string): Promise<Map<string, ClipInfo>> { if (!PACKS.has(url)) PACKS.set(url, loadPack(url)); return PACKS.get(url)!; }
+async function loadPack(url: string): Promise<Map<string, ClipInfo>> {
   const [idx, bin] = await Promise.all([fetch(url + '.json').then(r => r.json()), fetch(url + '.bin').then(r => r.arrayBuffer())]);
   const data = new Float32Array(bin);
   const out = new Map<string, ClipInfo>();

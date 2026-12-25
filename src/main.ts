@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { loadClipPack, sampleRM } from './anim/Clips';
 import { HeroModel } from './anim/Hero';
-import { Game } from './game/Game';
+import { Game, HEROES } from './game/Game';
+import { CharSelect } from './ui/Select';
 import { makeKatana, makeBellOar, attachWeapon } from './game/Weapon';
 import { BladeRig } from './anim/BladeRig';
 import { BA } from './game/BladeAnims';
@@ -80,4 +81,18 @@ async function viewAnim() {
   (window as any).__ready = true;
 }
 if (params.get('view') === 'anim') viewAnim();
-else new Game(canvas).init().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;position:fixed;top:10px;left:10px">${e?.stack ?? e}</pre>`); });
+else boot().catch(e => { console.error(e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;position:fixed;top:10px;left:10px">${e?.stack ?? e}</pre>`); });
+
+/** fighter select first (unless a test URL picks the hero or skips the menu), then the game with that fighter */
+async function boot() {
+  const game = new Game(canvas);
+  const skip = params.get('hero') || params.get('autostart') || params.get('bot') || params.get('lab') || params.get('nosel');
+  if (!skip) {
+    const ids = HEROES.filter(h => h.ready).map(h => h.id);
+    const sel = new CharSelect(game.sfx, ids);
+    const id = await sel.run(localStorage.getItem('nb_hero') ?? undefined);
+    localStorage.setItem('nb_hero', id);
+    await game.init(); await sel.close(); return;
+  }
+  await game.init();
+}
