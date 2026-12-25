@@ -52,12 +52,26 @@ export interface BossDef {
   retort: boolean; phase2: boolean; postureRegen: number; brokenTime: number;
   trail: string; glow: string;
   mood?: [string, number, string];
+  loco?: { idle: string; fwd: string; back: string; left: string; right: string }; gripClip?: string;
 }
 export const FERRYMAN: BossDef = { id: 'ferryman', name: 'THE FERRYMAN', title: 'Keeper of the Second Bell', model: 'ferryman', scale: 1, weapon: 'oar',
   hp: 1500, moves: FERRY, patterns: FERRY_PATTERNS, speed: 1, dmgMul: 1, think: [0.45, 0.45], walk: 1.5, retort: true, phase2: true, postureRegen: 1, brokenTime: 2.6, trail: '#8aa0d8', glow: '#ff7a33' };
+/** the Warden fights with a bo staff, held two-handed at the middle: his own staff takes (AI text-to-motion), same move ids
+ *  and telegraph rules as the Ferryman so the tutorial lessons still line up. */
+const WARDEN_MOVES: Record<string, MoveDef> = {
+  ...FERRY,
+  sweep: { ...FERRY.sweep, clip: 'st_sweep', warp: [[0, 0.12], [0.5, 0.56], [0.6, 0.82], [1.35, 1.9]] },
+  s1: { ...FERRY.s1, clip: 'st_combo', warp: [[0, 0.0], [0.42, 0.2], [0.52, 0.36], [0.66, 0.56]] },
+  s2: { ...FERRY.s2, clip: 'st_combo', warp: [[0, 0.56], [0.5, 0.8], [0.6, 0.98], [1.2, 1.22]] },
+  s2fast: { ...FERRY.s2fast, clip: 'st_combo', warp: [[0, 0.56], [0.3, 0.8], [0.4, 0.98], [1.0, 1.22]] },
+  s3: { ...FERRY.s3, clip: 'st_combo', warp: [[0, 1.22], [0.46, 1.42], [0.56, 1.6], [1.3, 2.7]] },
+  slam: { ...FERRY.slam, clip: 'st_slam', warp: [[0, 0.1], [0.75, 1.0], [0.85, 1.2], [1.65, 2.5]] },
+  toll: { ...FERRY.toll, clip: 'st_spin', warp: [[0, 0.2], [0.7, 0.7], [0.88, 1.0], [1.7, 2.3]] },
+  lunge: { ...FERRY.lunge, clip: 'st_thrust', warp: [[0, 0.1], [0.5, 0.6], [0.62, 0.85], [1.3, 1.9]] },
+};
 /** floor 0: a patient teacher. Same school as the Ferryman, slowed, light hands, deep well of life. */
 export const WARDEN: BossDef = { id: 'warden', name: 'THE BELL WARDEN', title: 'Who Tests the Unrung', model: 'hv_vex', scale: 1.15, weapon: 'staff',
-  hp: 2600, moves: FERRY, patterns: [
+  hp: 2600, moves: WARDEN_MOVES, loco: { idle: 'st_idle', fwd: 'st_walk_f', back: 'st_walk_b', left: 'st_walk_l', right: 'st_walk_r' }, gripClip: 'st_idle', patterns: [
     { id: 'sweep', moves: ['sweep'], min: 0, max: 3.8, w: 3, cd: 2, phase: 1 },
     { id: 'one', moves: ['s1'], min: 0, max: 3.6, w: 3, cd: 1.5, phase: 1 },
     { id: 'str2', moves: ['s1', 's2'], min: 0, max: 3.6, w: 2, cd: 3, phase: 1 },

@@ -153,7 +153,8 @@ export function makeStaff(): Weapon {
   const cordMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#7fe0c8').multiplyScalar(1.4) });
   const pts: THREE.Vector3[] = []; for (let i = 0; i <= 40; i++) { const a = i * 0.9, y = 1.2 + i * 0.022; pts.push(new THREE.Vector3(Math.cos(a) * 0.033, y, Math.sin(a) * 0.033)); }
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.004, 4), cordMat));
-  return { obj: g, base: new THREE.Vector3(0, 1.1, 0), tip: new THREE.Vector3(0, 2.4, 0), length: 2.4, glow: [cordMat] };
+  g.children.forEach(c => { c.position.y -= 1.2; });  // held at the middle like a bo staff: the upper hand sits just above centre
+  return { obj: g, base: new THREE.Vector3(0, -0.1, 0), tip: new THREE.Vector3(0, 1.2, 0), length: 2.4, glow: [cordMat] };
 }
 
 export function attachWeapon(hero: HeroModel, w: Weapon, clips: Map<string, ClipInfo>, refClip = 'gs_idle', refT = 0.3, gripPast = 0.07, flip = false) {

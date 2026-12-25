@@ -66,8 +66,8 @@ export class Game {
     await this.player.setup(clips, ls);
     for (const def of FLOORS) {
       const b = new Boss(new HeroModel(def.model), def);
-      await b.setup(clips, { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' }, def.scale);
-      b.weapon = def.weapon === 'staff' ? makeStaff() : def.weapon === 'nodachi' ? makeNodachi() : makeBellOar(); attachWeapon(b.model, b.weapon, clips, 'gs_idle', 0.3, 0.05);
+      await b.setup(clips, def.loco ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' }, def.scale);
+      b.weapon = def.weapon === 'staff' ? makeStaff() : def.weapon === 'nodachi' ? makeNodachi() : makeBellOar(); attachWeapon(b.model, b.weapon, clips, def.gripClip ?? 'gs_idle', 0.3, 0.05);
       this.bosses.push(b); this.trailsB.push(new Trail(eng.scene, def.trail, 0.12, '#ffffff', 0.62));
     }
     this.boss = this.bosses[1];
@@ -439,6 +439,16 @@ export class Game {
       if (a.distanceTo(b) < 1.2) this.bolts.spawn(() => a, () => b, { life: 0.14, w: 0.045, jag: 0.18, branch: 0.6 });
     }
   }
+  /** a staff is attached to the right hand only: run its shaft through both hands whenever they are close enough to be holding it */
+  staffAim(b: Boss) {
+    const o = b.weapon!.obj, ud = o.userData as { q0?: THREE.Quaternion };
+    if (!ud.q0) ud.q0 = o.quaternion.clone(); o.quaternion.copy(ud.q0); o.updateMatrixWorld(true);
+    const hr = b.model.bones.get('hand_r')!.getWorldPosition(new THREE.Vector3()), hl = b.model.bones.get('hand_l')!.getWorldPosition(new THREE.Vector3());
+    const d = hl.sub(hr), len = d.length(), w = THREE.MathUtils.clamp((0.95 - len) / 0.3, 0, 1); if (w <= 0) return;
+    const q = o.getWorldQuaternion(new THREE.Quaternion()), a = new THREE.Vector3(0, 1, 0).applyQuaternion(q); d.normalize(); if (a.dot(d) < 0) d.negate();
+    const dq = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, d), w);
+    setWorldQuat(o as any, dq.multiply(q)); o.updateMatrixWorld(true);
+  }
   idlePelvis = 0; idleTwist = -0.9; spin: { th0: number; extra: number; done: number; unwind?: number } | null = null;
   private chestYaw(p: Player) { const B = p.model.bones, a = B.get('upperarm_l')!.getWorldPosition(new THREE.Vector3()), b = B.get('upperarm_r')!.getWorldPosition(new THREE.Vector3()); return Math.atan2(b.z - a.z, -(b.x - a.x)) - p.model.root.rotation.y; }
   private pelvisYaw(p: Player) { const q = p.model.bones.get('pelvis')!.getWorldQuaternion(new THREE.Quaternion()); const r = p.model.root.getWorldQuaternion(new THREE.Quaternion()).invert(); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(r.multiply(q)); return Math.atan2(f.x, f.z); }
@@ -532,6 +542,7 @@ export class Game {
     const p = this.player, b = this.boss, cam = this.eng.camera;
     p.applyVisual(alpha); b.applyVisual(alpha);
     p.model.root.updateMatrixWorld(true); b.model.root.updateMatrixWorld(true);
+    if (b.def.weapon === 'staff' && b.weapon) this.staffAim(b);
     const AN: Record<string, any> = this.hero.oneHand ? { ...BA, ...HB } : BA;
     const loco: boolean = !this.lab && !p.noRig && !p.rigWant && !!AN.CARRY && !p.move && !['hurt', 'down', 'dead'].includes(p.state as string);
     if (AN.CARRY && HB.NRUN_K) {

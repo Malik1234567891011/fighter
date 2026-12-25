@@ -1,0 +1,12 @@
+{
+ "st_idle": ["A martial arts master stands upright and calm in a bo staff guard stance, feet shoulder width apart, holding a long staff horizontally across his body with both hands near the middle, breathing slowly, shifting weight slightly.", 4],
+ "st_walk_f": ["A martial arts master walks slowly forward in an upright guarded stance, holding a long bo staff across his body with both hands near the middle, steady measured steps.", 3],
+ "st_walk_b": ["A martial arts master walks slowly backward in an upright guarded stance, holding a long bo staff across his body with both hands, steady careful steps backward.", 3],
+ "st_walk_l": ["A martial arts master side-steps slowly to his left, facing forward the whole time, upright guard stance, holding a long bo staff across his body with both hands.", 3],
+ "st_walk_r": ["A martial arts master side-steps slowly to his right, facing forward the whole time, upright guard stance, holding a long bo staff across his body with both hands.", 3],
+ "st_sweep": ["A staff fighter holding a long bo staff with both hands winds back and swings it in one wide powerful horizontal sweep from right to left at waist height, stepping into it, then returns to an upright guard.", 2.5],
+ "st_combo": ["A bo staff fighter performs a three-hit combination: a quick diagonal downward strike, a rising strike with the other end of the staff, then a strong horizontal swing, stepping forward on each, then returns to guard.", 3.5],
+ "st_slam": ["A bo staff fighter raises a long staff high overhead with both hands, pauses, then brings it crashing straight down in front of him in a powerful overhead strike, bending his knees, then slowly stands back up into guard.", 3],
+ "st_spin": ["A bo staff fighter spins his whole body around once with a long staff extended horizontally in both hands, a full 360 degree spinning sweep attack, then settles back into a low guard facing forward.", 3],
+ "st_thrust": ["A bo staff fighter steps forward and thrusts a long staff straight ahead like a spear with both hands, a fast lunging jab at chest height, then pulls back into guard.", 2.5]
+}
