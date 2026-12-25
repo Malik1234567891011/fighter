@@ -64,6 +64,11 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                   outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.3; }
                 #include <opaque_fragment>`); }; }
+          if (heroId === 'giant') { // his skin is slate blue-grey, not stone grey: cool the low-saturation light texels (skin), leave hair and cloth
+            o.material.onBeforeCompile = (sh: any) => {
+              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.3, 0.59, 0.11)); float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+                  float skin = smoothstep(0.12, 0.22, l) * (1.0 - smoothstep(0.08, 0.16, sat)); diffuseColor.rgb = mix(c, l * vec3(0.72, 0.86, 1.25), skin); }`); }; }
           if (heroId === 'flame') { // a warm fire edge on the silhouette
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);

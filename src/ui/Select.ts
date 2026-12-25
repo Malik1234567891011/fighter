@@ -7,6 +7,7 @@ import { SABRE_OFF } from '../game/Captain';
 import { SH_KATANA } from '../game/Shadow';
 import { addEyes } from '../fx/Eyes';
 import { Orb } from '../fx/Orb';
+const WHITE = new THREE.Color('#ffffff');
 import { makeKatana, makeNinjato, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -41,7 +42,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shadow', model: 'shadow', name: 'THE NIGHT CAPTAIN', epithet: 'surpass your limits, right here, right now', color: '#9a6bff', color2: '#e0d0ff', weapon: 'dark', idle: 'ub_idle', yaw: -0.25,
     arms: 'Katana', style: 'Two hands · darkness', blurb: 'A huge, bored man who would rather be anywhere else. His blade drinks the light around it; whatever it cuts stays cut, even the space in between.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Katana string'], ['L', 'Iai draw'], ['hold L', 'Dark crescent'], ['I', 'Dimension Slash']], sig: ['DIMENSION SLASH', 'One draw. A black line opens across the arena, and space itself parts along it.'] },
-  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff6a1a', color2: '#ffe0b8', weapon: 'fire', idle: 'mg_onehand', yaw: -0.2,
+  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff5a1a', color2: '#bfe8ff', weapon: 'fire', idle: 'mg_onehand', yaw: -0.2,
     arms: 'Fire', style: 'Fists · flame', blurb: 'He yawns through every briefing. Then the fire starts, and nobody on either side of it can keep up with him.',
     stats: [4, 4, 4, 3], diff: 1, moves: [['J', 'Strike string'], ['L', 'Fire blast'], ['hold L', 'Falling flame'], ['I', 'Flame Jet']], sig: ['FLAME JET', 'Fire bursts from his heels and he arrives as a burning kick.'] },
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'ub_idle', yaw: -0.25,
@@ -293,7 +294,7 @@ export class CharSelect {
     const s = this.list[this.cur], sh = this.shown.get(s.id)!;
     // colour eases to the new fighter
     this.col.lerp(new THREE.Color(s.color), Math.min(1, dt * 6)); this.col2.lerp(new THREE.Color(s.color2), Math.min(1, dt * 6));
-    this.rim1.color.copy(this.col); this.rim2.color.copy(this.col2).lerp(this.col, 0.5);
+    this.rim1.color.copy(this.col).lerp(WHITE, 0.65); this.rim2.color.copy(this.col2).lerp(this.col, 0.5).lerp(WHITE, 0.65);
     sh.hero.mixer.update(dt); sh.fist?.apply(); sh.fist2?.apply(); if (s.id === 'captain') sh.hero.bones.get('upperarm_l')?.scale.setScalar(0.001);
     if (s.weapon === 'none') pocketHands(sh.hero, (window as any).__hs ?? 0);  // hands stay in his pockets
     if (s.weapon === 'light') pocketHands(sh.hero, (window as any).__ahs ?? 0);
