@@ -4,7 +4,7 @@ import type { HeroModel } from '../anim/Hero';
 
 /** Swept blade ribbon. Samples (base, tip) every sim step while on; each sample lives `life` seconds. */
 export class Trail {
-  private b: THREE.Vector3[] = []; private t: THREE.Vector3[] = []; private age: number[] = [];
+  private b: THREE.Vector3[] = []; private t: THREE.Vector3[] = []; private age: number[] = []; taper = 0.92;
   mesh: THREE.Mesh; private geo = new THREE.BufferGeometry(); private max = 64;
   private posA: Float32Array; private aA: Float32Array; private uvA: Float32Array;
   constructor(scene: THREE.Scene, color: THREE.ColorRepresentation, public life = 0.11, core: THREE.ColorRepresentation = '#fff4e0', public from = 0.3) {
@@ -15,7 +15,7 @@ export class Trail {
       uniforms: { uCol: { value: new THREE.Color(color).multiplyScalar(1.3) }, uCore: { value: new THREE.Color(core).multiplyScalar(2.2) }, uBoost: { value: 1 } },
       vertexShader: `attribute float a; varying float vA; varying vec2 vUv; void main(){ vA=a; vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `uniform vec3 uCol; uniform vec3 uCore; uniform float uBoost; varying float vA; varying vec2 vUv;
-        void main(){ float v=vUv.y; float a=pow(v,1.7)*pow(vA,1.3); float core=smoothstep(0.9,1.0,v)*smoothstep(0.55,1.0,vA);
+        void main(){ float v=vUv.y; float a=pow(v,2.0)*pow(vA,1.1); float core=smoothstep(0.82,1.0,v)*smoothstep(0.35,1.0,vA);
           vec3 c=mix(uCol,uCore,core); gl_FragColor=vec4(c*uBoost*a, a); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
@@ -36,7 +36,8 @@ export class Trail {
       const k = i < n ? i : n - 1, a = i < n ? 1 - this.age[k] / this.life : 0;
       // ribbon from 25% up the blade to the tip
       const b = this.b[j], t = this.t[j];
-      const f = this.from; this.posA.set([b.x + (t.x - b.x) * f, b.y + (t.y - b.y) * f, b.z + (t.z - b.z) * f], i * 6); this.posA.set([t.x, t.y, t.z], i * 6 + 3);
+      const f = this.from + (1 - this.from) * Math.pow(1 - a, 1.4) * this.taper;  // crescent: the inner edge slides out to the tip as a sample ages, so the tail tapers to a point
+      this.posA.set([b.x + (t.x - b.x) * f, b.y + (t.y - b.y) * f, b.z + (t.z - b.z) * f], i * 6); this.posA.set([t.x, t.y, t.z], i * 6 + 3);
       this.aA[i * 2] = a; this.aA[i * 2 + 1] = a; this.uvA.set([i / this.max, 0, i / this.max, 1], i * 4);
     }
     this.geo.attributes.position.needsUpdate = true; (this.geo.attributes.a as THREE.BufferAttribute).needsUpdate = true; (this.geo.attributes.uv as THREE.BufferAttribute).needsUpdate = true;

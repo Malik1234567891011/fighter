@@ -91,7 +91,7 @@ export function useMocap(tech: MoveDef, ai = false) {
     BLADE[id] = { ...m, blade: undefined, clip, rm, fadeIn: 0.05, warp: [[0, a], [h * 0.55, wind], [h, strike], [m.end, settle]], trail: [h - 0.09, h + 0.07] };
   };
   if (ai) { // text-to-motion takes (Hunyuan Motion via fal): strike peaks from tools/analyze.mjs
-    W('L1', 'ai_l1', 0.2, 0.34, 0.47, 0.85, 0.3); W('L2', 'ai_l2', 0.3, 0.48, 0.63, 1.0, 0.3); W('L3', 'ai_l3', 0.7, 0.88, 1.03, 1.4, 0.3);
+    W('L1', 'ai_l1', 0.2, 0.34, 0.47, 0.85, 0.3); W('L2', 'ai_l2', 0.3, 0.48, 0.63, 1.0, 0.3); W('L3', 'ai_l3', 0.7, 0.88, 1.03, 1.58, 0.3); { const m = BLADE.L3, h = m.active![0] + 0.02; m.warp = [[0, 0.7], [h * 0.55, 0.88], [h, 1.03], [h + 0.06, 1.14], [m.end, 1.97]]; }  // skip the clip's held follow-through
     W('L4', 'ai_l4', 0.6, 0.92, 1.17, 1.75, 0.3); W('H1', 'ai_h1', 0.45, 0.95, 1.23, 1.9, 0.25); W('H2', 'ai_h1', 0.8, 1.02, 1.23, 1.9, 0.25);
     W('CH', 'ai_ch2', 0.6, 0.85, 1.07, 2.0, 0.35); W('FC', 'ai_fc', 0.15, 0.4, 0.55, 1.1, 0.3); W('SEV', 'ai_sev', 0.1, 0.7, 1.15, 2.2, 0);
     const h = tech.active![0] + 0.02;

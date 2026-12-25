@@ -311,10 +311,12 @@ export class Game {
     const hitAt = tip.distanceTo(at) < 1.2 ? tip.lerp(at, 0.5) : at;
     const heavy = m.weight !== 'light';
     const sw = this.pTipV.lengthSq() > 1 ? this.pTipV.clone().normalize() : this.axis.clone().cross(new THREE.Vector3(0, 1, 0));
-    this.streaks.emit(hitAt, sw, heavy ? 34 : 18, heavy ? 15 : 11, '#ff8a3a', { spread: 0.35, life: heavy ? 0.26 : 0.18 });
-    this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, '#ff5a2a', { spread: 0.6, life: 0.16 });
-    this.sparks.emit(hitAt, heavy ? 14 : 6, 2.5, '#ffb070', { size: 0.03, life: 0.5, grav: 3 });
-    this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
+    const cool = this.hero.id === 'hound';  // the Hound's hits are cold and sharp: white cut-flash, blue-white sparks, a crisp star
+    this.streaks.emit(hitAt, sw, heavy ? 34 : 18, heavy ? 15 : 11, cool ? '#cfe6ff' : '#ff8a3a', { spread: 0.35, life: heavy ? 0.26 : 0.18 });
+    this.streaks.emit(hitAt, sw.clone().multiplyScalar(-0.4).addScaledVector(this.axis, 1), heavy ? 10 : 5, 6, cool ? '#7ab8ff' : '#ff5a2a', { spread: 0.6, life: 0.16 });
+    this.sparks.emit(hitAt, heavy ? 14 : 6, 2.5, cool ? '#bfe0ff' : '#ffb070', { size: 0.03, life: 0.5, grav: 3 });
+    if (cool) { const L = heavy ? 1.3 : 0.9, a = hitAt.clone().addScaledVector(sw, -L), e = hitAt.clone().addScaledVector(sw, L); this.bolts.spawn(() => a, () => e, { life: heavy ? 0.1 : 0.07, w: heavy ? 0.05 : 0.035, jag: 0.01, branch: 0 }); this.glints.spawn(() => hitAt, '#ffffff', heavy ? 0.55 : 0.4, 0.06); }
+    else this.glints.spawn(() => hitAt, '#ffc89a', heavy ? 0.7 : 0.45, 0.07, DOT());
     this.sfx.play(heavy ? 'hitH' : 'hit'); if (m.id === 'PALM') { this.sfx.play('stormHit'); this.palmBurst(hitAt.clone(), true); }
     if (m.id === 'CH' && this.hero.id === 'hound') { this.sfx.play('stormHit'); this.eng.dip(0.25, 0.14); for (let i = 0; i < 7; i++) { const e = hitAt.clone().add(new THREE.Vector3().randomDirection().multiplyScalar(0.8 + Math.random() * 1.2)); this.bolts.spawn(() => hitAt, () => e, { life: 0.12 + Math.random() * 0.08, w: 0.06, jag: 0.25, branch: 0.7 }); } }
     this.eng.addHitstop(m.hitstop ?? 0.05); this.eng.addShake(m.shake ?? 0.2);
