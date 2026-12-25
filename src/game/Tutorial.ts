@@ -59,6 +59,39 @@ const LIGHT: Record<string, { title: string; body: string }> = {
   tech: { title: 'LIGHT SPEED', body: 'Deflects, clean hits and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: you are across the arena and your foot is in his chest before he sees you move.<br><i>Land it once.</i>' },
   sever: { title: 'SEVER', body: 'He is broken. Press <b>J</b>. Ever been kicked at the speed of light?' },
 };
+type Words = Record<string, { title: string; body: string }>;
+/** per-hero wording for the five newer fighters */
+const BY_HERO: Record<string, Words> = {
+  captain: {
+    light: { title: 'THE SABRE', body: 'Cut with <b>J</b>. One arm is all he needs: press again as each cut ends and they flow into a string of four.<br><i>Land a full four-cut string.</i>' },
+    charge: { title: 'HAKI COIL', body: 'Hold <b>L</b>. Will gathers around the blade like a storm. Let go for a full turning cut.' },
+    tech: { title: 'DIVINE DEPARTURE', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: black lightning wraps the sabre and one cut flies clean across the arena.<br><i>Land it once.</i>' },
+    sever: { title: 'SEVER', body: 'He is broken. Press <b>J</b>. End it the way an emperor would.' } },
+  shadow: {
+    light: { title: 'THE KATANA', body: 'Cut with <b>J</b>. Big, lazy, unstoppable: press again as each cut lands for a string of four.<br><i>Land a full four-cut string.</i>' },
+    heavy: { title: 'IAI', body: '<b>L</b> is a fast drawing cut. Press <b>L</b> mid-string to break into it.<br><i>Land two heavy blows.</i>' },
+    charge: { title: 'DARK CRESCENT', body: 'Hold <b>L</b>. Darkness swallows the blade. Let go to throw a black crescent along the floor.' },
+    tech: { title: 'DIMENSION SLASH', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: one draw, and a black line opens straight across the arena. Distance means nothing.<br><i>Land it once.</i>' },
+    sever: { title: 'SEVER', body: 'He is broken. Press <b>J</b>. Surpass your limits.' } },
+  flame: {
+    light: { title: 'THE STRIKE', body: 'Strike with <b>J</b>: jab, cross, kick, spinning heel, each one burning.<br><i>Land a full four-strike string.</i>' },
+    heavy: { title: 'FIRE BLAST', body: '<b>L</b> throws a jet of fire straight down the line. Press <b>L</b> mid-string to cut it in.<br><i>Land two heavy blows.</i>' },
+    charge: { title: 'FALLING FLAME', body: 'Hold <b>L</b>: raise a hand. Let go and fire comes down all over him.' },
+    tech: { title: 'FLAME JET', body: 'Deflects, clean hits and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: fire bursts from your heels and you arrive as a burning kick.<br><i>Land it once.</i>' },
+    sever: { title: 'SEVER', body: 'He is broken. Press <b>J</b>. Burn it all the way down.' } },
+  shark: {
+    light: { title: 'THE SHAVE', body: 'Swing with <b>J</b>. The scaled blade does not cut, it shaves: press again as each swing lands for a string of four.<br><i>Land a full four-swing string.</i>' },
+    heavy: { title: 'CRUSH', body: '<b>L</b> brings the whole slab down overhead. Press <b>L</b> mid-string to break into it.<br><i>Land two heavy blows.</i>' },
+    charge: { title: 'TIDAL WALL', body: 'Hold <b>L</b>. Let go to spin the blade all the way round and roll a wall of water out along the floor.' },
+    tech: { title: 'SHARK BOMB', body: 'Deflects, clean hits and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: a shark made of sea, as big as a boat, thrown straight at him.<br><i>Land it once.</i>' },
+    sever: { title: 'SEVER', body: 'He is broken. Press <b>J</b>. Feed.' } },
+  giant: {
+    light: { title: 'THE FIST', body: 'Strike with <b>J</b>: hook, cross, uppercut, then all four fists at once.<br><i>Land a full four-strike string.</i>' },
+    heavy: { title: 'ROCK SPIKES', body: '<b>L</b> drives a fist into the floor, and a line of stone spikes tears up toward him. Press <b>L</b> mid-string to cut it in.<br><i>Land two heavy blows.</i>' },
+    charge: { title: 'STONE PILLARS', body: 'Hold <b>L</b>: drag the earth up. Let go and pillars of rock burst out all around him.' },
+    tech: { title: 'GAIA RUPTURE', body: 'Deflects, clean hits and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: you charge, and the ground rips open behind you.<br><i>Land it once.</i>' },
+    sever: { title: 'SEVER', body: 'He is broken. Press <b>J</b>. The ground answers its king.' } },
+};
 export class Tutorial {
   i = 0; n = 0; done = false; moved = 0; private last = { x: 0, z: 0 };
   assists = 0; frozen = false; freezeT = 0; freezeAt = 0; private frozenMove: any = null; private armedMove: any = null; private lastBossMove: any = null;
@@ -77,7 +110,7 @@ export class Tutorial {
     this.show();
   }
   private show() {
-    const s0 = this.step, w = (this.g as any).hero?.weapon, f = w === 'none' ? FIST[s0.key] : w === 'cleaver' ? HEAVY[s0.key] : w === 'light' ? LIGHT[s0.key] : undefined, s = f ? { ...s0, ...f } : s0;
+    const s0 = this.step, w = (this.g as any).hero?.weapon, hid = (this.g as any).hero?.id as string, f = BY_HERO[hid] ? BY_HERO[hid][s0.key] : w === 'none' ? FIST[s0.key] : w === 'cleaver' ? HEAVY[s0.key] : w === 'light' ? LIGHT[s0.key] : undefined, s = f ? { ...s0, ...f } : s0;
     this.g.hud.tutor(s.key === 'tech' && !f ? ((this.g as any).hero?.techName ?? s.title).toUpperCase() : s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
   }
   private advancing = false;

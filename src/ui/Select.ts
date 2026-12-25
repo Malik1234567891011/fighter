@@ -13,7 +13,7 @@ import type { Sfx } from '../audio/Sfx';
 /** Everything the select screen says about a fighter. */
 export interface SelInfo {
   id: string; model: string; name: string; epithet: string; color: string; color2: string;
-  weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light' | 'sabre' | 'samehada' | 'dark' | 'fire' | 'earth'; idle: string; yaw?: number; flourish?: [string, number, number];
+  weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light' | 'sabre' | 'samehada' | 'dark' | 'fire' | 'earth'; idle: string; yaw?: number; size?: number; flourish?: [string, number, number];
   arms: string; style: string; blurb: string; stats: [number, number, number, number]; diff: number;
   moves: [string, string][]; sig: [string, string];
 }
@@ -45,12 +45,12 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'ub_idle', yaw: -0.25,
     arms: 'Scaled blade', style: 'Two hands · water', blurb: 'All teeth and grin. His bandaged blade does not cut, it shaves; and when he is tired of land he brings the sea with him.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Shaving string'], ['L', 'Crushing swing'], ['hold L', 'Tidal wall'], ['I', 'Shark Bomb']], sig: ['SHARK BOMB', 'A shark of water as big as a boat, thrown down the arena.'] },
-  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'fight_idle_empty', yaw: -0.25,
+  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'fight_idle_empty', yaw: 0.5, size: 0.74,
     arms: 'Earth', style: 'Four fists · stone', blurb: 'A king of giants who fights with his fists and lets the earth do the rest. When he strikes the floor, the floor strikes back.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Hook string'], ['L', 'Rock spikes'], ['hold L', 'Stone pillars'], ['I', 'Gaia Rupture']], sig: ['GAIA RUPTURE', 'He charges, and the ground rips open behind him in a wave of stone.'] },
 ];
 /** fighters whose models are still being made stay off the roster */
-const PENDING = ['shark', 'giant'];
+const PENDING: string[] = [];
 export const SEL: SelInfo[] = ALL_SEL.filter(s => !PENDING.includes(s.id));
 const STAT_NAMES = ['POWER', 'SPEED', 'REACH', 'CONTROL'];
 
@@ -297,7 +297,7 @@ export class CharSelect {
     if (sh.blade && sh.idle.getClip().name.endsWith('ub_idle')) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : undefined);
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);
-    sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
+    sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.scale.setScalar(s.size ?? 1); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
     sh.hero.root.scale.setScalar(0.94 + 0.06 * ee);
     (this.floor.material as THREE.ShaderMaterial).uniforms.uT.value = this.t; (this.aura.material as THREE.ShaderMaterial).uniforms.uT.value = this.t;
     this.motes.update(this.t); this.motes.mat.uniforms.uC.value.copy(this.col2);
