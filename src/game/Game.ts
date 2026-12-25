@@ -61,8 +61,8 @@ export class Game {
     this.hud.setHero(this.hero.name, this.hero.techName); this.heroPick();
     const lo = (params.get('loco') ?? '').split(','); const HL = this.hero.loco;
     const mocap = this.hero.id === 'hound' && params.get('anim') !== 'rig';
-    const aiAnim = params.get('anim') === 'ai'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; this.player.aiAnim = aiAnim; }
-    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'ai_back2', left: 'ai_sideL', right: 'ai_sideR' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'mir_strafe_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
+    const aiAnim = mocap && params.get('anim') !== 'mocap'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; this.player.aiAnim = aiAnim; }
+    const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'mir_strafe_l', right: 'sns_strafe_run_r' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'mir_strafe_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
     await this.player.setup(clips, ls);
     for (const def of FLOORS) {
       const b = new Boss(new HeroModel(def.model), def);
@@ -464,7 +464,7 @@ export class Game {
           const dq = new THREE.Quaternion().setFromUnitVectors(cur, want); const id = new THREE.Quaternion();
           const hq = B.hand_r.getWorldQuaternion(new THREE.Quaternion()); setWorldQuat(B.hand_r, id.slerp(dq, lw).multiply(hq));
         }
-      } this.offHandIK(o.w * (mv ? (p.aiAnim ? 0 : 1) : 0.9), mv ? (params.get('guard') ?? 'low') : (params.get('guardL') ?? params.get('guard') ?? 'low'));
+      } this.offHandIK(o.w * (p.aiAnim ? (mv ? 0 : 0.9 * THREE.MathUtils.clamp((Math.hypot(p.vel.x, p.vel.z) - 0.4) / 1.2, 0, 1)) : (mv ? 1 : 0.9)), mv ? (params.get('guard') ?? 'low') : (params.get('guardL') ?? params.get('guard') ?? 'low'));
     }
     if (this.fist) { this.fist.apply(); p.model.root.updateMatrixWorld(true); }
     const rov = (window as any).__rigOv as { id: string; t: number } | null;
