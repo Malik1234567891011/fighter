@@ -4,7 +4,7 @@ import { limbMove as K } from './Flame';
 
 /** THE GIANT KING: a four-armed giant who moves the ground itself. Slow, enormous hooks; a four-fist flurry;
  *  slams that tear a line of stone spikes up the arena; pillars of rock around the target; a charging rupture. */
-export const GI_LIMB: Record<string, string> = { L1: 'hand_l', L2: 'hand_r', L3: 'hand_l', L4: 'hand_r', H1: 'hand_r', H2: 'hand_r', CH: 'hand_r', FC: 'hand_r', SEV: 'hand_r', GAIA: 'hand_r' };
+export const GI_LIMB: Record<string, string> = { L1: 'hand_r', L2: 'hand_l', L3: 'hand_r', L4: 'foot_r', H1: 'hand_r', H2: 'hand_r', CH: 'hand_r', FC: 'hand_r', SEV: 'hand_r', GAIA: 'hand_r' };
 export const GI_THEME: ElemTheme = { kind: 'earth', main: '#b49a74', white: '#efe2c8', bolt: '#c8a070', mote: [0.75, 0.62, 0.45], limb: GI_LIMB,
   beamIds: ['H1', 'H2'], rainIds: ['CH'], techId: 'GAIA', snd: { beam: 'giSlam', blink: 'giSlam', rain: 'giRock', kick: 'punchH' } };
 

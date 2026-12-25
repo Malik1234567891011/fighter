@@ -23,6 +23,23 @@ import { HB, mixKey } from './HoundAnims';
 import { BossPose, type PoseWant } from '../anim/BossPose';
 import { UnblessedFx, UB_TECH, useUnblessed } from './Unblessed';
 import { AdmiralFx, AD_TECH, useAdmiral } from './Admiral';
+import { retime, type Retime } from './Moves';
+
+/** [clip, strike s, clip length, settle s?] per move id; TECH is the hero's technique */
+const OWN_MOVES: Record<string, Retime> = {
+  unblessed: { L1: ['as_c1', 0.267, 1.3], L2: ['as_c2', 0.4, 1.3], L3: ['as_c3', 0.367, 1.4], L4: ['as_c4', 1.1, 1.8], H1: ['as_h', 0.567, 1.6], H2: ['as_h', 0.567, 1.6],
+    CH: ['as_ch', 0.667, 2.4], FC: ['as_fc', 0.433, 1.6], SEV: ['as_sev', 0.533, 2.2, 0.85], TECH: ['as_tech', 0.567, 1.4] },
+  captain: { L1: ['cp_c1', 0.3, 1.2], L2: ['cp_c2', 0.333, 1.3], L3: ['cp_c3', 0.367, 1.3], L4: ['cp_c4', 0.8, 1.7], H1: ['cp_h', 1.433, 1.8], H2: ['cp_h', 1.433, 1.8],
+    CH: ['cp_ch', 1.0, 2.4], FC: ['cp_fc', 0.2, 1.4], SEV: ['cp_sev', 0.567, 2.0, 1.0], TECH: ['cp_tech', 0.367, 1.3] },
+  giant: { L1: ['dr_c1', 0.333, 1.6], L2: ['dr_c2', 0.5, 1.6], L3: ['dr_c3', 0.4, 1.8], L4: ['dr_c4', 0.5, 1.6], H1: ['dr_h', 0.3, 2.0], H2: ['dr_h', 0.3, 2.0],
+    CH: ['dr_ch', 1.5, 2.6], FC: ['dr_fc', 0.633, 1.6], SEV: ['dr_sev', 0.5, 2.2, 0.8], TECH: ['dr_tech', 0.433, 1.6] },
+  shark: { L1: ['ks_c1', 0.467, 1.6], L2: ['ks_c2', 0.367, 1.5], L3: ['ks_c3', 0.4, 1.7], L4: ['ks_c4', 1.1, 1.9], H1: ['ks_h', 0.5, 1.8], H2: ['ks_h', 0.5, 1.8],
+    CH: ['ks_ch', 1.0, 2.2], FC: ['ks_fc', 0.5, 1.6], SEV: ['ks_sev', 0.667, 2.2, 1.0], TECH: ['ks_tech', 0.533, 1.5] },
+  shadow: { L1: ['ym_c1', 0.267, 1.3], L2: ['ym_c2', 0.4, 1.3], L3: ['ym_c3', 0.367, 1.4], L4: ['ym_c4', 0.6, 1.7], H1: ['ym_h', 0.5, 1.8], H2: ['ym_h', 0.5, 1.8],
+    CH: ['ym_ch', 1.033, 2.4], FC: ['ym_fc', 0.333, 1.5], SEV: ['ym_sev', 0.867, 2.0], TECH: ['ym_tech', 0.667, 1.4] },
+  admiral: { L1: ['kz_c1', 0.5, 1.4], L2: ['kz_c2', 0.4, 1.4], L3: ['kz_c3', 0.4, 1.5], L4: ['kz_c4', 0.267, 1.8], H1: ['kz_h', 1.1, 2.0], H2: ['kz_h', 1.1, 2.0],
+    CH: ['kz_ch', 1.2, 2.4], FC: ['kz_fc', 0.6, 1.6], SEV: ['kz_sev', 0.867, 2.0], TECH: ['kz_tech', 0.45, 1.4] },
+};
 import { BoundlessFx, BD_TECH, useBoundless } from './Boundless';
 import { makeLimb, attachLimb } from './Weapon';
 import { Trail, Sparks, Rings, Glints, Ghosts, Streaks, Bolts, DOT, impactFrame } from '../fx/Fx';
@@ -102,6 +119,8 @@ export class Game {
     const light = this.kit === 'admiral'; if (light) { if (this.hero.id === 'flame') useFlame(BLADE); else if (this.hero.id === 'giant') useGiant(BLADE); else useAdmiral(BLADE); this.player.noRig = true; this.player.kick = true; }
     const heavy = this.kit === 'unblessed'; if (heavy) { if (this.hero.id === 'shadow') useShadow(BLADE); else if (this.hero.id === 'shark') useShark(BLADE); else useUnblessed(BLADE); this.player.noRig = true; this.player.heavy = true; }
     const aiAnim = mocap && (params.get('anim') ?? this.hero.anim ?? 'ai') !== 'mocap'; if (mocap) { useMocap(this.hero.tech, aiAnim); this.player.noRig = true; this.player.aiAnim = aiAnim; }
+    // every hero after the first two moves on its own AI-captured takes; strike times from tools/analyze.mjs
+    const own = OWN_MOVES[this.hero.id]; if (own) { retime(BLADE, own); const T = { [this.hero.tech.id]: this.hero.tech }; retime(T, { [this.hero.tech.id]: own.TECH }); this.player.tech = T[this.hero.tech.id]; }
     const ls = lo.length === 5 ? { idle: lo[0], fwd: lo[1], back: lo[2], left: lo[3], right: lo[4] } : mocap && aiAnim ? { idle: 'ai_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : mocap ? { idle: 'sns_idle', fwd: 'm_run_sword', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } : HL ?? { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' };
     await this.player.setup(clips, ls);
     for (const def of FLOORS) {

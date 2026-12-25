@@ -110,3 +110,17 @@ export function useMocap(tech: MoveDef, ai = false) {
   const h = tech.active![0] + 0.02;
   if (tech.id === 'PALM') Object.assign(tech, { blade: undefined, clip: 'ai_palm3', rm: 0.3, warp: [[0, 0.0], [h * 0.6, 0.3], [h, 0.53], [tech.end, 1.3]], trail: [h - 0.08, h + 0.06] });
 }
+
+/** Put a move onto a different clip, keyed by that clip's strike time (tools/analyze.mjs peaks).
+ *  The game-time shape (active frames, end, cancels) stays; only which clip frames play when changes.
+ *  table: id -> [clip, strikeSec, clipLen, settleSec?] */
+export type Retime = Record<string, [string, number, number, number?]>;
+export function retime(B: Record<string, MoveDef>, table: Retime) {
+  for (const [id, [clip, s, len, settle]] of Object.entries(table)) {
+    if (!B[id]) continue; const m = B[id] = { ...B[id] }; const h = m.active![0] + 0.02;
+    const pre = m.id === 'H2' ? h * 0.75 : h * 1.05;   // H2 branches out of a combo: start nearer the strike
+    const st = settle ?? Math.min(len - 0.03, s + (m.end - h) * 1.25);
+    m.clip = clip; m.warp = [[0, Math.max(0, s - pre)], [h * 0.55, Math.max(0.01, s - h * 0.42)], [h, s], [m.end, st]];
+    if (m.trail && m.trail[0] < 5) m.trail = [h - 0.09, h + 0.07];
+  }
+}

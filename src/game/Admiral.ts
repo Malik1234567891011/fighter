@@ -11,7 +11,7 @@ import { Smoke } from './Unblessed';
 export const AD_COL = { gold: '#ffd84a', white: '#fff8d8', amber: '#ffb52e' };
 
 /** which joint lands each move */
-export const AD_LIMB: Record<string, string> = { L1: 'foot_r', L2: 'foot_l', L3: 'foot_r', L4: 'foot_r', H1: 'hand_r', H2: 'hand_r', CH: 'hand_r', FC: 'foot_l', SEV: 'foot_r', LSK: 'foot_r' };
+export const AD_LIMB: Record<string, string> = { L1: 'index_03_r', L2: 'foot_r', L3: 'foot_l', L4: 'foot_r', H1: 'hand_r', H2: 'hand_r', CH: 'hand_r', FC: 'hand_r', SEV: 'foot_r', LSK: 'foot_r' };
 
 /** element theme for the shared limb-fighter effects: light (the admiral), fire, earth */
 export type ElemTheme = { kind: 'light' | 'fire' | 'earth'; main: string; white: string; bolt: string; mote: [number, number, number]; limb: Record<string, string>;
