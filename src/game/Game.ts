@@ -739,6 +739,8 @@ export class Game {
     // debug: camera fixed relative to the player's facing [right, up, fwd, lookY] for showreels
     const cr = (window as any).__camRel as number[] | null;
     if (cr) { const q = p.model.root.getWorldQuaternion(new THREE.Quaternion()); const o = new THREE.Vector3(-cr[0], cr[1], cr[2]).applyQuaternion(q); cam.position.copy(pp).add(o); cam.lookAt(pp.x, cr[3] ?? 1.1, pp.z); }
+    const ca = (window as any).__camAbs as number[] | null;  // debug/trailer: [px,py,pz, tx,ty,tz] absolute camera
+    if (ca) { cam.position.set(ca[0], ca[1], ca[2]); cam.lookAt(ca[3], ca[4], ca[5]); }
     this.fovKick *= Math.exp(-dt * 8); cam.fov = 38 - this.fovKick + Math.min(this.camLift, 3) * 3; cam.updateProjectionMatrix();
     const cb = (window as any).__camBone as [string, number, number, number] | null;  // debug: [bone, right, up, fwd] in the hero's frame, looking at the bone
     if (cb) { const bp = p.model.bones.get(cb[0])!.getWorldPosition(new THREE.Vector3()); const q = p.model.root.getWorldQuaternion(new THREE.Quaternion()); cam.position.copy(bp).add(new THREE.Vector3(-cb[1], cb[2], cb[3]).applyQuaternion(q)); cam.lookAt(bp); cam.fov = 30; cam.updateProjectionMatrix(); }
