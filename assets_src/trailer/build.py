@@ -26,35 +26,39 @@ cues = []  # (time, file, gain_db)
 def vo(t, name, a=0, b=None, g=0): cues.append((t, f'{VO}/{name}.mp3', g, a, b))
 def fx(t, name, g=-6): cues.append((t, f'{SFX}/{name}.mp3', g, 0, None))
 
-Z = 'crop=914:514:183:110,scale=1280:720,setsar=1'  # 1.4x punch-in for the wide bot-fight footage
-# ---- 0. cold open: a SEVER pillar under a bell strike
-t = now(); clip('botfl', 4.05, 0.85, vf=Z + ',fade=out:st=0.7:d=0.15'); fx(t, 'bell_0', -4); fx(t + 0.05, 'sever_1', -8)
-black(0.25)
-# ---- 1. "Nine bells hang over a dead world." the bell, tilting down to the arena
-t = now(); clip('bell', 0.3, 3.35, vf='fade=in:st=0:d=0.4'); vo(t + 0.3, 'l1'); fx(t + 0.2, 'bell_1', -12)
-# ---- 2. "Each one kept by something that will not die." three keepers
-t = now(); vo(t + 0.1, 'l2')
-clip('bf_warden', 0.0, 1.15); clip('in_ferryman', 0.3, 1.15); clip('cin_warlord', 0.4, 1.3)
-fx(t + 2.3, 'roar_0', -14)
+Z = 'crop=914:514:183:110,scale=1280:720,setsar=1'  # 1.4x punch-in (wide footage)
+# ---- 0. cold open: a fire burst under a bell strike
+t = now(); clip('kill', 24.1, 0.65, vf='fade=out:st=0.5:d=0.15'); fx(t, 'bell_0', -4); fx(t + 0.05, 'sever_1', -8)
+black(0.15)
+# ---- 1. "Nine bells hang over a dead world." the bell
+t = now(); clip('bell', 0.2, 1.8, vf='fade=in:st=0:d=0.3'); vo(t + 0.2, 'l1'); fx(t + 0.1, 'bell_1', -12)
+# ---- 2. "Each one kept by something that will not die." three keepers, three arenas
+t = now(); vo(t + 1.7, 'l2')
+clip('ashe_warden', 0.5, 1.8); clip('kill', 14.9, 1.5); clip('cin_warlord', 0.4, 1.7)
+fx(t + 2.3, 'roar_0', -12)
 # ---- 3. "Ten fighters answer the toll." select flash-montage
-t = now(); vo(t + 0.25, 'l3')
-for c in 'abcdefghij': still(f'{C}/../trsel/{c}.jpg', 0.34, 1.0, 1.06)
+t = now(); vo(t + 0.4, 'l3')
+for c in 'abcdefghij': still(f'{C}/../trsel/{c}.jpg', 0.22, 1.0, 1.05)
 fx(t, 'flash_0', -10)
-# ---- 4. one signature hit per hero (hound in the Warlord's arena for variety)
-win = [('ashe', 0.85), ('bf_warlord', 9.6), ('boundless', 2.13), ('unblessed', 3.57), ('admiral', 1.95), ('captain', 3.6), ('shadow', 2.6), ('shark', 3.43), ('giant', 3.4), ('flame', 2.25)]
+# ---- 4. one landed hit per hero, alternating arenas
+win = [('ashe_warden', 3.85), ('unblessed', 3.75), ('boundless_warden', 4.2), ('captain', 3.75), ('admiral_warden', 3.75),
+       ('hound_warden', 4.0), ('shadow_warden', 3.95), ('shark', 3.8), ('giant_warden', 4.3), ('flame', 2.25)]
 for i, (h, s0) in enumerate(win):
-    t = now(); clip(h, s0, 1.0); fx(t + 0.02, 'swing_h_0' if i % 2 else 'swing_c_0', -12); fx(t + 0.38, 'hit_h_0' if i % 2 else 'hit_h_1', -9)
-# ---- 5. "Read every strike." close deflects  /  "Break their guard." -> BROKEN
-t = now(); clip('bf_warlord', 0.0, 2.8); vo(t + 0.2, 'l4', 0, 2.0)
-for d in (0.05, 0.87, 1.9, 2.57): fx(t + d, 'deflect_0', -8)
-t = now(); clip('botfl', 7.6, 1.23, vf=Z); vo(t - 0.2, 'l4', 3.5, 5.25); fx(t + 1.05, 'deflect_1', -8)
-# ---- 6. "And when the bell cracks..." slow-mo crack  /  "...sever it." real-speed SEVER, slowed pillar
-t = now(); clip('botfl', 8.83, 0.37, 0.16, vf=Z); fx(t - 0.05, 'break_0', -7); vo(t + 0.08, 'l5', 0, 1.9, 1.5)
-t = now(); clip('botfl', 9.20, 0.40, vf=Z); vo(t - 0.36, 'l5', 2.9, 3.8, 1.5); fx(t + 0.14, 'sever_0', -6); fx(t + 0.14, 'bell_1', -11)
-t = now(); clip('botfl', 9.60, 0.80, 0.5, vf=Z + ',fade=out:st=1.3:d=0.3')
-black(0.2)
-# ---- 7. end card
-t = now(); still(f'{C}/endcard.png', 3.6, 1.0, 1.02, vf='fade=in:st=0:d=0.4,fade=out:st=3.2:d=0.4'); fx(t, 'bell_0', -3)
+    t = now(); clip(h, s0, 0.62); fx(t + 0.0, 'swing_h_0' if i % 2 else 'swing_c_0', -13); fx(t + 0.2, 'hit_h_0' if i % 2 else 'hit_h_1', -9)
+# ---- 5. "Read every strike." lit deflects -> "Break their guard." BROKEN
+t = now(); vo(t + 0.1, 'l4', 0, 2.0)
+clip('kill', 18.3, 0.8); clip('kill', 22.7, 0.7); clip('kill', 24.75, 1.0)
+for d in (0.45, 1.1, 2.05, 2.3): fx(t + d, 'deflect_0', -8)
+vo(t + 2.25, 'l4', 3.5, 5.25)
+t = now(); clip('kill', 25.75, 0.35, 0.25); fx(t, 'break_0', -7)
+# ---- 6. "And when the bell cracks..." slow leap  /  "...sever it." the killing blow, STILLED
+t = now(); vo(t - 0.1, 'l5', 0, 1.9, 1.5); clip('kill2', 4.2, 0.7, 0.35)
+t = now(); vo(t - 0.35, 'l5', 2.9, 3.8, 2.5); clip('kill2', 4.9, 0.7); fx(t + 0.18, 'sever_0', -10); fx(t + 0.45, 'boss_die_0', -10)
+# ---- 7. the bell rings out
+t = now(); clip('bell2', 0.1, 1.8, vf='fade=out:st=1.4:d=0.4'); fx(t, 'bell_0', -2)
+black(0.15)
+# ---- 8. end card
+t = now(); still(f'{C}/endcard.png', 3.6, 1.0, 1.02, vf='fade=in:st=0:d=0.4,fade=out:st=3.2:d=0.4')
 vo(t + 0.3, 'l6', 0, 0.9); vo(t + 1.3, 'l6', 2.25, 3.8)
 END = now()
 
