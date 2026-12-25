@@ -1,0 +1,11 @@
+{
+ "ai_ch2": ["A swordsman sinks into a deep low stance and coils his sword arm far behind his back, holds the tension for a moment, then explodes into a huge 360 degree spinning slash that travels forward, sword arm fully extended, and lands low in a wide finishing pose.", 3],
+ "ai_ch3": ["A ninja crouches and draws his sword hand back past his hip like a coiled spring, then lunges forward explosively with a massive horizontal slash across his body, his whole torso twisting, finishing frozen in a deep lunge with the sword extended behind him.", 3],
+ "ai_ch4": ["A swordsman leaps forward into the air while spinning his body horizontally once with the sword arm extended, slashing in a full circle, and lands in a crouch.", 2.5],
+ "ai_palm2": ["A martial artist pulls his left hand back to his hip, then steps forward sharply and drives his open left palm straight forward at chest height with full body weight in a powerful palm strike, freezing at full extension, right arm pulled back.", 2],
+ "ai_palm3": ["A ninja dashes forward fast and slams his open left palm forward into an enemy's chest with explosive force, stopping hard with his legs in a wide low stance, right hand held back behind him.", 2],
+ "ai_palm4": ["A fighter channels energy: he raises his left hand, crouches, then thrusts his open left palm forward and holds it there firmly, arm locked straight, his body low and braced.", 2.5],
+ "ai_back2": ["A ninja in a crouched fighting stance moves backward quickly with small fast steps, keeping his body facing forward and his hands up.", 2],
+ "ai_sideL": ["A ninja in a low crouched fighting stance shuffles quickly to his left with small sideways steps, feet never crossing, facing forward the whole time.", 2],
+ "ai_sideR": ["A ninja in a low crouched fighting stance shuffles quickly to his right with small sideways steps, feet never crossing, facing forward the whole time.", 2]
+}
