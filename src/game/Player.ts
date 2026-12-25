@@ -37,13 +37,20 @@ export class Player extends Fighter {
   noRig = false;
   aiAnim = false;
   fist = false;    // The Boundless: hand-to-hand poses
+  heavy = false;   // The Unblessed: greatsword poses
   victoryT = -1;  // >= 0: playing the post-fight blade flick
   private pose: string | null = null;
   private dodgeClip: [string, number, number] = ['sprint', 0.1, 1];
   /** mocap Hound: guard / parry / charge / dash as held or scrubbed slices of real takes */
   mocapPose() {
     const st = this.st, c = Math.min;
-    const want: [string, number] | null = this.fist ? (
+    const want: [string, number] | null = this.heavy ? (
+      this.state === 'guard' ? ['gs_block_idle', 0.2 + (st % 1.6) * 0.4]
+      : this.state === 'blockstun' ? ['gs_blocked_impact', 0.05 + c(st / 0.3, 1) * 0.45]
+      : this.state === 'deflected' ? ['gs_blocked_impact', 0.1 + c(st / 0.22, 1) * 0.35]
+      : this.state === 'charge' ? ['gs_power_up', 0.25 + c(this.chargeT / T.CHARGE_MAX, 1) * 1.1]
+      : this.state === 'dodge' ? [this.dodgeClip[0], this.dodgeClip[1] + st * this.dodgeClip[2]]
+      : this.victoryT >= 0 && this.state === 'free' ? ['gs_power_up', Math.min(0.2 + this.victoryT * 0.8, 2.2)] : null) : this.fist ? (
       this.state === 'guard' ? ['bd_guard2', 0.45 + c(st / 0.09, 1) * 0.55 + Math.min(st, 2) * 0.2]
       : this.state === 'blockstun' ? ['bd_guard2', 1.1 - Math.sin(c(st / 0.28, 1) * Math.PI) * 0.25]
       : this.state === 'deflected' ? ['bd_guard2', 1.1 + c(st / 0.2, 1) * 0.3]
@@ -223,7 +230,8 @@ export class Player extends Fighter {
     // pick a clip by direction relative to facing
     const rel = angDiff(this.yaw, Math.atan2(this.dodgeDir.x, this.dodgeDir.z));
     const clip = Math.abs(rel) < 0.8 ? 'gs_run' : Math.abs(rel) > 2.3 ? 'gs_back_run' : rel > 0 ? 'gs_strafe_l' : 'gs_strafe_r';
-    if (this.noRig && this.fist) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['bd_run', 0.1, 1.3] : Math.abs(rel) > 2.3 ? ['bd_back', 0.1, 1.3] : rel > 0 ? ['bd_side_l', 0.1, 1.3] : ['bd_side_r', 0.1, 1.3]; this.pose = null; }
+    if (this.noRig && this.heavy) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['gs_run', 0.1, 1.3] : Math.abs(rel) > 2.3 ? ['gs_back_run', 0.1, 1.3] : rel > 0 ? ['gs_strafe_l', 0.1, 1.4] : ['gs_strafe_r', 0.1, 1.4]; this.pose = null; }
+    else if (this.noRig && this.fist) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['bd_run', 0.1, 1.3] : Math.abs(rel) > 2.3 ? ['bd_back', 0.1, 1.3] : rel > 0 ? ['bd_side_l', 0.1, 1.3] : ['bd_side_r', 0.1, 1.3]; this.pose = null; }
     else if (this.noRig) { this.dodgeClip = Math.abs(rel) < 0.8 ? ['sprint', 0.1, 1.2] : Math.abs(rel) > 2.3 ? ['m_dodge_back', 0.35, 1.6] : rel > 0 ? ['sns_strafe_run_l', 0.1, 1.2] : ['sns_strafe_run_r', 0.1, 1.2]; this.pose = null; }
     else this.anim.play(clip, 0.03, 0.1);
     this.onEvent('dodge');

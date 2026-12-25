@@ -231,3 +231,37 @@ export function attachLimb(hero: HeroModel, w: Weapon, limb: string) {
   b.add(w.obj); w.obj.userData.limb = limb;
   const reach = q.distanceTo(p) + (limb.startsWith('foot') ? 0.1 : 0.06); w.tip.set(0, reach, 0); w.length = reach;
 }
+
+/** the anti-magic cleaver: a slab of black iron taller than its wielder, chipped edges, square guard, a grip wrapped in old bandage */
+export function makeCleaver(): Weapon {
+  const g = new THREE.Group(); const L = 1.5, W0 = 0.12, W1 = 0.15;
+  // outline with chips bitten out of both edges, a blunt broken tip
+  const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const sh = new THREE.Shape(); sh.moveTo(-W0, 0); sh.lineTo(W0, 0);
+  const N = 22;
+  for (let i = 1; i <= N; i++) { const y = L * 0.93 * i / N, w = W0 + (W1 - W0) * (i / N); const chip = rnd() < 0.3 ? 0.012 + rnd() * 0.02 : 0; sh.lineTo(w - chip, y - 0.02); sh.lineTo(w, y); }
+  sh.lineTo(W1 * 0.75, L); sh.lineTo(-W1 * 0.2, L - 0.015); sh.lineTo(-W1, L * 0.95);
+  for (let i = N; i >= 1; i--) { const y = L * 0.93 * i / N, w = W0 + (W1 - W0) * (i / N); const chip = rnd() < 0.25 ? 0.01 + rnd() * 0.018 : 0; sh.lineTo(-w + chip, y - 0.015); sh.lineTo(-w, y - 0.03); }
+  sh.lineTo(-W0, 0);
+  // dark gunmetal, not void: a cold fresnel sheen and a faint lengthwise brushing keep the slab's shape readable in any arena
+  const iron = new THREE.MeshStandardMaterial({ color: '#2b2a31', metalness: 0.35, roughness: 0.5 });
+  iron.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    { vec3 p = vViewPosition * 6.0; float n = fract(sin(dot(floor(p.xy * 3.0), vec2(12.9898, 78.233))) * 43758.5453);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.09, 0.05), smoothstep(0.82, 1.0, n) * 0.45); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    { float fr = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.55 + vec3(0.025, 0.026, 0.03); }`); };
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }), iron);
+  blade.position.z = -0.012; blade.castShadow = true; g.add(blade);
+  // a raised spine ridge down the centre so the slab reads as forged, not flat
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, L * 0.86, 0.04), new THREE.MeshStandardMaterial({ color: '#0d0c0f', metalness: 0.8, roughness: 0.45 }));
+  ridge.position.y = L * 0.45; g.add(ridge);
+  // worn edges catch a cold grey light
+  const edgeMat = new THREE.MeshBasicMaterial({ color: '#a3a8b4' });
+  for (const sx of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.006, L * 0.9, 0.036), edgeMat); e.position.set(sx * (W0 + W1) / 2 - sx * 0.002, L * 0.46, 0); e.rotation.z = -sx * Math.atan((W1 - W0) / (L * 0.93)); g.add(e); }
+  const guardM = new THREE.MeshStandardMaterial({ color: '#232127', metalness: 0.85, roughness: 0.4 });
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.075), guardM); guard.position.y = -0.01; g.add(guard);
+  const wrap = new THREE.MeshStandardMaterial({ color: '#cbbd9e', roughness: 0.95 });
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.46, 10), wrap); grip.position.y = -0.27; grip.castShadow = true; g.add(grip);
+  for (let i = 0; i < 9; i++) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.004, 4, 12), new THREE.MeshStandardMaterial({ color: '#8a7b60', roughness: 1 })); band.rotation.x = Math.PI / 2 + 0.25; band.position.y = -0.07 - i * 0.048; g.add(band); }
+  const pommel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.06), guardM); pommel.position.y = -0.52; g.add(pommel);
+  return { obj: g, base: new THREE.Vector3(0, 0.12, 0), tip: new THREE.Vector3(0, L, 0), length: L, glow: [edgeMat] };
+}

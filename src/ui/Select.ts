@@ -3,7 +3,7 @@ import { HeroModel } from '../anim/Hero';
 import { Fist } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
 import { applyLook, pocketHands } from '../game/Look';
-import { makeKatana, makeNinjato, attachWeapon } from '../game/Weapon';
+import { makeKatana, makeNinjato, makeCleaver, attachWeapon } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Sfx } from '../audio/Sfx';
@@ -11,7 +11,7 @@ import type { Sfx } from '../audio/Sfx';
 /** Everything the select screen says about a fighter. */
 export interface SelInfo {
   id: string; model: string; name: string; epithet: string; color: string; color2: string;
-  weapon: 'katana' | 'ninjato' | 'none'; idle: string; yaw?: number; flourish?: [string, number, number];
+  weapon: 'katana' | 'ninjato' | 'none' | 'cleaver'; idle: string; yaw?: number; flourish?: [string, number, number];
   arms: string; style: string; blurb: string; stats: [number, number, number, number]; diff: number;
   moves: [string, string][]; sig: [string, string];
 }
@@ -25,6 +25,9 @@ export const SEL: SelInfo[] = [
   { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'bd_idle2',
     arms: 'Bare hands', style: 'Technique · reach', blurb: 'Blindfolded, hands in his pockets, untouchable. The space between you and him is his to fold: pull you in, throw you away, or erase it.',
     stats: [5, 4, 5, 2], diff: 3, moves: [['J', 'Strike string'], ['L', 'Red palm'], ['hold L', 'Repel'], ['I', 'Draw']], sig: ['HOLLOW', 'Blue and red, folded into one. What it touches is gone.'] },
+  { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'gs_idle', yaw: -0.4,
+    arms: 'Anti-magic greatsword', style: 'Two hands · heavy', blurb: 'Not one drop of magic in him. So he trained until his arms could swing a slab of black iron that cuts spells, and anything else, clean in half.',
+    stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Greatsword string'], ['L', 'Splitting slam'], ['hold L', 'Black crescent'], ['I', 'Anti-magic surge']], sig: ['SURGE', 'Black power floods the blade. One lunge through anything in the way.'] },
 ];
 const STAT_NAMES = ['POWER', 'SPEED', 'REACH', 'CONTROL'];
 
@@ -119,6 +122,7 @@ export class CharSelect {
       applyLook(hero, info.id, fist, { value: 0.6 });
       let f: Fist | undefined;
       if (info.weapon === 'katana') attachWeapon(hero, makeKatana(), clips, 'gs_idle', 0.3);
+      if (info.weapon === 'cleaver') attachWeapon(hero, makeCleaver(), clips, 'gs_idle', 0.3);
       if (info.weapon === 'ninjato') { attachWeapon(hero, makeNinjato(), clips, 'gs_idle', 0.3); f = new Fist(hero, 'r', 1); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
       hero.root.visible = false; this.scene.add(hero.root);
@@ -150,7 +154,7 @@ export class CharSelect {
       c.addEventListener('click', () => { if (this.pickT < 0) { this.select(i); this.pick(); } });
       strip.appendChild(c);
     });
-    for (let k = 0; k < 2; k++) { const c = document.createElement('div'); c.className = 'card lock'; c.innerHTML = '<div class="fr">?</div>'; strip.appendChild(c); }
+    for (let k = 0; k < Math.max(1, 6 - this.list.length); k++) { const c = document.createElement('div'); c.className = 'card lock'; c.innerHTML = '<div class="fr">?</div>'; strip.appendChild(c); }
     const cv = el.querySelector('canvas') as HTMLCanvasElement;
     const r = this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;

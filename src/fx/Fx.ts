@@ -7,7 +7,7 @@ export class Trail {
   private b: THREE.Vector3[] = []; private t: THREE.Vector3[] = []; private age: number[] = []; taper = 0.92;
   mesh: THREE.Mesh; private geo = new THREE.BufferGeometry(); private max = 64;
   private posA: Float32Array; private aA: Float32Array; private uvA: Float32Array;
-  constructor(scene: THREE.Scene, color: THREE.ColorRepresentation, public life = 0.11, core: THREE.ColorRepresentation = '#fff4e0', public from = 0.3) {
+  constructor(scene: THREE.Scene, color: THREE.ColorRepresentation, public life = 0.11, core: THREE.ColorRepresentation = '#fff4e0', public from = 0.3, dark = false) {
     this.posA = new Float32Array(this.max * 2 * 3); this.aA = new Float32Array(this.max * 2); this.uvA = new Float32Array(this.max * 2 * 2);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.posA, 3)); this.geo.setAttribute('a', new THREE.BufferAttribute(this.aA, 1)); this.geo.setAttribute('uv', new THREE.BufferAttribute(this.uvA, 2));
     const idx: number[] = []; for (let i = 0; i < this.max - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } this.geo.setIndex(idx);
@@ -16,8 +16,8 @@ export class Trail {
       vertexShader: `attribute float a; varying float vA; varying vec2 vUv; void main(){ vA=a; vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `uniform vec3 uCol; uniform vec3 uCore; uniform float uBoost; varying float vA; varying vec2 vUv;
         void main(){ float v=vUv.y; float a=pow(v,2.0)*pow(vA,1.1); float core=smoothstep(0.82,1.0,v)*smoothstep(0.35,1.0,vA);
-          vec3 c=mix(uCol,uCore,core); gl_FragColor=vec4(c*uBoost*a, a); }`,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          vec3 c=mix(uCol,uCore,core); ${dark ? 'gl_FragColor=vec4(mix(vec3(0.012,0.012,0.016), uCore*0.38, core*core), min(1.0, a*1.15)*0.9);' : 'gl_FragColor=vec4(c*uBoost*a, a);'} }`,
+      transparent: true, depthWrite: false, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; scene.add(this.mesh);
   }

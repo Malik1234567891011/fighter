@@ -47,7 +47,7 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
   if (fist) rigidHands(model);
-    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'hound' || fist ? 'toon_ink' : '');
+    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'hound' || heroId === 'unblessed' || heroId === 'admiral' || fist ? 'toon_ink' : '');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;

@@ -27,7 +27,7 @@ const STEPS: Step[] = [
   { key: 'guard', title: 'GUARD', body: 'Hold <b>K</b> to block. Safe, but each block costs Focus, and empty Focus breaks your guard. A shield, not a plan.<br><i>Block two blows.</i>', need: 2, allow: ['one', 'sweep'],
     count: e => e === 'block' },
   { key: 'tech', title: 'KINDLING', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: your technique, a lunging strike nothing interrupts.', need: 1, allow: [],
-    count: (e, d) => e === 'hit' && (d === 'KD' || d === 'PALM' || d === 'DRAW'), enter: g => { g.player.focus = g.player.maxFocus; } },
+    count: (e, d) => e === 'hit' && (d === 'KD' || d === 'PALM' || d === 'DRAW' || d === 'SURGE'), enter: g => { g.player.focus = g.player.maxFocus; } },
   { key: 'break', title: 'POSTURE', body: 'Every deflect and every cut fills the bar beneath his name. Deflecting the last blow of a string staggers him. Fill it.<br><i>Break his posture.</i>', need: 1, allow: null,
     count: e => e === 'broken' },
   { key: 'sever', title: 'SEVER', body: 'He is broken. Close in and press <b>J</b>.', need: 1, allow: [], count: e => e === 'sever' },
@@ -42,6 +42,14 @@ const FIST: Record<string, { title: string; body: string }> = {
   red: { title: 'THE RED TOLL', body: 'A <span class="r">red glint</span> cannot be turned aside, not even by stillness. Do not deflect it: dash through, or out.<br><i>Survive two red tolls.</i>' },
   tech: { title: 'DRAW', body: 'Deflects, clean strikes and Blink fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: a blue point that drags him to your fist from far away.<br><i>Land it once.</i>' },
   sever: { title: 'HOLLOW', body: 'He is broken. Press <b>J</b>. Red and blue, together.' },
+};
+/** and in the words of a boy with no magic and a slab of black iron */
+const HEAVY: Record<string, { title: string; body: string }> = {
+  light: { title: 'THE SWING', body: 'Swing with <b>J</b>. Press again as each swing lands: the weight carries you into the next, three swings and a crossing finisher.<br><i>Land a full four-swing string.</i>' },
+  heavy: { title: 'SPLIT', body: '<b>L</b> brings the whole blade down overhead. Press <b>L</b> in the middle of a string to break it into the slam.<br><i>Land two heavy blows.</i>' },
+  charge: { title: 'BLACK CRESCENT', body: 'Hold <b>L</b>. Let go to spin the blade all the way round and throw a black crescent of anti-magic along the floor.' },
+  tech: { title: 'ANTI-MAGIC', body: 'Deflects, clean cuts and Flash fill your <span class="f">Focus</span>. Spend 35 on <b>I</b>: black power floods the blade and you tear straight through him.<br><i>Land it once.</i>' },
+  sever: { title: 'SEVER', body: 'He is broken. Leap in with <b>J</b> and bring the slab down.' },
 };
 export class Tutorial {
   i = 0; n = 0; done = false; moved = 0; private last = { x: 0, z: 0 };
@@ -61,7 +69,7 @@ export class Tutorial {
     this.show();
   }
   private show() {
-    const s0 = this.step, f = (this.g as any).hero?.weapon === 'none' ? FIST[s0.key] : undefined, s = f ? { ...s0, ...f } : s0;
+    const s0 = this.step, w = (this.g as any).hero?.weapon, f = w === 'none' ? FIST[s0.key] : w === 'cleaver' ? HEAVY[s0.key] : undefined, s = f ? { ...s0, ...f } : s0;
     this.g.hud.tutor(s.key === 'tech' && !f ? ((this.g as any).hero?.techName ?? s.title).toUpperCase() : s.title, s.body, s.need > 1 && s.key !== 'move' ? `${this.n} / ${s.need}` : s.key === 'move' ? '' : '', `${this.i + 1} / ${STEPS.length}`);
   }
   private advancing = false;
