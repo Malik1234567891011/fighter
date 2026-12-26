@@ -140,7 +140,7 @@ export class Ghosts {
       const obj = SkeletonUtils.clone(hero.model); const bones = new Map<string, THREE.Bone>(); const mats: THREE.MeshBasicMaterial[] = [];
       obj.traverse((o: any) => {
         if (o.isBone) bones.set(o.name, o);
-        if (o.isMesh) { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }); o.material = m; o.castShadow = false; mats.push(m); }
+        if (o.isMesh) { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }); o.material = m; o.castShadow = false; o.layers.set(0);   /* the clone inherited the ink layer: an inked ghost read as a pale untextured limb */ mats.push(m); }
       });
       obj.visible = false; scene.add(obj); this.pool.push({ obj, bones, t: 1, life: 1, mats });
     }
