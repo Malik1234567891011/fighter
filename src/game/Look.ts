@@ -55,7 +55,7 @@ export const INK_PROPS = (id: string) => ['unblessed', 'shark', 'shadow'].includ
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
   // (rigidHands was an old-rig patch; every hero now has Tripo's real hand + finger weights)
   // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
-    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : heroId === 'boundless' ? 'ink' : 'toon_ink');
+    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : heroId === 'hound' ? 'toon_ink' : 'ink');   // PBR + screen ink keeps Tripo's cloth folds; three toon bands flattened them
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : heroId === 'giant' ? [70, 70, 70, 165, 165, 165, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
