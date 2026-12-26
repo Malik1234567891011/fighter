@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HeroModel } from '../anim/Hero';
 import { Fist, solveGrip } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
-import { applyLook, pocketHands, SCREEN_INK, inkTag, INK_PROPS } from '../game/Look';
+import { applyLook, SCREEN_INK, inkTag, INK_PROPS } from '../game/Look';
 import { InkPass } from '../fx/Ink';
 import { SABRE_OFF } from '../game/Captain';
 import { SH_KATANA } from '../game/Shadow';
@@ -28,13 +28,13 @@ const ALL_SEL: SelInfo[] = [
   { id: 'hound', model: 'hound', name: 'THE PALE HOUND', epithet: 'a storm held in one palm', color: '#5aa2ff', color2: '#cfe6ff', weapon: 'ninjato', idle: 'nj_idle2', yaw: -0.25,
     arms: 'Ninjato', style: 'One hand · fast', blurb: 'Never seen arriving. A short blade in one hand, lightning in the other, and a red eye that reads the blow before it is thrown.',
     stats: [3, 5, 2, 4], diff: 2, moves: [['J', 'Ninjato string'], ['L', 'Rising cut'], ['hold L', 'Storm coil'], ['I', 'Stormpalm']], sig: ['STORMPALM', 'Gathered lightning driven straight through the guard.'] },
-  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'sel_gojo3',
+  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'bd_idle2',
     arms: 'Bare hands', style: 'Technique · reach', blurb: 'Blindfolded, hands in his pockets, untouchable. The space between you and him is his to fold: pull you in, throw you away, or erase it.',
     stats: [5, 4, 5, 2], diff: 3, moves: [['J', 'Strike string'], ['L', 'Red palm'], ['hold L', 'Repel'], ['I', 'Draw']], sig: ['HOLLOW', 'Blue and red, folded into one. What it touches is gone.'] },
   { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'sel_asta', yaw: -0.5,
     arms: 'Anti-magic greatsword', style: 'Two hands · heavy', blurb: 'Not one drop of magic in him. So he trained until his arms could swing a slab of black iron that cuts spells, and anything else, clean in half.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Greatsword string'], ['L', 'Splitting slam'], ['hold L', 'Black crescent'], ['I', 'Anti-magic surge']], sig: ['SURGE', 'Black power floods the blade. One lunge through anything in the way.'] },
-  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru3', yaw: -0.25, size: 0.92,
+  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru2', yaw: -0.25, size: 0.92,
     arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
     stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
   { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sheath_pose_stand', yaw: -0.2,
@@ -311,8 +311,6 @@ export class CharSelect {
     this.col.lerp(new THREE.Color(s.color), Math.min(1, dt * 6)); this.col2.lerp(new THREE.Color(s.color2), Math.min(1, dt * 6));
     this.rim1.color.copy(this.col).lerp(WHITE, 0.65); this.rim2.color.copy(this.col2).lerp(this.col, 0.5).lerp(WHITE, 0.65);
     sh.hero.update(dt); sh.fist?.apply(); sh.fist2?.apply(); { const lf = (window as any).__lift ?? s.lift; if (lf) { sh.hero.bones.get('spine_03')?.rotateX(lf[0]); sh.hero.bones.get('neck_01')?.rotateX(lf[1]); } } if (s.id === 'captain') sh.hero.bones.get('upperarm_l')?.scale.setScalar(0.001);
-    if (s.weapon === 'none') pocketHands(sh.hero, (window as any).__hs ?? 0);  // hands stay in his pockets
-    if (s.weapon === 'light') pocketHands(sh.hero, (window as any).__ahs ?? 0);
     if (s.id === 'flame') { // a clean flame sits in his open palm
       this.palmFire ??= new Fire(this.scene, undefined, 400, 0); sh.hero.root.updateMatrixWorld(true);
       const hb = sh.hero.bones.get('hand_r');

@@ -39,6 +39,8 @@ export function rigidHands(model: HeroModel) {
 const rest = new WeakMap<object, THREE.Vector3>();
 /** hands into the pockets: k = 1 out, 0 tucked away. The hand shrinks into the cuff (its pivot pulled back inside the sleeve). Absolute every call. */
 export function pocketHands(model: HeroModel, kl: number, kr = kl) {
+  // DISABLED: shrinking the hands into the cuffs read as amputated stumps (the poses never put the hands in a pocket)
+  kl = 1; kr = 1;
   for (const [n, k] of [['hand_l', kl], ['hand_r', kr]] as const) {
     const b = model.bones.get(n); if (!b) continue; if (!rest.has(b)) rest.set(b, b.position.clone());
     const e = k * k * (3 - 2 * k); b.scale.setScalar(Math.max(0.001, e)); b.position.copy(rest.get(b)!).multiplyScalar(0.7 + 0.3 * e);
