@@ -34,7 +34,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'sel_asta', yaw: -0.5,
     arms: 'Anti-magic greatsword', style: 'Two hands · heavy', blurb: 'Not one drop of magic in him. So he trained until his arms could swing a slab of black iron that cuts spells, and anything else, clean in half.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Greatsword string'], ['L', 'Splitting slam'], ['hold L', 'Black crescent'], ['I', 'Anti-magic surge']], sig: ['SURGE', 'Black power floods the blade. One lunge through anything in the way.'] },
-  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru', yaw: -0.25, size: 0.92,
+  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru3', yaw: -0.25, size: 0.92,
     arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
     stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
   { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sheath_pose_stand', yaw: -0.2,
@@ -43,7 +43,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shadow', model: 'shadow', name: 'THE NIGHT CAPTAIN', epithet: 'surpass your limits, right here, right now', color: '#9a6bff', color2: '#e0d0ff', weapon: 'dark', idle: 'sel_yami', yaw: -0.25,
     arms: 'Katana', style: 'Two hands · darkness', blurb: 'A huge, bored man who would rather be anywhere else. His blade drinks the light around it; whatever it cuts stays cut, even the space in between.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Katana string'], ['L', 'Iai draw'], ['hold L', 'Dark crescent'], ['I', 'Dimension Slash']], sig: ['DIMENSION SLASH', 'One draw. A black line opens across the arena, and space itself parts along it.'] },
-  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff5a1a', color2: '#bfe8ff', weapon: 'fire', idle: 'sel_beni', yaw: -0.2,
+  { id: 'flame', model: 'flame', name: 'THE BLAZING CAPTAIN', epithet: 'the strongest in the brigade, and the sleepiest', color: '#ff5a1a', color2: '#bfe8ff', weapon: 'fire', idle: 'bd_guard2', yaw: -0.2,
     arms: 'Fire', style: 'Fists · flame', blurb: 'He yawns through every briefing. Then the fire starts, and nobody on either side of it can keep up with him.',
     stats: [4, 4, 4, 3], diff: 1, moves: [['J', 'Strike string'], ['L', 'Fire blast'], ['hold L', 'Falling flame'], ['I', 'Flame Jet']], sig: ['FLAME JET', 'Fire bursts from his heels and he arrives as a burning kick.'] },
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'sel_kisame', yaw: -0.25,
@@ -306,7 +306,7 @@ export class CharSelect {
       const mb = sh.hero.bones.get('middle_01_r'); if (hb) hb.scale.setScalar(0.9);
       const palm = hb && mb ? hb.getWorldPosition(new THREE.Vector3()).lerp(mb.getWorldPosition(new THREE.Vector3()), 0.6).add(this.cam.position.clone().sub(hb.getWorldPosition(new THREE.Vector3())).setY(0).normalize().multiplyScalar(0.1)).add(new THREE.Vector3(0.05, -0.02, 0)) : null;
       if (palm) for (let i = 0; i < 3; i++) { const at = palm.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.04, 0.05, (Math.random() - 0.5) * 0.04));
-        this.palmFire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.15), 0.04 + Math.random() * 0.035, 0.25 + Math.random() * 0.18, 0.85, 0.5, 2.5, 1.6); }
+        this.palmFire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.45 + Math.random() * 0.4, (Math.random() - 0.5) * 0.18), 0.065 + Math.random() * 0.05, 0.3 + Math.random() * 0.2, 0.85, 0.5, 2.5, 1.6); }
     }
     this.palmFire?.update(dt);
     if (sh.blade && /ub_idle|sel_asta|sel_yami|sel_kisame/.test(sh.idle.getClip().name)) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : s.id === 'unblessed' ? [-0.3, 0.3, 0.9] : s.id === 'shark' ? [-0.75, -0.05, -0.65] : undefined);

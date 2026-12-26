@@ -732,8 +732,9 @@ export class Game {
     const f = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw)), right = new THREE.Vector3(-f.z, 0, f.x);
     // close quarters: pull back, up and wider to the side so both bodies and both blades stay readable
     const close = Math.max(0, 3.2 - dist) / 3.2;
-    const back = 3.8 + Math.min(dist, 10) * 0.16 + close * 0.5;
-    const want = pp.clone().addScaledVector(f, -back).addScaledVector(right, 1.5 + close * 1.3).setY(1.75 + Math.min(dist, 10) * 0.07 + close * 0.25);
+    const big = this.hero.id === 'giant' ? 1.4 : 1;   // the four-armed giant is 2.6 m: frame him from further back and wider so the boss stays in view
+    const back = (3.8 + Math.min(dist, 10) * 0.16 + close * 0.5) * big;
+    const want = pp.clone().addScaledVector(f, -back).addScaledVector(right, (1.5 + close * 1.3) * (big > 1 ? 1.5 + close * 1.2 : 1)).setY((1.75 + Math.min(dist, 10) * 0.07 + close * 0.25) * big);
     const lim = 15; const r = Math.hypot(want.x, want.z); if (r > lim) { want.x *= lim / r; want.z *= lim / r; }
     want.y += this.camLift * 0.8; this.camPos.lerp(want, Math.min(1, dt * 10));
     { const pv = p.model.bones.get('pelvis'); const lift = pv ? Math.max(0, pv.getWorldPosition(new THREE.Vector3()).y - pp.y - 0.95) : 0; this.camLift += (lift - this.camLift) * Math.min(1, dt * (lift > this.camLift ? 12 : 6)); }  // follow airborne moves (sever leap) up

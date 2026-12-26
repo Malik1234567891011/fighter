@@ -59,6 +59,9 @@ export class FlameFx {
     const g = this.g, p = g.player, raw = g.eng.rawDt ?? dt, m = p.state === 'move' ? p.move : null, mt = p.moveT;
     if (!m || m.id !== this.lastId || mt < this.lastT) { this.fired.clear(); this.lastId = m?.id ?? ''; }
     this.lastT = mt;
+    // between moves both fists smoulder, so he reads as the fire fighter even from behind
+    if (!m && Math.random() < raw * 70) for (const h of ['hand_r', 'hand_l']) { const at = this.bone(h);
+      this.fire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.2), 0.11 + Math.random() * 0.08, 0.35 + Math.random() * 0.2); }
     if (m) {
       const limb = FL_LIMB[m.id] ?? 'hand_r', at = this.bone(limb), a0 = m.active![0], a1 = m.active![1];
       const pv = this.prev.get(limb) ?? at.clone(), vel = at.clone().sub(pv).divideScalar(Math.max(1e-3, raw)); this.prev.set(limb, at.clone());
