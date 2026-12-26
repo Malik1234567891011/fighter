@@ -32,6 +32,15 @@ export interface MoveDef { /** degrees the striking limb lands off the model's f
   sfx?: string;
   /** authored BladeRig swing id (pose-driven, no clip) */
   blade?: string;
+  /** boss specials (src/game/BossKit.ts): kind, fired at move time fxAt; tuning fields per kind */
+  fx?: 'beam' | 'wave' | 'orb' | 'orbs' | 'zones' | 'pillar' | 'ring' | 'cross'; fxAt?: number; fxHand?: string; fxDur?: number; fxR?: number; fxTilt?: number; fxY?: number;
+  fxSize?: number; fxSpeed?: number; fxN?: number; fxHome?: number; fxDelay?: number; fxGap?: number; fxCharge?: number;
+  /** boss fists: the striking limb for this move (hand_r, hand_l, foot_r, foot_l) */
+  limb?: string;
+  /** rubber reach: the striking limb's lower bone stretches by this factor at contact (stretch2: both arms) */
+  stretch?: number; stretch2?: boolean;
+  /** boss blink: vanish at [0], reappear behind the target at [1] (move time) */
+  blink?: [number, number];
 }
 
 // Blade (Ryuga). Clip times come from tools/analyze.mjs hand-speed peaks: gs_combo strikes at 0.73 / 1.67 / 2.57 s.

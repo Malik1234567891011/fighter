@@ -35,7 +35,7 @@ const distToLine = (p: THREE.Vector3, o: THREE.Vector3, d: THREE.Vector3) => _w.
  *     handle surface (radius r + skin), or stops getting closer.
  *  Must run with the hand in its rest pose (the Fist's base); the result is stored as the Fist's curls so apply()
  *  reproduces it every frame, and the weapon rides the hand bone, so the grip is pose-independent. */
-export function solveGrip(hero: HeroModel, fist: Fist, weapon: THREE.Object3D, gripY: number, r: number, side: 'l' | 'r' = 'r', place = true, keepAim = false) {
+export function solveGrip(hero: HeroModel, fist: Fist, weapon: THREE.Object3D, gripY: number, r: number, side: 'l' | 'r' = 'r', place = true, keepAim = false, flip = false) {
   const g = (n: string) => hero.bones.get(`${n}_${side}`)!, P = (n: string) => g(n).getWorldPosition(new THREE.Vector3());
   for (const j of fist.joints) j.b.quaternion.copy(j.base);
   hero.root.updateMatrixWorld(true);
@@ -55,7 +55,7 @@ export function solveGrip(hero: HeroModel, fist: Fist, weapon: THREE.Object3D, g
     H = wrist.clone().lerp(kn, gk[0]).addScaledVector(n, r + gk[1]);
     const o = weapon.localToWorld(new THREE.Vector3()), ax = weapon.localToWorld(new THREE.Vector3(0, 1, 0)).sub(o).normalize();
     // keepAim: keep the blade pointing as the pose had it, only squared off across the fingers (a handle can't run along them)
-    const tgt = keepAim ? ax.clone().addScaledVector(along, -ax.dot(along)).normalize() : across;
+    const tgt = keepAim ? ax.clone().addScaledVector(along, -ax.dot(along)).normalize() : flip ? across.clone().negate() : across;
     _q.setFromUnitVectors(ax, tgt); const pw = weapon.parent!.getWorldQuaternion(new THREE.Quaternion());
     const ww = weapon.getWorldQuaternion(new THREE.Quaternion()); weapon.quaternion.copy(pw.clone().invert().multiply(_q.multiply(ww)));
     weapon.updateMatrixWorld(true);

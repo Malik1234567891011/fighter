@@ -47,7 +47,7 @@ const PASSIVE = new URLSearchParams(location.search).has('passive');
 export type BState = 'intro' | 'idle' | 'walk' | 'attack' | 'stagger' | 'broken' | 'roar' | 'dead';
 
 export interface BossDef {
-  id: string; name: string; title: string; model: string; scale: number; weapon: 'oar' | 'staff' | 'nodachi';
+  id: string; name: string; title: string; model: string; scale: number; weapon: 'oar' | 'staff' | 'nodachi' | 'katana' | 'twin' | 'bigsword' | 'knife' | 'fan' | 'none';
   hp: number; moves: Record<string, MoveDef>; patterns: Pattern[];
   speed: number;            // whole-move time scale (telegraphs scale too)
   dmgMul: number; think: [number, number]; walk: number;
@@ -55,6 +55,8 @@ export interface BossDef {
   trail: string; glow: string;
   mood?: [string, number, string];
   loco?: { idle: string; fwd: string; back: string; left: string; right: string }; gripClip?: string;
+  /** special-attack colours [body, edge] (BossKit), the phase-two clip, the floor's stage and music if not its own */
+  fxc?: [string, string]; roarClip?: string; gripFlip?: boolean; aura?: string; stage?: string; music?: string; katana?: any; tint?: string;
 }
 /** the Ferryman's own heavy-oar takes (AI text-to-motion): slow wind-ups, full-body swings, same move ids/telegraph windows */
 const FERRY_OWN: Record<string, MoveDef> = {
@@ -144,7 +146,7 @@ export class Boss extends Fighter {
   brokenT = 0;
   get severable() { return this.state === 'broken'; }
   onEvent: (e: string, data?: any) => void = () => {};
-  speed = 1;
+  speed = 1; hidden = false; fxDue = false;
   constructor(model: any, def: BossDef) { super(model); this.def = def; this.name = def.name; this.title = def.title; this.radius = 0.85; this.hp = this.maxHp = def.hp; }
 
   setState(s: BState) { this.state = s; this.st = 0; }
@@ -184,8 +186,19 @@ export class Boss extends Fighter {
       case 'attack': {
         const m = this.move!;
         if (m.glint !== undefined && m.glint >= 0) {
-          const gt = m.active![0] - (m.red ? 0.52 : 0.36) + m.glint * 0;
+          const gt = (m.active?.[0] ?? m.fxAt ?? 0) - (m.red ? 0.52 : 0.36) + m.glint * 0;
           if (this.moveT < gt && this.moveT + dt * this.moveSpeed >= gt) this.onEvent('glint', m);
+        }
+        if (m.fxAt !== undefined && this.moveT < m.fxAt && this.moveT + dt * this.moveSpeed >= m.fxAt) this.fxDue = true;
+        if (m.blink) {
+          const t0 = this.moveT, t1 = this.moveT + dt * this.moveSpeed;
+          if (t0 < m.blink[0] && t1 >= m.blink[0]) { this.hidden = true; this.onEvent('vanish', m); }
+          if (t0 < m.blink[1] && t1 >= m.blink[1]) {  // reappear on the far side of the target, a step away, already facing them
+            const away = target.pos.clone().sub(this.pos).setY(0); if (away.lengthSq() < 0.01) away.set(0, 0, 1); away.normalize();
+            const side = new THREE.Vector3(away.z, 0, -away.x).multiplyScalar((Math.random() - 0.5) * 1.2);
+            this.pos.copy(target.pos).addScaledVector(away, 1.9).add(side); this.physics(0); this.prevPos.copy(this.pos);
+            this.faceToward(target.pos); this.prevYaw = this.yaw; this.hidden = false; this.onEvent('appear', m);
+          }
         }
         if (this.stepMove(dt, target)) out.hit = m;
         if (m.trail && this.moveT >= m.trail[0] && this.moveT <= m.trail[1]) this.onEvent('trail', m);
@@ -243,7 +256,7 @@ export class Boss extends Fighter {
     if (this.state !== 'attack') this.pressure++;
     if (this.hp <= 0) { this.die(); return 'dead'; }
     if (this.posture >= this.maxPosture) { this.breakPosture(); return 'break'; }
-    if (this.def.phase2 && this.phase === 1 && this.hp <= this.maxHp * 0.5) { this.phase = 2; this.queue = []; if (this.move) this.endMove(0.1); this.setState('roar'); this.anim.play('gs_power_up', 0.15, 0); return 'phase'; }
+    if (this.def.phase2 && this.phase === 1 && this.hp <= this.maxHp * 0.5) { this.phase = 2; this.queue = []; if (this.move) this.endMove(0.1); this.setState('roar'); this.hidden = false; this.anim.play(this.def.roarClip ?? 'gs_power_up', 0.15, 0); return 'phase'; }
     // flinch from heavy hits when not mid-attack
     if (this.state !== 'attack' && (m.weight === 'heavy' || m.weight === 'charged') && this.state !== 'broken') { this.setState('stagger'); this.anim.play('gs_unblocked_impact', 0.05, 0.05); }
     return 'hit';
@@ -257,7 +270,7 @@ export class Boss extends Fighter {
     if (!this.queue.length && m.id !== 'toll') { if (this.move) this.endMove(0.05); this.setState('stagger'); this.anim.play('gs_blocked_impact', 0.04, 0.0); return 'recoil'; }
     return 'ok';
   }
-  breakPosture() { this.queue = []; if (this.move) this.endMove(0.06); this.setState('broken'); this.brokenT = this.def.brokenTime; this.posture = this.maxPosture; this.anim.play('gs_unblocked_impact', 0.06, 0); this.onEvent('broken'); }
-  die() { this.queue = []; if (this.move) this.endMove(0.1); this.setState('dead'); this.anim.play('ss_death_back', 0.12, 0); this.onEvent('dead'); }
+  breakPosture() { this.hidden = false; this.queue = []; if (this.move) this.endMove(0.06); this.setState('broken'); this.brokenT = this.def.brokenTime; this.posture = this.maxPosture; this.anim.play('gs_unblocked_impact', 0.06, 0); this.onEvent('broken'); }
+  die() { this.hidden = false; this.queue = []; if (this.move) this.endMove(0.1); this.setState('dead'); this.anim.play('ss_death_back', 0.12, 0); this.onEvent('dead'); }
   facingErr(target: Fighter) { return Math.abs(angDiff(this.yaw, Math.atan2(target.pos.x - this.pos.x, target.pos.z - this.pos.z))); }
 }

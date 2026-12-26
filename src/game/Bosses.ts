@@ -1,0 +1,120 @@
+import type { MoveDef } from './Moves';
+import type { BossDef, Pattern } from './Boss';
+
+/** The ten bells between the Warden's lesson and the Ferryman. Each boss moves on its own AI-captured takes (assets_src/aimotion/
+ *  batch_bosses.json); strike times measured with tools/analyze.mjs. Difficulty climbs bell by bell: wind-ups shorten, strings
+ *  lengthen, damage rises, the pause between attacks shrinks, and from the fourth bell they answer free hits and wake in a second phase. */
+
+/** one strike: clip time `s` lands at move time `at` (the wind-up is stretched or squeezed to fit), the clip runs on to `to`.
+ *  `from` is where the clip starts (a later segment of a combo take). */
+type O = Partial<MoveDef> & { at?: number; from?: number; to?: number; k?: number };
+function S(id: string, clip: string, s: number, len: number, o: O = {}): MoveDef {
+  const from = o.from ?? 0, to = o.to ?? len, red = !!o.red;
+  const at = o.at ?? Math.max((s - from) * 1.15, red ? 0.62 : 0.48);
+  const k = o.k ?? 1;   // recovery speed: >1 hurries the follow-through (a harder boss leaves smaller punish windows)
+  const end = at + (to - s) / k;
+  const m: MoveDef = { id, clip, warp: [[0, from], [at, s], [end, to]], end, active: [at - 0.05, at + 0.06], trail: [at - 0.16, at + 0.1],
+    reach: 3.2, arc: 1.2, dmg: 15, posture: 12, hitstop: 0.06, shake: 0.4, turn: 3.2, rm: 0.7, glint: red ? 0.1 : 0.08, sfx: 'swing1', ...o } as MoveDef;
+  delete (m as any).at; delete (m as any).from; delete (m as any).to; delete (m as any).k;
+  return m;
+}
+/** a special with no melee hit: the clip plays and BossKit fires `fx` at move time fxAt */
+function X(id: string, clip: string, s: number, len: number, o: O = {}): MoveDef {
+  const m = S(id, clip, s, len, o); const at = (m.warp[1] as number[])[0];
+  m.fxAt = o.fxAt ?? at; delete m.active; m.trail = o.trail; return m;
+}
+const P = (id: string, moves: string[], min: number, max: number, w: number, cd: number, phase = 1): Pattern => ({ id, moves, min, max, w, cd, phase });
+const LOCO = (p: string) => ({ idle: `${p}_idle`, fwd: `${p}_walk_f`, back: `${p}_walk_b`, left: `${p}_walk_l`, right: `${p}_walk_r` });
+/** difficulty dial for bell n (1..10) */
+function tier(n: number) {
+  const k = (n - 1) / 9;
+  return { speed: 0.8 + 0.18 * k, dmgMul: 0.55 + 0.4 * k, think: [0.95 - 0.45 * k, 0.8 - 0.35 * k] as [number, number],
+    retort: n >= 4, phase2: n >= 3, postureRegen: 0.6 + 0.4 * k, brokenTime: 3.8 - 1.1 * k };
+}
+
+/* ---- 1. THE EMBER PILGRIM: a demon-hunter boy with a black blade; water forms, then the sun dance in his second breath ---- */
+const TJ: Record<string, MoveDef> = {
+  c1: S('c1', 'tj_c1', 0.633, 1.6, { dmg: 14, sfx: 'swing1' }),
+  h1: S('h1', 'tj_c2', 0.42, 2.0, { to: 0.75, dmg: 12, arc: 1.5, sfx: 'swing1' }),
+  h2: S('h2', 'tj_c2', 0.867, 2.0, { from: 0.75, at: 0.42, dmg: 14, arc: 1.5, sfx: 'swing2' }),
+  spin: S('spin', 'tj_spin', 0.433, 2.0, { at: 0.62, arc: 3.1, reach: 3.4, dmg: 16, posture: 14, sfx: 'swingH' }),
+  thrust: S('thrust', 'tj_thrust', 0.3, 1.6, { at: 0.6, red: true, lunge: [0.3, 0.62, 5.5], reach: 3.0, arc: 0.6, dmg: 18, posture: 0, rm: 0.4, sfx: 'swingC' }),
+  leap: S('leap', 'tj_leap', 0.9, 2.0, { at: 0.95, lunge: [0.2, 0.92, 6], reach: 3.0, arc: 0.9, dmg: 20, posture: 18, shake: 0.7, sfx: 'swingH' }),
+  d1: S('d1', 'tj_dance', 0.55, 2.6, { to: 0.85, dmg: 12, sfx: 'swing1' }),
+  d2: S('d2', 'tj_dance', 1.0, 2.6, { from: 0.85, to: 1.4, at: 0.3, dmg: 12, sfx: 'swing2' }),
+  d3: S('d3', 'tj_dance', 1.83, 2.6, { from: 1.4, at: 0.45, dmg: 16, posture: 16, sfx: 'swingH' }),
+  wave: X('wave', 'tj_c1', 0.633, 1.6, { fx: 'wave', fxSpeed: 13, fxSize: 0.9, fxTilt: 0.5, dmg: 14, posture: 10, trail: [0.4, 0.8] }),
+  retort: S('retort', 'tj_spin', 0.433, 2.0, { at: 0.45, arc: 3.1, reach: 3.4, dmg: 14, sfx: 'swingH' }),
+};
+export const PILGRIM: BossDef = { id: 'pilgrim', name: 'THE EMBER PILGRIM', title: 'Keeper of the First Bell', model: 'tj', scale: 1, weapon: 'katana', gripFlip: true,
+  katana: { steel: '#2a2a30', spine: '#0c0c10', flat: '#1c1d24', edge: '#9fb4c8', emissive: '#05070a', hamon: '#7aa8d8', wrap: '#1d2a22' },
+  hp: 1100, moves: TJ, loco: LOCO('tj'), gripClip: 'tj_idle', roarClip: 'tj_roar', stage: 'warden', music: 'warden', fxc: ['#5ab0ff', '#e8f6ff'],
+  patterns: [
+    P('c1', ['c1'], 0, 3.6, 3, 1.6), P('h', ['h1', 'h2'], 0, 3.4, 3, 2.4), P('spin', ['spin'], 0, 3.2, 2, 3),
+    P('thrust', ['thrust'], 3.2, 8, 3, 3), P('leap', ['leap'], 3.5, 9, 2, 4.5),
+    P('dance', ['d1', 'd2', 'd3'], 0, 3.4, 3, 3, 2), P('wave', ['wave'], 4, 12, 2, 4, 2), P('cthrust', ['c1', 'thrust'], 0, 3.4, 2, 4, 2),
+  ], walk: 1.3, trail: '#7ec8ff', glow: '#ffa040', mood: ['#ffd9b0', 1.1, '#ffe6c8'], ...tier(1) };
+
+/* ---- 2. THE RUBBER CORSAIR: a grinning pirate whose arms stretch; reach you don't expect, then a body-rocket from across the floor ---- */
+const LF: Record<string, MoveDef> = {
+  pistol: S('pistol', 'lf_pistol', 0.4, 1.6, { at: 0.62, limb: 'hand_r', reach: 4.6, arc: 0.5, dmg: 14, stretch: 2.4, sfx: 'swing1' }),
+  g1: S('g1', 'lf_gatling', 0.733, 2.4, { to: 0.95, at: 0.6, limb: 'hand_l', reach: 3.6, arc: 0.8, dmg: 9, posture: 8, stretch: 1.7, sfx: 'swing1' }),
+  g2: S('g2', 'lf_gatling', 1.1, 2.4, { from: 0.95, at: 0.2, limb: 'hand_r', reach: 3.6, arc: 0.8, dmg: 11, posture: 10, stretch: 1.9, sfx: 'swing2' }),
+  whip: S('whip', 'lf_whip', 0.467, 1.6, { at: 0.6, limb: 'foot_r', reach: 3.8, arc: 1.9, dmg: 14, posture: 14, stretch: 1.8, sfx: 'swingH' }),
+  bazooka: S('bazooka', 'lf_bazooka', 0.533, 1.8, { at: 0.7, limb: 'hand_r', reach: 4.2, arc: 0.6, dmg: 20, posture: 22, shake: 0.7, stretch: 2.2, stretch2: true, sfx: 'swingH' }),
+  axe: S('axe', 'lf_axe', 0.967, 1.8, { at: 1.0, limb: 'foot_r', red: true, reach: 3.4, arc: 0.7, dmg: 20, posture: 0, shake: 0.8, sfx: 'swingC' }),
+  rocket: S('rocket', 'lf_rocket', 1.033, 2.0, { at: 1.0, limb: 'hand_r', lunge: [0.35, 1.0, 7.5], reach: 2.6, arc: 1.0, dmg: 18, posture: 16, rm: 0.3, sfx: 'swingC' }),
+  retort: S('retort', 'lf_whip', 0.467, 1.6, { at: 0.42, limb: 'foot_r', reach: 3.6, arc: 2.2, dmg: 12, stretch: 1.6, sfx: 'swingH' }),
+};
+export const CORSAIR: BossDef = { id: 'corsair', name: 'THE RUBBER CORSAIR', title: 'Keeper of the Second Bell', model: 'lf', scale: 1, weapon: 'none',
+  hp: 1150, moves: LF, loco: LOCO('lf'), roarClip: 'lf_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#ff5a4a', '#fff0e0'],
+  patterns: [
+    P('pistol', ['pistol'], 1.5, 4.4, 3, 1.8), P('gat', ['g1', 'g2'], 0, 3.4, 3, 2.5), P('whip', ['whip'], 0, 3.6, 2, 2.5),
+    P('baz', ['bazooka'], 1.8, 4.0, 2, 4), P('axe', ['axe'], 0, 3.2, 1.5, 4), P('rocket', ['rocket'], 4, 11, 3, 3.5),
+    P('gat3', ['g1', 'g2', 'pistol'], 0, 3.4, 3, 3, 2), P('wbaz', ['whip', 'bazooka'], 0, 3.4, 2, 4, 2), P('raxe', ['rocket', 'axe'], 4, 11, 2, 5, 2),
+  ], walk: 1.6, trail: '#ff9a7a', glow: '#ff6a4a', mood: ['#ffc8a0', 1.2, '#fff0d8'], ...tier(2) };
+
+/* ---- 3. THE THREE-BLADE WANDERER: a scarred swordsman with a blade in each hand; crossing cuts, a dash that passes through you, a tornado ---- */
+const ZR: Record<string, MoveDef> = {
+  cross: S('cross', 'zr_cross', 0.85, 1.8, { at: 0.66, arc: 1.3, dmg: 16, posture: 14, sfx: 'swingH' }),
+  co1: S('co1', 'zr_combo', 0.6, 2.4, { to: 0.95, at: 0.52, dmg: 12, sfx: 'swing1' }),
+  co2: S('co2', 'zr_combo', 1.333, 2.4, { from: 0.95, to: 1.5, at: 0.3, dmg: 13, sfx: 'swing2' }),
+  co3: S('co3', 'zr_combo', 1.6, 2.4, { from: 1.5, at: 0.16, dmg: 15, posture: 16, sfx: 'swingH' }),
+  dash: S('dash', 'zr_dash', 0.733, 1.8, { at: 0.72, red: true, lunge: [0.3, 0.74, 7], reach: 3.0, arc: 0.8, dmg: 20, posture: 0, rm: 0.3, sfx: 'swingC' }),
+  over: S('over', 'zr_over', 0.5, 1.8, { at: 0.66, arc: 0.6, dmg: 18, posture: 18, shake: 0.6, sfx: 'swingH' }),
+  thrust: S('thrust', 'zr_thrust', 0.433, 1.6, { at: 0.6, lunge: [0.2, 0.6, 4.5], arc: 0.5, dmg: 15, rm: 0.4, sfx: 'swing2' }),
+  tornado: S('tornado', 'zr_tornado', 0.9, 2.2, { at: 0.95, arc: 3.14, reach: 3.0, dmg: 16, posture: 14, fx: 'ring', fxAt: 0.35, fxR: 3.6, fxDelay: 0.6, red: true, sfx: 'swingH' }),
+  xwave: X('xwave', 'zr_cross', 0.85, 1.8, { at: 0.7, fx: 'cross', fxSpeed: 14, fxSize: 1.0, dmg: 15, posture: 12, trail: [0.5, 0.85] }),
+  retort: S('retort', 'zr_cross', 0.85, 1.8, { at: 0.45, arc: 1.6, dmg: 14, sfx: 'swingH' }),
+};
+export const WANDERER: BossDef = { id: 'wanderer', name: 'THE THREE-BLADE WANDERER', title: 'Keeper of the Third Bell', model: 'zr', scale: 1, weapon: 'twin',
+  katana: { steel: '#8c929c', spine: '#202228', flat: '#5a5e68', edge: '#d8dde6', wrap: '#e8e4da', hamon: '#c8d0dc' },
+  hp: 1250, moves: ZR, loco: LOCO('zr'), gripClip: 'zr_idle', roarClip: 'zr_roar', stage: 'warlord', music: 'warlord', fxc: ['#7ee0a0', '#f2fff6'],
+  patterns: [
+    P('cross', ['cross'], 0, 3.4, 3, 2), P('co', ['co1', 'co2', 'co3'], 0, 3.4, 3, 2.6), P('over', ['over'], 0, 3.2, 2, 3),
+    P('thrust', ['thrust'], 2.5, 6, 2, 3), P('dash', ['dash'], 3.5, 9, 3, 3.5), P('xwave', ['xwave'], 4.5, 12, 2, 4),
+    P('tornado', ['tornado'], 0, 3.0, 2, 6, 2), P('cothr', ['co1', 'co2', 'thrust'], 0, 3.4, 2, 4, 2), P('dashx', ['xwave', 'dash'], 5, 12, 2, 5, 2),
+  ], walk: 1.4, trail: '#9fffc4', glow: '#5aff9a', mood: ['#c8ffd8', 1.2, '#f0ffe8'], ...tier(3) };
+
+/* ---- 4. THE MOON-FANG REAPER: an orange-haired soul reaper with a slab of a blade; flying crescents, the flash step, and a cross of black moonlight when he lets go ---- */
+const IC: Record<string, MoveDef> = {
+  slash: S('slash', 'ic_slash', 0.367, 1.6, { at: 0.58, arc: 1.2, reach: 3.5, dmg: 16, sfx: 'swingH' }),
+  upper: S('upper', 'ic_upper', 0.533, 1.6, { at: 0.55, arc: 1.0, reach: 3.4, dmg: 16, posture: 14, sfx: 'swing2' }),
+  co1: S('co1', 'ic_combo', 0.733, 2.4, { to: 1.05, at: 0.6, reach: 3.5, dmg: 14, sfx: 'swing1' }),
+  co2: S('co2', 'ic_combo', 1.5, 2.4, { from: 1.05, at: 0.42, reach: 3.5, dmg: 17, posture: 16, sfx: 'swingH' }),
+  spin: S('spin', 'ic_spin', 1.0, 1.8, { at: 0.9, arc: 3.14, reach: 3.6, dmg: 17, posture: 14, sfx: 'swingH' }),
+  flash: S('flash', 'ic_flash', 0.467, 1.6, { at: 0.66, red: true, lunge: [0.2, 0.66, 8], reach: 3.0, arc: 0.7, dmg: 22, posture: 0, rm: 0.3, sfx: 'swingC' }),
+  step: S('step', 'ic_slash', 0.367, 1.6, { at: 0.62, blink: [0.08, 0.34], arc: 1.3, reach: 3.5, dmg: 16, posture: 14, sfx: 'swingH' }),
+  wave: X('wave', 'ic_wave', 0.633, 1.8, { at: 0.7, fx: 'wave', fxSpeed: 15, fxSize: 1.25, fxTilt: 0.6, dmg: 18, posture: 14, trail: [0.5, 0.85] }),
+  cross: X('cross', 'ic_wave', 0.633, 1.8, { at: 0.7, red: true, fx: 'cross', fxSpeed: 17, fxSize: 1.4, dmg: 24, posture: 0, trail: [0.5, 0.85] }),
+  retort: S('retort', 'ic_spin', 1.0, 1.8, { at: 0.5, arc: 3.14, reach: 3.5, dmg: 15, sfx: 'swingH' }),
+};
+export const REAPER: BossDef = { id: 'reaper', name: 'THE MOON-FANG REAPER', title: 'Keeper of the Fourth Bell', model: 'ic', scale: 1, weapon: 'bigsword',
+  hp: 1300, moves: IC, loco: LOCO('ic'), gripFlip: true, gripClip: 'ic_idle', roarClip: 'ic_roar', stage: 'warlord', music: 'warlord', fxc: ['#8ab8ff', '#ffffff'], aura: '#ff2a3a',
+  patterns: [
+    P('slash', ['slash'], 0, 3.6, 3, 1.8), P('co', ['co1', 'co2'], 0, 3.6, 3, 2.6), P('upper', ['upper'], 0, 3.2, 2, 2.6), P('spin', ['spin'], 0, 3.3, 1.5, 4),
+    P('wave', ['wave'], 3.5, 12, 3, 3.2), P('flash', ['flash'], 4, 10, 2, 4), P('step', ['step'], 2, 9, 2, 5),
+    P('cross', ['cross'], 4, 12, 2, 5, 2), P('stepco', ['step', 'co1', 'co2'], 2, 9, 2, 5, 2), P('wavefl', ['wave', 'flash'], 5, 12, 2, 5, 2),
+  ], walk: 1.5, trail: '#a8c8ff', glow: '#ff3a4a', mood: ['#b8c8ff', 1.3, '#ffe0e0'], ...tier(4) };
+
+export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER];

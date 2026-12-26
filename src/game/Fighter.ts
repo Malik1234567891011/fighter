@@ -20,7 +20,7 @@ export class Fighter {
   move: MoveDef | null = null; moveT = 0; moveSpeed = 1;
   hitThisMove = false;
   anim!: Animator;
-  weapon?: Weapon;
+  weapon?: Weapon; weapon2?: Weapon;
   scale = 1;
   H = 1;                               // pelvis height in metres (root-motion unit)
   bladeB = new THREE.Vector3(); bladeT = new THREE.Vector3();
