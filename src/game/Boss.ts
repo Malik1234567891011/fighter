@@ -73,7 +73,7 @@ const FERRY_OWN: Record<string, MoveDef> = {
   low: { ...FERRY.low, clip: 'fy_low', warp: [[0, 0.1], [0.42, 0.5], [0.52, 0.72], [1.1, 1.8]] },
   retort: { ...FERRY.retort, clip: 'fy_sweep', warp: [[0, 0.75], [0.36, 0.95], [0.44, 1.14], [0.95, 1.9]] },
 };
-export const FERRYMAN: BossDef = { id: 'ferryman', name: 'THE FERRYMAN', title: 'Keeper of the Second Bell', model: 'ferryman', scale: 1, weapon: 'oar',
+export const FERRYMAN: BossDef = { id: 'ferryman', name: 'THE FERRYMAN', title: 'Keeper of the Eleventh Bell', model: 'ferryman', scale: 1, weapon: 'oar',
   hp: 1500, moves: FERRY_OWN, loco: { idle: 'fy_idle2', fwd: 'fy_walk_f2', back: 'fy_walk_b2', left: 'fy_walk_l2', right: 'fy_walk_r2' }, gripClip: 'fy_idle2', patterns: FERRY_PATTERNS, speed: 1, dmgMul: 1, think: [0.45, 0.45], walk: 1.5, retort: true, phase2: true, postureRegen: 1, brokenTime: 2.6, trail: '#8aa0d8', glow: '#ff7a33' };
 /** the Warden fights with a bo staff, held two-handed at the middle: his own staff takes (AI text-to-motion), same move ids
  *  and telegraph rules as the Ferryman so the tutorial lessons still line up. */
@@ -126,7 +126,7 @@ const WARLORD_PATTERNS: Pattern[] = [
   { id: 'iaiLeap', moves: ['iai', 'leap'], min: 3.5, max: 10, w: 2.5, cd: 6, phase: 2 },
   { id: 'tollStr', moves: ['toll', 'quick', 's2fast'], min: 0, max: 3.6, w: 2, cd: 6, phase: 2 },
 ];
-export const WARLORD: BossDef = { id: 'warlord', name: 'THE HOLLOW WARLORD', title: 'Keeper of the Third Bell', model: 'warlord', scale: 1, weapon: 'nodachi',
+export const WARLORD: BossDef = { id: 'warlord', name: 'THE HOLLOW WARLORD', title: 'Keeper of the Twelfth Bell', model: 'warlord', scale: 1, weapon: 'nodachi',
   hp: 1900, moves: WM, loco: { idle: 'wl_idle', fwd: 'wl_walk_f', back: 'wl_walk_b', left: 'wl_walk_l', right: 'wl_walk_r' }, gripClip: 'wl_idle', patterns: WARLORD_PATTERNS, speed: 1.12, dmgMul: 1.05, think: [0.3, 0.35], walk: 1.9, retort: true, phase2: true, postureRegen: 1.25, brokenTime: 2.2, trail: '#b48cff', glow: '#b48cff', mood: ['#b896ff', 1.4, '#ffd6c0'] };
 
 export class Boss extends Fighter {

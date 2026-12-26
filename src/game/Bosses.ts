@@ -184,4 +184,28 @@ export const WARLORD2: BossDef = { id: 'masked', name: 'THE MASKED WAR-LORD', ti
     P('phthr', ['phase', 't1', 't2', 't3'], 2.5, 12, 2, 5, 2), P('spkeye', ['spikes', 'eye'], 4, 14, 2, 6, 2), P('phkick', ['phase', 'kick', 'kick2'], 2.5, 12, 2, 5, 2),
   ], walk: 1.4, trail: '#b48aff', glow: '#9a5aff', mood: ['#c8b8ff', 1.1, '#e8e0ff'], ...tier(7) };
 
-export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2];
+/* ---- 8. THE ORANGE-GI LEGEND: cheerful and relentless; combos that don't stop, gone in a blink and at your back, and the blue wave he cups at his hip ---- */
+const GK: Record<string, MoveDef> = {
+  c1: S('c1', 'gk_combo', 0.233, 2.4, { to: 0.33, at: 0.45, lunge: [0.05, 0.45, 2.5], reach: 2.6, dmg: 8, posture: 6, sfx: 'swing1' }),
+  c2: S('c2', 'gk_combo', 0.433, 2.4, { from: 0.33, to: 0.7, at: 0.1, reach: 2.6, dmg: 9, posture: 8, sfx: 'swing2' }),
+  c3: S('c3', 'gk_combo', 1.033, 2.4, { from: 0.7, to: 1.12, at: 0.28, reach: 2.6, dmg: 10, posture: 10, sfx: 'swing1' }),
+  c4: S('c4', 'gk_combo', 1.267, 2.4, { from: 1.12, at: 0.18, limb: 'foot_l', reach: 3.0, arc: 1.6, dmg: 14, posture: 16, sfx: 'swingH' }),
+  k1: S('k1', 'gk_kick', 0.3, 2.0, { to: 0.45, at: 0.48, reach: 3.0, arc: 1.2, dmg: 13, posture: 12, sfx: 'swingH' }),
+  k2: S('k2', 'gk_kick', 0.633, 2.0, { from: 0.45, at: 0.22, reach: 3.0, arc: 1.6, dmg: 14, posture: 16, sfx: 'swingH' }),
+  dragon: S('dragon', 'gk_dragon', 0.967, 1.8, { at: 0.9, red: true, lunge: [0.2, 0.85, 4], reach: 2.6, arc: 1.0, dmg: 22, posture: 0, shake: 0.8, sfx: 'swingC' }),
+  smash: S('smash', 'gk_smash', 0.633, 2.0, { at: 0.8, lunge: [0.1, 0.75, 4], reach: 2.8, arc: 3.14, dmg: 18, posture: 20, shake: 0.9, fx: 'ring', fxAt: 0.8, fxR: 3.6, fxDelay: 0, sfx: 'swingC' }),
+  blink: S('blink', 'gk_elbow', 0.2, 1.6, { at: 0.62, blink: [0.04, 0.36], reach: 2.6, arc: 1.0, dmg: 16, posture: 16, sfx: 'swingC' }),
+  knee: S('knee', 'gk_elbow', 0.733, 1.6, { from: 0.4, at: 0.3, reach: 2.4, dmg: 14, posture: 14, sfx: 'swing2' }),
+  orbs: X('orbs', 'gk_kick', 0.3, 2.0, { at: 0.55, fx: 'orbs', fxN: 3, fxHand: 'r', fxSize: 0.3, fxSpeed: 16, fxHome: 0.35, dmg: 10, posture: 8 }),
+  wave: X('wave', 'gk_wave', 1.9, 3.0, { at: 1.5, red: true, fx: 'beam', fxDur: 0.9, fxR: 0.7, fxCharge: 0.45, dmg: 28, posture: 0, shake: 1 }),
+  retort: S('retort', 'gk_kick', 0.3, 2.0, { at: 0.36, reach: 3.0, arc: 1.4, dmg: 13, sfx: 'swingH' }),
+};
+export const LEGEND: BossDef = { id: 'legend', name: 'THE ORANGE-GI LEGEND', title: 'Keeper of the Eighth Bell', model: 'gk', scale: 1, weapon: 'none',
+  hp: 1450, moves: GK, loco: LOCO('gk'), gripClip: 'gk_idle', roarClip: 'gk_roar', stage: 'warlord', music: 'warlord', fxc: ['#4ab8ff', '#eaf8ff'], aura: '#ffe04a',
+  patterns: [
+    P('combo', ['c1', 'c2', 'c3', 'c4'], 0, 3.6, 3, 2.6), P('kicks', ['k1', 'k2'], 0, 3.2, 2, 2.4), P('smash', ['smash'], 1.5, 6, 2, 3.5), P('dragon', ['dragon'], 0, 5, 2, 4),
+    P('blink', ['blink', 'knee'], 3, 14, 3, 3.2), P('orbs', ['orbs'], 4, 14, 2, 3.5), P('wave', ['wave'], 5, 16, 2, 7),
+    P('blcombo', ['blink', 'c1', 'c2', 'c3', 'c4'], 3, 14, 2, 5, 2), P('kdragon', ['k1', 'k2', 'dragon'], 0, 3.2, 2, 5, 2), P('blwave', ['blink', 'wave'], 3, 14, 1.5, 8, 2),
+  ], walk: 1.7, trail: '#9ad8ff', glow: '#4ab8ff', mood: ['#d8ecff', 1.2, '#fff4d0'], ...tier(8) };
+
+export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2, LEGEND];
