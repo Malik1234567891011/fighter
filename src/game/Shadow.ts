@@ -4,7 +4,7 @@ import type { Game } from './Game';
 import { G, type HeavyTheme } from './Unblessed';
 import type { KatanaStyle } from './Weapon';
 
-export const SH_KATANA: KatanaStyle = { steel: '#b8bcc6', emissive: '#08060e', hamon: '#a98cff', hamonK: 0.7, wrap: '#121016', diamond: '#2a2633', tassel: false, flames: false };
+export const SH_KATANA: KatanaStyle = { steel: '#ffffff', spine: '#0c0b12', flat: '#3a3844', edge: '#e8e2ff', emissive: '#08060e', hamon: '#a98cff', hamonK: 0.7, wrap: '#121016', diamond: '#2a2633', tassel: false, flames: false };
 
 /** THE NIGHT CAPTAIN: a huge, bored swordsman who cuts with darkness. Two-hand katana (wl_* AI takes); black-violet crescent on the held cut;
  *  Dimension Slash: one draw, and a razor-thin black line opens across the arena. */

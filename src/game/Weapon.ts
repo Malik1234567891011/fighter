@@ -6,7 +6,7 @@ import type { ClipInfo } from '../anim/Clips';
 export interface Weapon { obj: THREE.Group; base: THREE.Vector3; tip: THREE.Vector3; length: number; glow: THREE.Material[] }
 
 /** Emberbrand: Ryuga's katana. Dark steel, ember hamon, crimson diamond wrap, flame-cut tsuba. */
-export type KatanaStyle = { steel?: string; emissive?: string; hamon?: string; hamonK?: number; wrap?: string; diamond?: string; tassel?: boolean; flames?: boolean };
+export type KatanaStyle = { spine?: string; flat?: string; edge?: string; steel?: string; emissive?: string; hamon?: string; hamonK?: number; wrap?: string; diamond?: string; tassel?: boolean; flames?: boolean };
 export function makeKatana(st: KatanaStyle = {}): Weapon {
   const g = new THREE.Group();
   const L = 1.02, curve = 0.045;
@@ -27,7 +27,11 @@ export function makeKatana(st: KatanaStyle = {}): Weapon {
   const tipI = pos.length / 3; pos.push(-curve - 0.004, L + 0.012, 0);
   for (let k = 0; k < S; k++) idx.push(N * S + k, tipI, N * S + (k + 1) % S);
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
-  const steel = new THREE.MeshStandardMaterial({ color: st.steel ?? '#757a86', metalness: 0.95, roughness: 0.22, emissive: st.emissive ?? '#1a0c08', emissiveIntensity: 0.6 });
+  { // ground-blade shading: dark spine, mid flats, a bright polished edge bevel, so it reads as a sharpened sword from any side
+    const sp = new THREE.Color(st.spine ?? '#2a2c34'), fl = new THREE.Color(st.flat ?? '#8c919c'), ed = new THREE.Color(st.edge ?? '#f4f6ff'), col: number[] = [];
+    const per = [sp, fl, ed, fl, sp]; for (let i = 0; i <= N; i++) for (let k = 0; k < S; k++) col.push(per[k].r, per[k].g, per[k].b); col.push(ed.r, ed.g, ed.b);
+    bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); }
+  const steel = new THREE.MeshStandardMaterial({ vertexColors: true, color: st.steel ?? '#c8ccd6', metalness: 0.95, roughness: 0.22, emissive: st.emissive ?? '#1a0c08', emissiveIntensity: 0.6 });
   const blade = new THREE.Mesh(bg, steel); blade.castShadow = true; g.add(blade);
   // hamon: glowing ember line just inside the edge
   const hamonPts = []; for (let i = 0; i <= N; i++) hamonPts.push(new THREE.Vector3(edge[i * 3] - 0.008 + Math.sin(i * 1.7) * 0.0025, edge[i * 3 + 1], 0));

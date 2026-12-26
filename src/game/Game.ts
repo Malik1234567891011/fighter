@@ -141,7 +141,7 @@ export class Game {
     if (this.player.weapon) { const env = new THREE.PMREMGenerator(eng.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
       this.player.weapon.obj.traverse((o: any) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = m.metalness > 0.5 ? 1.1 : 0.35; m.needsUpdate = true; } }); }
     // close the right hand around the real handle (grip solver) before the blade rig records where the hand sits on it
-    if (!fist && !light && (heavy || mocap)) { const h = this.player.model; this.fist ??= new Fist(h, 'r', 1); const [gy, rr] = GRIP[heavy ? this.hero.weapon : this.hero.weapon ?? 'katana'] ?? [-0.065, 0.016]; solveGrip(h, this.fist, this.player.weapon.obj, gy, rr); }
+    if (!fist && !light && (heavy || mocap || this.hero.id === 'ashe')) { const h = this.player.model; this.fist ??= new Fist(h, 'r', 1); const [gy, rr] = GRIP[heavy ? this.hero.weapon : this.hero.weapon ?? 'katana'] ?? [-0.065, 0.016]; solveGrip(h, this.fist, this.player.weapon.obj, gy, rr, 'r', true, this.hero.id === 'ashe'); }
     if (mocap || (params.get('lab') && !fist)) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
       const [oc, ot, ow] = (params.get('off') ?? 'box_idle:0.5:0.85').split(':'); const h = this.player.model;
       const names = ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l']; const bones = names.map(n => h.bones.get(n)!).filter(Boolean);
