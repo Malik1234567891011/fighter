@@ -57,14 +57,14 @@ export const PILGRIM: BossDef = { id: 'pilgrim', name: 'THE EMBER PILGRIM', titl
 
 /* ---- 2. THE RUBBER CORSAIR: a grinning pirate whose arms stretch; reach you don't expect, then a body-rocket from across the floor ---- */
 const LF: Record<string, MoveDef> = {
-  pistol: S('pistol', 'lf_pistol', 0.4, 1.6, { at: 0.62, limb: 'hand_r', reach: 4.6, arc: 0.5, dmg: 14, stretch: 2.4, sfx: 'swing1' }),
-  g1: S('g1', 'lf_gatling', 0.733, 2.4, { to: 0.95, at: 0.6, limb: 'hand_l', reach: 3.6, arc: 0.8, dmg: 9, posture: 8, stretch: 1.7, sfx: 'swing1' }),
-  g2: S('g2', 'lf_gatling', 1.1, 2.4, { from: 0.95, at: 0.2, limb: 'hand_r', reach: 3.6, arc: 0.8, dmg: 11, posture: 10, stretch: 1.9, sfx: 'swing2' }),
-  whip: S('whip', 'lf_whip', 0.467, 1.6, { at: 0.6, limb: 'foot_r', reach: 3.8, arc: 1.9, dmg: 14, posture: 14, stretch: 1.8, sfx: 'swingH' }),
-  bazooka: S('bazooka', 'lf_bazooka', 0.533, 1.8, { at: 0.7, limb: 'hand_r', reach: 4.2, arc: 0.6, dmg: 20, posture: 22, shake: 0.7, stretch: 2.2, stretch2: true, sfx: 'swingH' }),
+  pistol: S('pistol', 'lf_pistol', 0.4, 1.6, { at: 0.62, limb: 'hand_r', reach: 4.6, arc: 0.5, dmg: 14, stretch: 14, sfx: 'swing1' }),
+  g1: S('g1', 'lf_gatling', 0.733, 2.4, { to: 0.95, at: 0.6, limb: 'hand_l', reach: 3.6, arc: 0.8, dmg: 9, posture: 8, stretch: 8, sfx: 'swing1' }),
+  g2: S('g2', 'lf_gatling', 1.1, 2.4, { from: 0.95, at: 0.2, limb: 'hand_r', reach: 3.6, arc: 0.8, dmg: 11, posture: 10, stretch: 9, sfx: 'swing2' }),
+  whip: S('whip', 'lf_whip', 0.467, 1.6, { at: 0.6, limb: 'foot_r', reach: 3.8, arc: 1.9, dmg: 14, posture: 14, stretch: 6, sfx: 'swingH' }),
+  bazooka: S('bazooka', 'lf_bazooka', 0.533, 1.8, { at: 0.7, limb: 'hand_r', reach: 4.2, arc: 0.6, dmg: 20, posture: 22, shake: 0.7, stretch: 10, stretch2: true, sfx: 'swingH' }),
   axe: S('axe', 'lf_axe', 0.967, 1.8, { at: 1.0, limb: 'foot_r', red: true, reach: 3.4, arc: 0.7, dmg: 20, posture: 0, shake: 0.8, sfx: 'swingC' }),
   rocket: S('rocket', 'lf_rocket', 1.033, 2.0, { at: 1.0, limb: 'hand_r', lunge: [0.35, 1.0, 7.5], reach: 2.6, arc: 1.0, dmg: 18, posture: 16, rm: 0.3, sfx: 'swingC' }),
-  retort: S('retort', 'lf_whip', 0.467, 1.6, { at: 0.42, limb: 'foot_r', reach: 3.6, arc: 2.2, dmg: 12, stretch: 1.6, sfx: 'swingH' }),
+  retort: S('retort', 'lf_whip', 0.467, 1.6, { at: 0.42, limb: 'foot_r', reach: 3.6, arc: 2.2, dmg: 12, stretch: 5, sfx: 'swingH' }),
 };
 export const CORSAIR: BossDef = { id: 'corsair', name: 'THE RUBBER CORSAIR', title: 'Keeper of the Second Bell', model: 'lf', scale: 1, weapon: 'none',
   hp: 1150, moves: LF, loco: LOCO('lf'), roarClip: 'lf_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#ff5a4a', '#fff0e0'],
@@ -117,4 +117,49 @@ export const REAPER: BossDef = { id: 'reaper', name: 'THE MOON-FANG REAPER', tit
     P('cross', ['cross'], 4, 12, 2, 5, 2), P('stepco', ['step', 'co1', 'co2'], 2, 9, 2, 5, 2), P('wavefl', ['wave', 'flash'], 5, 12, 2, 5, 2),
   ], walk: 1.5, trail: '#a8c8ff', glow: '#ff3a4a', mood: ['#b8c8ff', 1.3, '#ffe0e0'], ...tier(4) };
 
-export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER];
+/* ---- 5. THE SORCERER KILLER: no power at all, just a body built to murder: a hooked knife, speed you can't read, gone and behind you ---- */
+const TZ: Record<string, MoveDef> = {
+  stab: S('stab', 'tz_stab', 0.45, 1.4, { to: 0.62, at: 0.55, red: true, lunge: [0.1, 0.55, 6.5], reach: 2.8, arc: 0.6, dmg: 20, posture: 0, rm: 0.25, sfx: 'swingC' }),
+  c1: S('c1', 'tz_combo', 0.4, 2.0, { to: 0.75, at: 0.42, reach: 2.7, dmg: 11, sfx: 'swing1' }),
+  c2: S('c2', 'tz_combo', 0.9, 2.0, { from: 0.75, to: 1.15, at: 0.2, reach: 2.7, dmg: 11, sfx: 'swing2' }),
+  c3: S('c3', 'tz_combo', 1.4, 2.0, { from: 1.15, at: 0.22, reach: 2.8, dmg: 14, posture: 14, sfx: 'swingH' }),
+  kick: S('kick', 'tz_kick', 0.42, 1.4, { at: 0.5, reach: 2.9, arc: 1.4, dmg: 16, posture: 18, shake: 0.5, sfx: 'swingH' }),
+  drop: S('drop', 'tz_drop', 0.95, 1.8, { at: 0.95, red: true, lunge: [0.2, 0.9, 5], reach: 2.6, arc: 3.14, dmg: 20, posture: 0, shake: 0.8, fx: 'ring', fxAt: 0.95, fxR: 3.2, fxDelay: 0, sfx: 'swingC' }),
+  sweep: S('sweep', 'tz_sweep', 0.6, 1.4, { at: 0.55, reach: 3.0, arc: 2.6, dmg: 14, posture: 12, sfx: 'swing2' }),
+  f1: S('f1', 'tz_flurry', 0.17, 1.8, { to: 0.3, at: 0.36, reach: 2.6, dmg: 8, posture: 6, sfx: 'swing1' }),
+  f2: S('f2', 'tz_flurry', 0.37, 1.8, { from: 0.3, to: 0.48, at: 0.1, reach: 2.6, dmg: 8, posture: 6, sfx: 'swing2' }),
+  f3: S('f3', 'tz_flurry', 0.65, 1.8, { from: 0.48, at: 0.2, lunge: [0.0, 0.2, 2.5], reach: 2.8, dmg: 14, posture: 14, sfx: 'swingC' }),
+  behind: S('behind', 'tz_sweep', 0.6, 1.4, { at: 0.75, blink: [0.06, 0.4], reach: 3.0, arc: 2.4, dmg: 18, posture: 14, rm: 0.2, sfx: 'swingC' }),
+  retort: S('retort', 'tz_sweep', 0.6, 1.4, { at: 0.4, reach: 3.0, arc: 2.6, dmg: 13, sfx: 'swing2' }),
+};
+export const KILLER: BossDef = { id: 'killer', name: 'THE SORCERER KILLER', title: 'Keeper of the Fifth Bell', model: 'tz', scale: 1, weapon: 'knife',
+  hp: 1300, moves: TZ, loco: LOCO('tz'), gripClip: 'tz_idle', roarClip: 'tz_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#c8ccd8', '#ffffff'],
+  patterns: [
+    P('c', ['c1', 'c2', 'c3'], 0, 3.0, 3, 2.4), P('kick', ['kick'], 0, 3.0, 2, 2.4), P('sweep', ['sweep'], 0, 3.2, 2, 2.6), P('fl', ['f1', 'f2', 'f3'], 0, 3.0, 2, 3),
+    P('stab', ['stab'], 3, 8, 3, 3), P('drop', ['drop'], 2.5, 7, 2, 4), P('behind', ['behind'], 3, 12, 2, 4.5),
+    P('bfl', ['behind', 'f1', 'f2', 'f3'], 3, 12, 2, 5, 2), P('stabk', ['stab', 'kick'], 3, 8, 2, 4, 2), P('cbeh', ['c1', 'c2', 'behind'], 0, 3.2, 2, 5, 2),
+  ], walk: 1.9, trail: '#e4e8f0', glow: '#9aa4b8', mood: ['#d0d4dc', 1.1, '#f0f0f0'], ...tier(5) };
+
+/* ---- 6. THE SAIYAN PRINCE: arrogance and fists; rush combos, ki blasts thrown like insults, and a purple beam he charges at his side ---- */
+const VG: Record<string, MoveDef> = {
+  r1: S('r1', 'vg_rush', 0.367, 2.0, { to: 0.47, at: 0.5, lunge: [0.1, 0.5, 3.5], reach: 2.6, dmg: 10, posture: 8, sfx: 'swing1' }),
+  r2: S('r2', 'vg_rush', 0.567, 2.0, { from: 0.47, to: 0.65, at: 0.12, reach: 2.6, dmg: 10, posture: 8, sfx: 'swing2' }),
+  r3: S('r3', 'vg_rush', 0.733, 2.0, { from: 0.65, at: 0.16, reach: 2.7, dmg: 14, posture: 16, shake: 0.5, sfx: 'swingH' }),
+  kick: S('kick', 'vg_kick', 0.4, 1.6, { at: 0.5, reach: 2.9, arc: 1.5, dmg: 16, posture: 16, sfx: 'swingH' }),
+  elbow: S('elbow', 'vg_elbow', 0.467, 1.6, { at: 0.52, lunge: [0.1, 0.5, 3], reach: 2.6, dmg: 15, posture: 18, sfx: 'swing2' }),
+  smash: S('smash', 'vg_smash', 0.7, 1.8, { at: 0.85, red: true, lunge: [0.2, 0.8, 4.5], reach: 2.8, arc: 3.14, dmg: 20, posture: 0, shake: 0.9, fx: 'ring', fxAt: 0.85, fxR: 3.4, fxDelay: 0, sfx: 'swingC' }),
+  b1: X('b1', 'vg_blast', 0.2, 2.0, { to: 0.4, at: 0.5, fx: 'orb', fxHand: 'r', fxSize: 0.28, fxSpeed: 16, fxHome: 0.4, dmg: 10, posture: 8 }),
+  b2: X('b2', 'vg_blast', 0.5, 2.0, { from: 0.4, at: 0.2, fx: 'orb', fxHand: 'l', fxSize: 0.28, fxSpeed: 17, fxHome: 0.4, dmg: 10, posture: 8 }),
+  volley: X('volley', 'vg_blast', 0.467, 2.0, { at: 0.75, fx: 'orbs', fxN: 5, fxHand: 'r', fxSize: 0.26, fxSpeed: 15, fxHome: 0.2, dmg: 9, posture: 8 }),
+  gun: X('gun', 'vg_gun', 0.9, 2.6, { at: 1.25, red: true, fx: 'beam', fxDur: 0.8, fxR: 0.6, fxCharge: 0.4, dmg: 26, posture: 0, shake: 0.8 }),
+  retort: S('retort', 'vg_elbow', 0.467, 1.6, { at: 0.36, reach: 2.6, dmg: 13, sfx: 'swing2' }),
+};
+export const PRINCE: BossDef = { id: 'prince', name: 'THE SAIYAN PRINCE', title: 'Keeper of the Sixth Bell', model: 'vg', scale: 1, weapon: 'none',
+  hp: 1350, moves: VG, loco: LOCO('vg'), gripClip: 'vg_idle', roarClip: 'vg_roar', stage: 'warlord', music: 'warlord', fxc: ['#b45aff', '#f4e8ff'], aura: '#ffd84a',
+  patterns: [
+    P('rush', ['r1', 'r2', 'r3'], 0, 4.5, 3, 2.4), P('kick', ['kick'], 0, 3.0, 2, 2.4), P('elbow', ['elbow'], 0, 3.2, 2, 2.6), P('smash', ['smash'], 2, 6.5, 2, 4),
+    P('blast', ['b1', 'b2'], 4, 14, 3, 3), P('gun', ['gun'], 5, 16, 2, 6),
+    P('volley', ['volley'], 4, 14, 2, 4, 2), P('blrush', ['b1', 'b2', 'r1', 'r2', 'r3'], 4, 12, 2, 5, 2), P('kgun', ['kick', 'gun'], 0, 3.2, 1.5, 7, 2),
+  ], walk: 1.6, trail: '#c89aff', glow: '#b45aff', mood: ['#d8c8ff', 1.2, '#fff0d8'], ...tier(6) };
+
+export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE];

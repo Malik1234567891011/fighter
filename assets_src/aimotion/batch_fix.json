@@ -1,0 +1,6 @@
+{
+"tz_idle": ["A tall muscular man stands upright and relaxed, weight on one leg, a short knife held loosely low in his right hand, chest up, head level, calm and confident, breathing", 3.0],
+"tz_walk_f": ["A tall muscular man walks forward calmly and upright, chest up, head level, a short knife held low in his right hand, relaxed confident stride", 2.0],
+"tz_walk_b": ["A tall muscular man steps backward calmly and upright, chest up, head level, a short knife held low in his right hand", 2.0],
+"tz_walk_r": ["A tall muscular man side-steps to his right calmly and upright, facing forward, chest up, head level, a short knife held low in his right hand", 2.0]
+}
