@@ -402,7 +402,7 @@ export class Game {
       const next = FLOORS[this.floor + 1], last = !next;
       if (this.floor === 0) localStorage.setItem('nb_tut', '1');
       const line = this.floor === 0 ? 'the warden yields. the tower opens' : `${b.name.replace('THE ', 'the ').toLowerCase()} is still`;
-      this.hud.setWin(`THE ${ORD[this.floor]} BELL`, last ? line + '. the tower is silent, for now' : line, last ? 'R  TO CLIMB AGAIN' : `J  ONWARD, TO ${next.name.replace('THE ', 'THE ')}`);
+      this.hud.setWin(this.floor === 0 ? "THE WARDEN'S BELL" : FLOORS[this.floor].id === "madara" ? "THE LAST BELL" : `THE ${ORD[this.floor - 1]} BELL`, last ? line + '. the tower is silent, for now' : line, last ? 'R  TO CLIMB AGAIN' : `J  ONWARD, TO ${next.name.replace('THE ', 'THE ')}`);
       const s = p.stats, m = Math.floor(this.fightTime / 60), sec = Math.floor(this.fightTime % 60);
       this.hud.show('win', true, `${m}:${String(sec).padStart(2, '0')} &nbsp;·&nbsp; ${s.deflects} deflects &nbsp;·&nbsp; ${s.perfect} perfect dodges &nbsp;·&nbsp; ${s.taken} hits taken`);
     }

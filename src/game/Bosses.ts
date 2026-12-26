@@ -229,4 +229,27 @@ export const KING: BossDef = { id: 'king', name: 'THE FOUR-EYED KING', title: 'K
     P('cldis', ['cleave', 'd1', 'd2', 'd3'], 0, 3.6, 2, 4, 2), P('pkarrow', ['p1', 'p2', 'arrow'], 0, 3.6, 1.5, 7, 2),
   ], walk: 1.5, trail: '#ff6a6a', glow: '#ff2a3a', mood: ['#ffc8c8', 1.2, '#ffe8e0'], ...tier(9) };
 
-export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2, LEGEND, KING];
+/* ---- 10. THE BORED DESTROYER: a cat-god who can't be bothered; a flick that hits like a wall, a sun-orb thrown overhand, and an open palm that unmakes ---- */
+const BE: Record<string, MoveDef> = {
+  flick: S('flick', 'be_flick', 0.6, 1.4, { at: 0.42, reach: 2.6, arc: 0.8, dmg: 18, posture: 26, shake: 0.7, sfx: 'swingC' }),
+  chop: S('chop', 'be_chop', 0.333, 1.6, { to: 0.45, at: 0.42, lunge: [0.05, 0.42, 3], reach: 2.6, dmg: 13, posture: 12, sfx: 'swing2' }),
+  slap: S('slap', 'be_chop', 0.567, 1.6, { from: 0.45, at: 0.14, limb: 'hand_l', reach: 2.6, arc: 1.6, dmg: 14, posture: 16, sfx: 'swingH' }),
+  kick: S('kick', 'be_kick', 0.433, 1.4, { at: 0.45, limb: 'foot_r', reach: 3.0, arc: 1.2, dmg: 16, posture: 18, shake: 0.5, sfx: 'swingH' }),
+  f1: S('f1', 'be_flurry', 0.3, 2.0, { to: 0.42, at: 0.38, lunge: [0.0, 0.38, 2.5], reach: 2.6, dmg: 8, posture: 6, sfx: 'swing1' }),
+  f2: S('f2', 'be_flurry', 0.533, 2.0, { from: 0.42, to: 0.65, at: 0.1, limb: 'hand_l', reach: 2.6, dmg: 8, posture: 6, sfx: 'swing2' }),
+  f3: S('f3', 'be_flurry', 0.767, 2.0, { from: 0.65, to: 0.95, at: 0.1, limb: 'foot_l', reach: 2.8, dmg: 9, posture: 8, sfx: 'swing1' }),
+  f4: S('f4', 'be_flurry', 1.2, 2.0, { from: 0.95, at: 0.22, limb: 'foot_l', reach: 3.0, arc: 1.6, dmg: 13, posture: 16, sfx: 'swingH' }),
+  behind: S('behind', 'be_kick', 0.433, 1.4, { at: 0.66, blink: [0.04, 0.36], limb: 'foot_r', reach: 3.0, arc: 1.4, dmg: 17, posture: 18, sfx: 'swingC' }),
+  sun: X('sun', 'be_orb', 1.867, 2.6, { at: 1.55, fx: 'orb', fxHand: 'up', fxSize: 0.7, fxSpeed: 10, fxHome: 0.9, fxCharge: 0.7, dmg: 22, posture: 20, shake: 0.8 }),
+  unmake: X('unmake', 'be_palm', 1.4, 2.0, { at: 1.1, red: true, fx: 'pillar', fxR: 2.2, fxDelay: 0.45, dmg: 30, posture: 0, shake: 1 }),
+  retort: S('retort', 'be_kick', 0.433, 1.4, { at: 0.34, limb: 'foot_r', reach: 3.0, arc: 1.4, dmg: 14, sfx: 'swingH' }),
+};
+export const DESTROYER: BossDef = { id: 'destroyer', name: 'THE BORED DESTROYER', title: 'Keeper of the Tenth Bell', model: 'be', scale: 1, weapon: 'none',
+  hp: 1550, moves: BE, loco: LOCO('be'), gripClip: 'be_idle', roarClip: 'be_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#c86aff', '#fff0ff'], aura: '#d68aff',
+  patterns: [
+    P('flick', ['flick'], 0, 3.0, 2.5, 2.2), P('chop', ['chop', 'slap'], 0, 3.4, 3, 2.4), P('kick', ['kick'], 0, 3.2, 2, 2.2), P('fl', ['f1', 'f2', 'f3', 'f4'], 0, 3.4, 2, 3),
+    P('behind', ['behind'], 3, 14, 2.5, 3.5), P('sun', ['sun'], 4, 16, 2, 6), P('unmake', ['unmake'], 0, 9, 1.5, 7),
+    P('behfl', ['behind', 'f1', 'f2', 'f3', 'f4'], 3, 14, 2, 5, 2), P('flunm', ['flick', 'unmake'], 0, 3.0, 1.5, 8, 2), P('sunbeh', ['sun', 'behind'], 4, 16, 2, 6, 2),
+  ], walk: 1.3, trail: '#e0b0ff', glow: '#c86aff', mood: ['#e8d0ff', 1.15, '#fff0e0'], ...tier(10) };
+
+export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2, LEGEND, KING, DESTROYER];
