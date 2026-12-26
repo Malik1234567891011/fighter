@@ -295,8 +295,9 @@ export class Game {
     if (this.mode === 'win' && this.modeT > 2.4 && this.floor + 1 < FLOORS.length && (e.code === 'KeyJ' || e.code === 'Enter')) { this.offers = offer(this.owned); this.sel = 1 % this.offers.length; this.setMode('marks'); this.sfx.play('glintW', 0.8); return; }
     if (e.code === 'KeyR' && (this.mode === 'dead' || this.mode === 'win' || this.mode === 'fight')) {
       this.input.clearPresses();
-      // a death (or a finished run) starts the run over at the first real bell; the lesson just restarts itself
-      if (this.floor > 0 && this.mode !== 'fight') { this.newRun(); if (this.floor !== 1) { this.setFloor(1); } else this.reset(); } else this.reset();
+      // a death retries the same bell with the run's marks kept (thirteen bells is too long a road to walk again from the start);
+      // a finished run starts over at the first real bell; the lesson just restarts itself
+      if (this.floor > 0 && this.mode === 'win' && this.floor === FLOORS.length - 1) { this.newRun(); this.setFloor(1); } else this.reset();
       this.setMode('fight'); return; }
     if (e.code === 'Escape' && this.mode === 'fight') { this.paused = !this.paused; this.eng.paused = this.paused; this.hud.show('pause', this.paused); }
   }

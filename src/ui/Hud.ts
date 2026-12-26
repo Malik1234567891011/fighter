@@ -88,7 +88,7 @@ export class Hud {
     this.ov.title = this.overlay('title', `<h1>NINTH BELL</h1><h2>nine bells hang in the drowned tower</h2>${keys}
       <div class="tip">White glint: deflect it (tap K as it lands). Red glint: cannot be blocked, dash through it.<br>Fill a keeper's posture to break him, then sever.</div>
       <div class="go">PRESS J TO BEGIN</div>`);
-    this.ov.death = this.overlay('death', `<h1>THE BELL TOLLS</h1><h2 class="dtip"></h2><div class="go">R  TO RISE AGAIN</div>`);
+    this.ov.death = this.overlay('death', `<h1>THE BELL TOLLS</h1><h2 class="dtip"></h2><div class="go">R  TO FACE THIS BELL AGAIN</div>`);
     this.ov.win = this.overlay('win', `<h1>FIRST BELL</h1><h2>the ferryman is still</h2><div class="wstats tip"></div><div class="go">R  TO FIGHT AGAIN</div>`);
     this.ov.marks = this.overlay('marks', `<h1 style="font-size:38px">CHOOSE A MARK</h1><h2>the bell's echo stays in the blade</h2><div class="marks"></div><div class="go">A / D  TO CHOOSE &nbsp;·&nbsp; J  TO TAKE</div>`);
     this.ov.marks.style.background = 'radial-gradient(ellipse at center,rgba(0,0,0,.45),rgba(0,0,0,.85))';

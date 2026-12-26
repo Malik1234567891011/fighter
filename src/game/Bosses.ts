@@ -208,4 +208,25 @@ export const LEGEND: BossDef = { id: 'legend', name: 'THE ORANGE-GI LEGEND', tit
     P('blcombo', ['blink', 'c1', 'c2', 'c3', 'c4'], 3, 14, 2, 5, 2), P('kdragon', ['k1', 'k2', 'dragon'], 0, 3.2, 2, 5, 2), P('blwave', ['blink', 'wave'], 3, 14, 1.5, 8, 2),
   ], walk: 1.7, trail: '#9ad8ff', glow: '#4ab8ff', mood: ['#d8ecff', 1.2, '#fff4d0'], ...tier(8) };
 
-export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2, LEGEND];
+/* ---- 9. THE FOUR-EYED KING: a cursed sovereign who cuts the air itself; invisible slashes, a burning arrow, and a shrine that cuts everything inside it ---- */
+const SU: Record<string, MoveDef> = {
+  cleave: S('cleave', 'su_cleave', 0.267, 1.4, { at: 0.45, reach: 3.2, arc: 1.6, dmg: 15, posture: 14, sfx: 'swingH' }),
+  d1: X('d1', 'su_dismantle', 0.367, 2.0, { to: 0.6, at: 0.5, fx: 'wave', fxSpeed: 19, fxSize: 0.8, fxTilt: -0.5, dmg: 11, posture: 8, trail: [0.3, 0.55] }),
+  d2: X('d2', 'su_dismantle', 0.833, 2.0, { from: 0.6, to: 1.1, at: 0.22, fx: 'wave', fxSpeed: 19, fxSize: 0.8, fxTilt: 0.5, dmg: 11, posture: 8, trail: [0.05, 0.3] }),
+  d3: X('d3', 'su_dismantle', 1.367, 2.0, { from: 1.1, at: 0.25, fx: 'wave', fxSpeed: 20, fxSize: 0.9, fxTilt: -1.2, dmg: 12, posture: 10, trail: [0.08, 0.32] }),
+  p1: S('p1', 'su_punch', 0.267, 1.6, { to: 0.4, at: 0.42, lunge: [0.05, 0.42, 3.5], reach: 2.6, dmg: 13, posture: 12, sfx: 'swing2' }),
+  p2: S('p2', 'su_punch', 0.567, 1.6, { from: 0.4, at: 0.17, limb: 'foot_l', reach: 2.4, dmg: 14, posture: 16, sfx: 'swingH' }),
+  kick: S('kick', 'su_kick', 0.333, 1.6, { at: 0.45, limb: 'foot_r', reach: 3.0, arc: 1.6, dmg: 16, posture: 18, shake: 0.5, sfx: 'swingH' }),
+  arrow: X('arrow', 'su_arrow', 1.8, 2.6, { at: 1.4, red: true, fx: 'orb', fxHand: 'both', fxSize: 0.42, fxSpeed: 26, fxHome: 0.15, fxCharge: 0.4, dmg: 26, posture: 0, shake: 0.8 }),
+  shrine: X('shrine', 'su_shrine', 1.8, 2.6, { at: 1.6, fx: 'zones', fxN: 9, fxR: 1.4, fxDelay: 0.85, fxGap: 0.1, dmg: 15, posture: 10 }),
+  retort: S('retort', 'su_cleave', 0.267, 1.4, { at: 0.34, reach: 3.2, arc: 1.8, dmg: 14, sfx: 'swingH' }),
+};
+export const KING: BossDef = { id: 'king', name: 'THE FOUR-EYED KING', title: 'Keeper of the Ninth Bell', model: 'su', scale: 1, weapon: 'none',
+  hp: 1500, moves: SU, loco: LOCO('su'), gripClip: 'su_idle', roarClip: 'su_roar', stage: 'warlord', music: 'warlord', fxc: ['#ff2a3a', '#ffe0e0'], aura: '#ff1a2a',
+  patterns: [
+    P('cleave', ['cleave'], 0, 3.4, 3, 2), P('punch', ['p1', 'p2'], 0, 3.6, 2, 2.4), P('kick', ['kick'], 0, 3.2, 2, 2.4),
+    P('dis', ['d1', 'd2', 'd3'], 3, 14, 3, 3.2), P('arrow', ['arrow'], 5, 16, 2, 6), P('shrine', ['shrine'], 0, 12, 1.5, 7, 2),
+    P('cldis', ['cleave', 'd1', 'd2', 'd3'], 0, 3.6, 2, 4, 2), P('pkarrow', ['p1', 'p2', 'arrow'], 0, 3.6, 1.5, 7, 2),
+  ], walk: 1.5, trail: '#ff6a6a', glow: '#ff2a3a', mood: ['#ffc8c8', 1.2, '#ffe8e0'], ...tier(9) };
+
+export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2, LEGEND, KING];
