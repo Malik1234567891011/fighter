@@ -147,6 +147,11 @@ if '--hires' in argv:
     hi = bpy.context.view_layer.objects.active
     for o in [o for o in bpy.data.objects if o not in before and o is not hi]: bpy.data.objects.remove(o)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # glTF splits vertices along UV seams: weld them first, or decimation pulls the islands apart and opens pinhole cracks
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(hi.data); nv = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5 * max(hi.dimensions)); print('HIRES welded', nv - len(bm.verts))
+    bm.to_mesh(hi.data); bm.free()
     dm = hi.modifiers.new('Dec', 'DECIMATE'); dm.ratio = min(1.0, TR / len(hi.data.polygons)); dm.delimit = {'UV', 'SEAM'}
     bpy.ops.object.modifier_apply(modifier='Dec')
     def norm_pts(o):

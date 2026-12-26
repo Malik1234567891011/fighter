@@ -45,6 +45,8 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
   }
 }
 
+/** Tripo heroes are inked in screen space (fx/Ink): an inverted hull leaks through their thin single-sided cloth */
+export const SCREEN_INK = (id: string) => !['hound', 'boundless'].includes(id) && !new URLSearchParams(location.search).has('hull');
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
   if (fist) rigidHands(model);  // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
     const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : 'toon_ink');
@@ -97,7 +99,8 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                   outgoingLight += vec3(1.0, 0.78, 0.3) * fr * 0.28; }
                 #include <opaque_fragment>`); }; } }
-        if (look.includes('ink') && o.isSkinnedMesh) {
+        if (look.includes('ink') && o.isSkinnedMesh && SCREEN_INK(heroId)) { o.layers.enable(5); }
+        else if (look.includes('ink') && o.isSkinnedMesh) {
           model.root.updateMatrixWorld(true); const w = (look.includes('ink2') ? 0.012 : fist ? 0.0045 : 0.007) / o.getWorldScale(new THREE.Vector3()).x;
           const ink = new THREE.MeshBasicMaterial({ color: fist ? '#0b0e1c' : '#07080d', side: THREE.BackSide });
           // push the shell along normals averaged over every vertex sharing a position (UV seams split normals and tear the line),

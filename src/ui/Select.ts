@@ -3,6 +3,7 @@ import { HeroModel } from '../anim/Hero';
 import { Fist } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
 import { applyLook, pocketHands } from '../game/Look';
+import { InkPass } from '../fx/Ink';
 import { SABRE_OFF } from '../game/Captain';
 import { SH_KATANA } from '../game/Shadow';
 import { addEyes } from '../fx/Eyes';
@@ -321,8 +322,10 @@ export class CharSelect {
     // the fighter stands head near the top, feet a little above the icon strip; a low lens makes him tower
     const cx = this.mx * 0.3, cy = 0.78 - this.my * 0.06;
     this.cam.position.set(cx, cy - 0.06, 7.0 - push * 0.8); this.cam.lookAt(0, 0.6 + push * 0.3, 0);
-    this.r.render(this.scene, this.cam);
+    (this.ink ??= new InkPass(this.r)).update(this.scene, this.cam);
+    this.r.render(this.scene, this.cam); this.ink.drawOver();
   }
+  private ink?: InkPass;
 }
 
 /** the slab lies back over his right shoulder: grip stays in the fist, the blade points behind and a little up */

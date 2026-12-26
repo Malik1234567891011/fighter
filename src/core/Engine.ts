@@ -11,6 +11,7 @@ export class Engine {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 300);
   composer: EffectComposer;
+  preComposite?: () => void;
   bloom: BloomEffect; tone!: ToneMappingEffect;
   chroma: ChromaticAberrationEffect;
   vignette: VignetteEffect;
@@ -81,6 +82,7 @@ export class Engine {
       if (steps === 12) this.acc = 0;
       this.shake *= Math.exp(-dt * 9); this.kick.multiplyScalar(Math.exp(-dt * 14));
       this.render(this.acc / SIM_DT, dt);
+      this.preComposite?.();
       this.composer.render(dt);
       if (!manual) requestAnimationFrame(f0);
     };
