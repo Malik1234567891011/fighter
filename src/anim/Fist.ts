@@ -6,6 +6,8 @@ import type { HeroModel } from './Hero';
 export class Fist {
   joints: { b: THREE.Bone; base: THREE.Quaternion; curl: THREE.Quaternion }[] = [];
   constructor(hero: HeroModel, side: 'l' | 'r', sign = 1, amt = [1.35, 1.55, 1.1], thumb = [0.5, 0.85, 0.7]) {
+    // the curl axis is measured index->pinky, which mirrors between hands: the left hand curls the opposite way about it
+    if (side === 'l') sign = -sign;
     const g = (n: string) => hero.bones.get(`${n}_${side}`);
     hero.root.updateMatrixWorld(true);
     const P = (n: string) => g(n)!.getWorldPosition(new THREE.Vector3());
