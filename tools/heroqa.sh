@@ -4,7 +4,8 @@ id=$1; out=$2; mkdir -p $out
 H="document.querySelector('#sel .ghost').style.display='none',document.querySelectorAll('#sel .info,#sel .side').forEach(n=>n.style.visibility='hidden')"
 node tools/selshot.mjs $out/sel "W5000;e__sel.select(__sel.list.findIndex(s=>s.id==='$id'),true);W2500;e$H;ssel" >/dev/null 2>&1
 HUD="document.head.insertAdjacentHTML('beforeend','<style>#hud,.tut,#title{display:none!important}</style>')"
-node tools/cap.mjs "?hero=$id&boss=warden&passive=1" $out/f "e$HUD;e__camRel=[1.3,1.45,3.8,1.0];W1500;w20;dKeyW;w24;uKeyW;w30;kKeyJ;w14;kKeyJ;w14;kKeyJ;w14;kKeyJ;w40;kKeyL;w45;dKeyL;w50;uKeyL;w40;kKeyI;w60" >/dev/null 2>&1
+CR="e__camRel=[1.3,1.45,3.8,1.0];"; [ "$CAM" = game ] && CR=""   # CAM=game: the real over-the-shoulder gameplay camera
+node tools/cap.mjs "?hero=$id&boss=warden&passive=1" $out/f "e$HUD;${CR}W1500;w20;dKeyW;w24;uKeyW;w30;kKeyJ;w14;kKeyJ;w14;kKeyJ;w14;kKeyJ;w40;kKeyL;w45;dKeyL;w50;uKeyL;w40;kKeyI;w60" >/dev/null 2>&1
 python3 - "$out" <<'PY'
 import sys, glob
 from PIL import Image

@@ -3,7 +3,7 @@ import { Engine } from '../core/Engine';
 import { Input } from '../core/Input';
 import { loadClipPack } from '../anim/Clips';
 import { loadYaw } from '../anim/Yaw';
-import { applyLook, pocketHands, SCREEN_INK } from './Look';
+import { applyLook, pocketHands, SCREEN_INK, inkTag, INK_PROPS } from './Look';
 import { InkPass } from '../fx/Ink';
 import { EffectPass } from 'postprocessing';
 import { addEyes } from '../fx/Eyes';
@@ -147,7 +147,7 @@ export class Game {
     eng.scene.add(this.player.model.root);
     const darkT = this.hero.darkTrail ?? this.hero.id === 'unblessed'; this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : heavy ? 0.16 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : heavy ? 0.12 : 0.3, darkT);
     applyLook(this.player.model, this.hero.id, fist, this.rimK);
-    if (SCREEN_INK(this.hero.id)) { for (const r of [this.player.model.root, ...this.bosses.map(b => b.model.root)]) r.traverse((o: any) => { if (o.isMesh && !o.material?.transparent) o.layers.enable(5); }); const ink = new InkPass(eng.renderer); eng.composer.addPass(new EffectPass(eng.camera, ink.makeEffect()), 1); eng.preComposite = () => ink.update(eng.scene, eng.camera); }
+    if (SCREEN_INK(this.hero.id)) { inkTag(this.player.model.root, INK_PROPS(this.hero.id)); for (const b of this.bosses) inkTag(b.model.root, true); const ink = new InkPass(eng.renderer); eng.composer.addPass(new EffectPass(eng.camera, ink.makeEffect()), 1); eng.preComposite = () => ink.update(eng.scene, eng.camera); }
     if (this.hero.id === 'flame') addEyes(this.player.model);
     if (this.kit === 'hound' || fist) {
       this.heroLight = new THREE.PointLight('#cfe0ff', 1.6, 4.5, 1.6); eng.scene.add(this.heroLight);

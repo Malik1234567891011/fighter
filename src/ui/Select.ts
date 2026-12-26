@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HeroModel } from '../anim/Hero';
 import { Fist } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
-import { applyLook, pocketHands, SCREEN_INK } from '../game/Look';
+import { applyLook, pocketHands, SCREEN_INK, inkTag, INK_PROPS } from '../game/Look';
 import { InkPass } from '../fx/Ink';
 import { SABRE_OFF } from '../game/Captain';
 import { SH_KATANA } from '../game/Shadow';
@@ -25,7 +25,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'ashe', model: 'hv_ashe', name: 'RYUGA ASHE', epithet: 'the last ember of the ninth bell', color: '#ff6a2a', color2: '#ffb36b', weapon: 'katana', idle: 'nj_idle2', yaw: -0.45,
     arms: 'Katana', style: 'Two hands · balanced', blurb: 'He climbed into the drowned tower with a burning blade and no plan to climb out. Honest steel: every answer he has is a cut.',
     stats: [4, 3, 3, 3], diff: 1, moves: [['J', 'Four-cut string'], ['L', 'Rising thrust'], ['hold L', 'The Turning Cut'], ['I', 'Kindling Draw']], sig: ['SEVER', 'One clean stroke through a broken keeper.'] },
-  { id: 'hound', model: 'hound', name: 'THE PALE HOUND', epithet: 'a storm held in one palm', color: '#5aa2ff', color2: '#cfe6ff', weapon: 'ninjato', idle: 'gs_idle', yaw: -0.32,
+  { id: 'hound', model: 'hound', name: 'THE PALE HOUND', epithet: 'a storm held in one palm', color: '#5aa2ff', color2: '#cfe6ff', weapon: 'ninjato', idle: 'nj_idle2', yaw: -0.25,
     arms: 'Ninjato', style: 'One hand · fast', blurb: 'Never seen arriving. A short blade in one hand, lightning in the other, and a red eye that reads the blow before it is thrown.',
     stats: [3, 5, 2, 4], diff: 2, moves: [['J', 'Ninjato string'], ['L', 'Rising cut'], ['hold L', 'Storm coil'], ['I', 'Stormpalm']], sig: ['STORMPALM', 'Gathered lightning driven straight through the guard.'] },
   { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'sel_gojo3',
@@ -152,14 +152,14 @@ export class CharSelect {
       let blade: THREE.Object3D | undefined, f2: Fist | undefined;
       if (info.weapon === 'light') { const sg = (window as any).__fsg ?? [1, 1]; f = new Fist(hero, 'r', sg[0], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', sg[1], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); }
       if (info.weapon === 'cleaver') { const w = makeCleaver(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
-      if (info.weapon === 'ninjato') { attachWeapon(hero, makeNinjato(), clips, 'gs_idle', 0.3); f = new Fist(hero, 'r', 1); }
+      if (info.weapon === 'ninjato') { f = new Fist(hero, 'r', 1); attachOneHand(hero, makeNinjato(), 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); }
       if (info.weapon === 'dark') { const w = makeKatana(SH_KATANA); f = new Fist(hero, 'r', 1, [1.1, 1.25, 0.9]); f2 = new Fist(hero, 'l', 1, [1.1, 1.25, 0.9]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.id === 'flame') addEyes(hero);
       if (info.weapon === 'fire' || info.weapon === 'earth') { const k = info.weapon === 'earth' ? 1.15 : 0.9; f = new Fist(hero, 'r', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); }
       if (info.weapon === 'samehada') { const w = makeSamehada(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'sabre') { const w = makeSabre(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
-      if (SCREEN_INK(info.id)) hero.root.traverse((o: any) => { if (o.isMesh && !o.material?.transparent) o.layers.enable(5); });  // weapons get the ink line too
+      if (SCREEN_INK(info.id)) inkTag(hero.root, INK_PROPS(info.id));
       hero.root.visible = false; this.scene.add(hero.root);
       this.shown.set(info.id, { info, hero, fist: f, fist2: f2, idle, blade });
     }));

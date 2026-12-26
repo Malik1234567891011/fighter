@@ -28,7 +28,9 @@ class InkEffect extends Effect {
   constructor(n: THREE.Texture, d: THREE.Texture) {
     super('InkEffect', EDGE_FRAG + `
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  float e = inkAt(uv); outputColor = vec4(mix(inputColor.rgb, inkCol, e * 0.92), inputColor.a);
+  // fire, beams and flashes sit in front of the fighter: never draw his line over them
+  float lum = dot(inputColor.rgb, vec3(0.3, 0.59, 0.11));
+  float e = inkAt(uv) * (1.0 - smoothstep(0.9, 1.6, lum)); outputColor = vec4(mix(inputColor.rgb, inkCol, e * 0.92), inputColor.a);
 }`, { blendFunction: BlendFunction.NORMAL, uniforms: new Map<string, THREE.Uniform>([['tN', new THREE.Uniform(n)], ['tD', new THREE.Uniform(d)], ['texel', new THREE.Uniform(new THREE.Vector2())],
       ['near', new THREE.Uniform(0.1)], ['far', new THREE.Uniform(100)], ['width', new THREE.Uniform(1.2)], ['inkCol', new THREE.Uniform(new THREE.Color('#07080d'))]]) });
   }

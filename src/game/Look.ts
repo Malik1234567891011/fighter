@@ -46,7 +46,12 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 }
 
 /** Tripo heroes are inked in screen space (fx/Ink): an inverted hull leaks through their thin single-sided cloth */
-export const SCREEN_INK = (id: string) => !['hound'].includes(id) && !new URLSearchParams(location.search).has('hull');
+export const SCREEN_INK = (id: string) => !['__none'].includes(id) && !new URLSearchParams(location.search).has('hull');
+/** tag a fighter for the ink pass: the body always; props only when broad enough that a line frames them instead of swallowing them */
+export function inkTag(root: THREE.Object3D, props: boolean) {
+  root.traverse((o: any) => { if (!o.isMesh || o.material?.transparent) return; if (o.isSkinnedMesh || props) o.layers.enable(5); });
+}
+export const INK_PROPS = (id: string) => ['unblessed', 'shark', 'shadow'].includes(id);
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
   // (rigidHands was an old-rig patch; every hero now has Tripo's real hand + finger weights)
   // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
