@@ -64,7 +64,7 @@ export const HEROES: HeroDef[] = [
     loco: { idle: 'gs_idle', fwd: 'sprint', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } },
   { id: 'boundless', name: 'THE BOUNDLESS', model: 'boundless', weapon: 'none', oneHand: true, trail: '#9fc4ff', core: '#ffffff', ghost: '#6a8cff',
     tech: BD_TECH, techName: 'Draw', ready: true,
-    loco: { idle: 'bd_idle2', fwd: 'bd_idle2', back: 'bd_idle2', left: 'bd_idle2', right: 'bd_idle2' } },
+    loco: { idle: 'bd_guard', fwd: 'bd_guard', back: 'bd_guard', left: 'bd_guard', right: 'bd_guard' } },
   { id: 'unblessed', name: 'THE UNBLESSED', model: 'unblessed', weapon: 'cleaver', oneHand: false, trail: '#dfffe9', core: '#ffffff', ghost: '#16161a',
     tech: UB_TECH, techName: 'Anti-Magic Surge', ready: true,
     loco: { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' } },
@@ -81,7 +81,8 @@ export const HEROES: HeroDef[] = [
     tech: FL_TECH, techName: 'Flame Jet', ready: true,
     loco: { idle: 'box_idle', fwd: 'run_intent', back: 'jog_back', left: 'mir_strafe_l', right: 'mir_strafe_r' } },
   { id: 'shark', name: 'THE TAILLESS BEAST', model: 'shark', weapon: 'samehada', kit: 'unblessed', oneHand: false, trail: '#9fd8ff', core: '#ffffff', ghost: '#0a2a4a',
-    tech: SK_TECH, techName: 'Shark Bomb', ready: true },
+    tech: SK_TECH, techName: 'Shark Bomb', ready: true,
+    loco: { idle: 'fy_idle2', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' } },
   { id: 'giant', name: 'THE GIANT KING', model: 'giant', weapon: 'light', kit: 'admiral', oneHand: true, trail: '#c8a070', core: '#efe2c8', ghost: '#6d6458',
     tech: GI_TECH, techName: 'Gaia Rupture', ready: true,
     loco: { idle: 'fight_idle_empty', fwd: 'fy_walk_f', back: 'fy_walk_b', left: 'fy_walk_l', right: 'fy_walk_r' } },
@@ -773,6 +774,7 @@ export class Game {
     this.bossFlash *= Math.exp(-dt * 26); this.playerFlash *= Math.exp(-dt * 16);
     b.model.flash(this.bossFlash * 0.1 + (b.state === 'broken' ? 0.05 + 0.035 * Math.sin(performance.now() / 90) : 0), b.state === 'broken' ? '#ff8a3a' : '#ffd8b0');
     p.model.flash(this.playerFlash * 0.25, '#ff2a1a');
+    this.palmLight.intensity = Math.min(this.palmLight.intensity, 4.5);   // effect light lights the scene, never floods the hero
     // boss weapon glows hotter in phase 2
     if (b.weapon) { const gc = new THREE.Color(b.def.glow); for (const m of b.weapon.glow) (m as THREE.MeshBasicMaterial).color.setRGB(gc.r * 1.5 + this.bossGlow * 3, gc.g * 1.5 + this.bossGlow * 0.9, gc.b * 1.5); }
     if (this.heroLight) { const pp = this.player.pos; this.heroLight.position.set(pp.x, 2.1, pp.z).addScaledVector(this.eng.camera.getWorldDirection(new THREE.Vector3()), -0.9);

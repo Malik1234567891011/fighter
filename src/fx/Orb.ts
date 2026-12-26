@@ -38,7 +38,7 @@ export class Orb {
     this.group.position.copy(at); this.core.scale.setScalar(r); this.glow.scale.setScalar(r * 5.5);
     (this.glow.material as THREE.SpriteMaterial).opacity = Math.min(1, a) * 0.6;
     this.mat.uniforms.uA.value = a; this.mat.uniforms.uT.value = t; this.core.rotation.y = t * 1.7; this.core.rotation.x = t * 0.9;
-    this.light.intensity = Math.min(14, a * (2 + r * 30)) * this.light.userData.k;
+    this.light.intensity = Math.min(4.5, a * (1 + r * 10)) * this.light.userData.k;
   }
   hide() { this.group.visible = false; this.light.intensity = 0; this.a = 0; }
 }

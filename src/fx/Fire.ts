@@ -131,6 +131,6 @@ export class Fire {
     this.t += dt;
     this.flame.update(dt, this.t, (x, y, z, s) => { if (s > 0.3 && Math.random() < this.smokeK * 0.5) this.smoke.spawn(x, y, z, (Math.random() - 0.5) * 0.4, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.4, s * 1.1, 0.9 + Math.random() * 0.8, 1, 1.4, 1.2, 0.6); });
     this.smoke.update(dt, this.t);
-    for (const s of this.lights) { s.k = Math.max(0, s.k - dt * 3.2); s.l.intensity = s.base * s.k * s.k * (0.8 + 0.4 * Math.sin(this.t * 53 + s.base)); }
+    for (const s of this.lights) { s.k = Math.max(0, s.k - dt * 3.2); s.l.intensity = Math.min(4, 0.4 * s.base * s.k * s.k * (0.8 + 0.4 * Math.sin(this.t * 53 + s.base))); }   // capped: at full strength it washed the whole body one flat colour
   }
 }
