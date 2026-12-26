@@ -309,7 +309,7 @@ export class CharSelect {
         this.palmFire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.15), 0.04 + Math.random() * 0.035, 0.25 + Math.random() * 0.18, 0.85, 0.5, 2.5, 1.6); }
     }
     this.palmFire?.update(dt);
-    if (sh.blade && /ub_idle|sel_asta|sel_yami|sel_kisame/.test(sh.idle.getClip().name)) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : s.id === 'unblessed' ? [-0.3, 0.3, 0.9] : undefined);
+    if (sh.blade && /ub_idle|sel_asta|sel_yami|sel_kisame/.test(sh.idle.getClip().name)) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : s.id === 'unblessed' ? [-0.3, 0.3, 0.9] : s.id === 'shark' ? [-0.75, -0.05, -0.65] : undefined);
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);
     sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;

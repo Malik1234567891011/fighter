@@ -55,6 +55,7 @@ import { Bot, SKILLS, TutorBot } from './Bot';
 
 type Mode = 'loading' | 'title' | 'fight' | 'dead' | 'win' | 'marks';
 export const FLOORS: BossDef[] = [WARDEN, FERRYMAN, WARLORD];
+const _fillUp = new THREE.Vector3(0, 1.5, 0);
 export interface HeroDef { id: string; name: string; model: string; weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light' | 'sabre' | 'samehada'; fxc?: Partial<Game['fxc']>; anim?: 'ai' | 'mocap'; katana?: KatanaStyle; darkTrail?: boolean; kit?: 'ashe' | 'hound' | 'boundless' | 'unblessed' | 'admiral'; oneHand: boolean; trail: string; core: string; ghost: string; tech: MoveDef; techName: string; ready: boolean; loco?: { idle: string; fwd: string; back: string; left: string; right: string } }
 export const HEROES: HeroDef[] = [
   { id: 'ashe', name: 'RYUGA ASHE', model: 'hv_ashe', weapon: 'katana', oneHand: false, trail: '#ff5a1f', core: '#fff1d6', ghost: '#c2401a', tech: KINDLING, techName: 'Kindling Draw', ready: true },
@@ -147,6 +148,8 @@ export class Game {
     eng.scene.add(this.player.model.root);
     const darkT = this.hero.darkTrail ?? this.hero.id === 'unblessed'; this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : heavy ? 0.16 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : heavy ? 0.12 : 0.3, darkT);
     applyLook(this.player.model, this.hero.id, fist, this.rimK);
+    // camera-side fill: the arena is lit from the sunset behind the boss, which left dark-clothed fighters as black cut-outs
+    this.fill = new THREE.DirectionalLight('#e6ecff', 1.1); this.fill.castShadow = false; eng.scene.add(this.fill, this.fill.target);
     if (SCREEN_INK(this.hero.id)) { inkTag(this.player.model.root, INK_PROPS(this.hero.id)); for (const b of this.bosses) inkTag(b.model.root, true); const ink = new InkPass(eng.renderer); eng.composer.addPass(new EffectPass(eng.camera, ink.makeEffect()), 1); eng.preComposite = () => ink.update(eng.scene, eng.camera); }
     if (this.hero.id === 'flame') addEyes(this.player.model);
     if (this.kit === 'hound' || fist) {
@@ -628,8 +631,10 @@ export class Game {
     twoBone(B.upperarm_l, B.lowerarm_l, B.hand_l, hand0, chest.clone().add(fr(k.pole)));
     (this.rig as any).orientHand(B.hand_l, fr(k.F).normalize(), fr(k.P).normalize(), w);
   }
+  fill?: THREE.DirectionalLight;
   render(alpha: number, dt: number) {
     const p = this.player, b = this.boss, cam = this.eng.camera;
+    if (this.fill) { this.fill.position.copy(cam.position).add(_fillUp); this.fill.target.position.copy(p.model.root.position).setY(1); }
     p.applyVisual(alpha); b.applyVisual(alpha);
     p.model.root.updateMatrixWorld(true); b.model.root.updateMatrixWorld(true);
     if (b.def.weapon === 'staff' && b.weapon) this.staffAim(b);

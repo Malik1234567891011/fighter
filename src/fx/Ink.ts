@@ -16,9 +16,9 @@ float inkAt(vec2 uv) {
     float a = float(i) * 0.7853982; vec2 o = vec2(cos(a), sin(a)) * texel * width;
     vec4 n = texture2D(tN, uv + o); float dn = lin(texture2D(tD, uv + o).x);
     float cov = abs(n.a - c.a);                                            // silhouette
-    float dep = (c.a > 0.5 && n.a > 0.5) ? smoothstep(0.035, 0.08, abs(dn - dc) / min(dn, dc)) : 0.0;   // overlap
+    float dep = (c.a > 0.5 && n.a > 0.5) ? smoothstep(0.1, 0.18, abs(dn - dc) / min(dn, dc)) : 0.0;   // overlap
     float nrm = (c.a > 0.5 && n.a > 0.5) ? smoothstep(0.55, 0.85, 1.0 - dot(c.xyz * 2.0 - 1.0, n.xyz * 2.0 - 1.0)) : 0.0;  // fold
-    edge = max(edge, max(cov, max(dep, nrm * 0.85)));
+    edge = max(edge, max(cov, dep));   // silhouette + real overlaps only: Tripo's dense cloth creases turned the fold term into hatching noise
   }
   return edge;
 }`;

@@ -55,9 +55,9 @@ export const INK_PROPS = (id: string) => ['unblessed', 'shark', 'shadow'].includ
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
   // (rigidHands was an old-rig patch; every hero now has Tripo's real hand + finger weights)
   // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
-    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : 'toon_ink');
+    const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : heroId === 'boundless' ? 'ink' : 'toon_ink');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
-      const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
+      const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : heroId === 'giant' ? [70, 70, 70, 165, 165, 165, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
       grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
       const meshes: any[] = []; model.model.traverse((o: any) => { if (o.isMesh) meshes.push(o); });
       for (const o of meshes) {
@@ -66,10 +66,10 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
                 { float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); float dk = 1.0 - smoothstep(0.0, 0.2, lum);
-                  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + vec3(0.014, 0.018, 0.04), dk);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.8 + vec3(0.02, 0.026, 0.06), dk);
                   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.09, 0.17), (1.0 - smoothstep(0.0, 0.08, lum)) * 0.9); }`)
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
-                  outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.3; }
+                  outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.1; }
                 #include <opaque_fragment>`); }; }
           if (heroId === 'giant') { // the anime teal is deeper and cooler than the texture's: darken the bright teal skin a touch
             o.material.onBeforeCompile = (sh: any) => {
@@ -89,6 +89,12 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                   sm /= 8.0; float lm = dot(sm, vec3(0.333)), l0 = dot(c0, vec3(0.333)), sat = max(max(sm.r, sm.g), sm.b) - min(min(sm.r, sm.g), sm.b);
                   float cloth = smoothstep(0.3, 0.42, lm) * (1.0 - smoothstep(0.12, 0.25, sat));
                   diffuseColor.rgb = mix(c0, mix(sm, mx, 0.5), cloth * smoothstep(0.03, 0.12, dot(mx, vec3(0.333)) - l0)); ${(window as any).__clothDbg ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.0, 0.0), cloth * 0.7);' : ''} }`); }; }
+          if (heroId === 'shark' && o.material.map) { // his skin is a pale grey in the texture: push the unsaturated light greys to shark blue
+            const prev = o.material.onBeforeCompile; o.material.onBeforeCompile = (sh: any, r: any) => { prev?.call(o.material, sh, r);
+              sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                { vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.3, 0.59, 0.11)); float sat = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
+                  float skin = smoothstep(0.15, 0.25, l) * (1.0 - smoothstep(0.62, 0.78, l)) * (1.0 - smoothstep(0.2, 0.3, sat)) * smoothstep(0.0, 0.04, c.b - c.r);
+                  diffuseColor.rgb = mix(c, vec3(0.22, 0.4, 0.72) * (0.45 + l), skin * 0.9); }`); }; }
           if (heroId === 'flame') { // a warm fire edge on the silhouette
             o.material.onBeforeCompile = (sh: any) => {
               sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);

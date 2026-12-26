@@ -258,7 +258,7 @@ export function makeSamehada(): Weapon {
   shape.moveTo(-W(0), 0); shape.lineTo(W(0), 0);
   for (const sd of [1, -1]) {
     const pts: [number, number][] = [];
-    for (let i = 1; i <= N; i++) { const u = i / N, y = u * L * 0.97, w = W(u); const t = u > 0.12 && i % 2 === 0 ? 0.035 + 0.02 * Math.sin(i * 1.7) : 0;
+    for (let i = 1; i <= N; i++) { const u = i / N, y = u * L * 0.97, w = W(u); const t = u > 0.6 && i % 2 === 0 ? 0.045 + 0.025 * Math.sin(i * 1.7) : 0;   // spines only where the scales break out of the wraps
       pts.push([sd * (w + t), y - (t ? 0.03 : 0)]); pts.push([sd * w, y]); }
     if (sd > 0) { pts.forEach(([x, y]) => shape.lineTo(x, y)); shape.lineTo(W(1) * 0.55, L); shape.lineTo(-W(1) * 0.55, L); }
     else pts.reverse().forEach(([x, y]) => shape.lineTo(x, y));
@@ -268,18 +268,23 @@ export function makeSamehada(): Weapon {
   { const nA = bg.attributes.normal, pA = bg.attributes.position; for (let i = 0; i < nA.count; i++) if (Math.hypot(nA.getX(i), nA.getY(i), nA.getZ(i)) < 0.5) nA.setXYZ(i, Math.sign(pA.getX(i)) || 1, 0, 0); nA.needsUpdate = true; }
   { // planar UVs from position so the scales tile evenly over the whole blade
     const pA = bg.attributes.position, uv = new Float32Array(pA.count * 2); for (let i = 0; i < pA.count; i++) { uv[i * 2] = pA.getX(i) * 3.2 + 0.5; uv[i * 2 + 1] = pA.getY(i) * 3.2; } bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const cx = cv.getContext('2d')!;
-  cx.fillStyle = '#16263d'; cx.fillRect(0, 0, 256, 256);
-  for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const x = c * 32 + (r % 2) * 16, y = r * 22;   // overlapping scales, lit at their upper rim
-    const gr = cx.createLinearGradient(0, y - 4, 0, y + 22); gr.addColorStop(0, '#5d86b8'); gr.addColorStop(0.35, '#2f4d78'); gr.addColorStop(1, '#16263d');
-    cx.fillStyle = gr; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + 16, y - 6, x + 32, y); cx.lineTo(x + 16, y + 22); cx.closePath(); cx.fill();
-    cx.strokeStyle = 'rgba(8,14,26,0.8)'; cx.lineWidth = 1.5; cx.stroke(); }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  const scaleM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 });
+  // texture by blade height (v = y / L): bandage wraps up to ~62%, a ragged break, then raw blue scales to the head
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 1024; const cx = cv.getContext('2d')!;
+  cx.fillStyle = '#16263d'; cx.fillRect(0, 0, 256, 1024);
+  for (let r = 0; r < 26; r++) for (let c = -1; c < 9; c++) { const x = c * 32 + (r % 2) * 16, y = r * 16;   // scales (top of the canvas = head of the blade)
+    const gr = cx.createLinearGradient(0, y - 4, 0, y + 18); gr.addColorStop(0, '#6a95c9'); gr.addColorStop(0.4, '#2f4d78'); gr.addColorStop(1, '#16263d');
+    cx.fillStyle = gr; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + 16, y - 5, x + 32, y); cx.lineTo(x + 16, y + 18); cx.closePath(); cx.fill(); }
+  const wrapTop = 1024 * 0.38;
+  cx.fillStyle = '#d6cfba'; cx.beginPath(); cx.moveTo(0, 1024); cx.lineTo(0, wrapTop + 20);
+  for (let x = 0; x <= 256; x += 16) cx.lineTo(x, wrapTop + (x / 16 % 2 ? -14 : 18) + Math.sin(x) * 8); cx.lineTo(256, 1024); cx.closePath(); cx.fill();
+  cx.save(); cx.beginPath(); cx.rect(0, wrapTop + 24, 256, 1024); cx.clip();
+  for (let y = wrapTop; y < 1100; y += 30) { cx.strokeStyle = 'rgba(110,98,78,0.75)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(-20, y); cx.lineTo(276, y - 34); cx.stroke();
+    cx.strokeStyle = 'rgba(255,252,240,0.5)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-20, y + 6); cx.lineTo(276, y - 28); cx.stroke(); }
+  cx.restore();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping;
+  { const pA = bg.attributes.position, uv = bg.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < pA.count; i++) uv.setXY(i, pA.getX(i) * 2.2 + 0.5, pA.getY(i) / L); uv.needsUpdate = true; }
+  const scaleM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0.05 });
   const blade = new THREE.Mesh(bg, scaleM); blade.position.z = -0.035; blade.castShadow = true; g.add(blade);
-  // a few loose bandage strips still bound round the throat of the blade
-  const bandM = new THREE.MeshStandardMaterial({ color: '#d9d2bd', roughness: 0.95 });
-  for (let i = 0; i < 3; i++) { const y = 0.06 + i * 0.07, w = W(y / L) + 0.012; const band = new THREE.Mesh(new THREE.BoxGeometry(w * 2, 0.045, 0.12), bandM); band.position.set(0, y, 0); band.rotation.z = (i % 2 ? 1 : -1) * 0.22; band.castShadow = true; g.add(band); }
   const gripM = new THREE.MeshStandardMaterial({ color: '#c9c2ae', roughness: 0.95 });
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.42, 10), gripM); grip.position.y = -0.21; grip.castShadow = true; g.add(grip);
   for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.004, 4, 12), new THREE.MeshStandardMaterial({ color: '#8f8670', roughness: 1 })); b.rotation.x = Math.PI / 2 + 0.3; b.position.y = -0.04 - i * 0.05; g.add(b); }
