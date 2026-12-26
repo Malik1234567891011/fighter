@@ -28,7 +28,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'hound', model: 'hound', name: 'THE PALE HOUND', epithet: 'a storm held in one palm', color: '#5aa2ff', color2: '#cfe6ff', weapon: 'ninjato', idle: 'gs_idle', yaw: -0.32,
     arms: 'Ninjato', style: 'One hand · fast', blurb: 'Never seen arriving. A short blade in one hand, lightning in the other, and a red eye that reads the blow before it is thrown.',
     stats: [3, 5, 2, 4], diff: 2, moves: [['J', 'Ninjato string'], ['L', 'Rising cut'], ['hold L', 'Storm coil'], ['I', 'Stormpalm']], sig: ['STORMPALM', 'Gathered lightning driven straight through the guard.'] },
-  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'bd_idle3',
+  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'sel_gojo3',
     arms: 'Bare hands', style: 'Technique · reach', blurb: 'Blindfolded, hands in his pockets, untouchable. The space between you and him is his to fold: pull you in, throw you away, or erase it.',
     stats: [5, 4, 5, 2], diff: 3, moves: [['J', 'Strike string'], ['L', 'Red palm'], ['hold L', 'Repel'], ['I', 'Draw']], sig: ['HOLLOW', 'Blue and red, folded into one. What it touches is gone.'] },
   { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'sel_asta', yaw: -0.5,
@@ -49,7 +49,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'sel_kisame', yaw: -0.25,
     arms: 'Scaled blade', style: 'Two hands · water', blurb: 'All teeth and grin. His bandaged blade does not cut, it shaves; and when he is tired of land he brings the sea with him.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Shaving string'], ['L', 'Crushing swing'], ['hold L', 'Tidal wall'], ['I', 'Shark Bomb']], sig: ['SHARK BOMB', 'A shark of water as big as a boat, thrown down the arena.'] },
-  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'sel_drole', yaw: 0.2, size: 0.62, lift: [-0.03, 0.1],
+  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'sel_drole2', yaw: 0.2, size: 0.62, lift: [0, -0.5],
     arms: 'Earth', style: 'Four fists · stone', blurb: 'A king of giants who fights with his fists and lets the earth do the rest. When he strikes the floor, the floor strikes back.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Hook string'], ['L', 'Rock spikes'], ['hold L', 'Stone pillars'], ['I', 'Gaia Rupture']], sig: ['GAIA RUPTURE', 'He charges, and the ground rips open behind him in a wave of stone.'] },
 ];
@@ -297,7 +297,7 @@ export class CharSelect {
     // colour eases to the new fighter
     this.col.lerp(new THREE.Color(s.color), Math.min(1, dt * 6)); this.col2.lerp(new THREE.Color(s.color2), Math.min(1, dt * 6));
     this.rim1.color.copy(this.col).lerp(WHITE, 0.65); this.rim2.color.copy(this.col2).lerp(this.col, 0.5).lerp(WHITE, 0.65);
-    sh.hero.mixer.update(dt); sh.fist?.apply(); sh.fist2?.apply(); { const lf = (window as any).__lift ?? s.lift; if (lf) { sh.hero.bones.get('spine_03')?.rotateX(lf[0]); sh.hero.bones.get('neck_01')?.rotateX(lf[1]); } } if (s.id === 'captain') sh.hero.bones.get('upperarm_l')?.scale.setScalar(0.001);
+    sh.hero.update(dt); sh.fist?.apply(); sh.fist2?.apply(); { const lf = (window as any).__lift ?? s.lift; if (lf) { sh.hero.bones.get('spine_03')?.rotateX(lf[0]); sh.hero.bones.get('neck_01')?.rotateX(lf[1]); } } if (s.id === 'captain') sh.hero.bones.get('upperarm_l')?.scale.setScalar(0.001);
     if (s.weapon === 'none') pocketHands(sh.hero, (window as any).__hs ?? 0);  // hands stay in his pockets
     if (s.weapon === 'light') pocketHands(sh.hero, (window as any).__ahs ?? 0);
     if (s.id === 'flame') { // a clean flame sits in his open palm

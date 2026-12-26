@@ -46,9 +46,10 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 }
 
 /** Tripo heroes are inked in screen space (fx/Ink): an inverted hull leaks through their thin single-sided cloth */
-export const SCREEN_INK = (id: string) => !['hound', 'boundless'].includes(id) && !new URLSearchParams(location.search).has('hull');
+export const SCREEN_INK = (id: string) => !['hound'].includes(id) && !new URLSearchParams(location.search).has('hull');
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
-  if (fist) rigidHands(model);  // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
+  // (rigidHands was an old-rig patch; every hero now has Tripo's real hand + finger weights)
+  // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
     const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : 'toon_ink');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
@@ -61,7 +62,7 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
               sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
                 { float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); float dk = 1.0 - smoothstep(0.0, 0.2, lum);
                   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + vec3(0.014, 0.018, 0.04), dk);
-                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.037, 0.07), (1.0 - smoothstep(0.0, 0.045, lum)) * 0.85); }`)
+                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.09, 0.17), (1.0 - smoothstep(0.0, 0.08, lum)) * 0.9); }`)
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
                   outgoingLight += vec3(0.3, 0.4, 0.75) * fr * 0.3; }
                 #include <opaque_fragment>`); }; }
@@ -72,7 +73,7 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
                   // Tripo bakes the painted muscle shading in faintly: stretch the skin's luminance so pecs/abs/arms read
                   float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb *= mix(1.0, clamp(0.35 + 1.9 * smoothstep(0.02, 0.32, l), 0.45, 1.6), teal); }`)
                 .replace('#include <opaque_fragment>', `{ float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
-                  outgoingLight += vec3(0.75, 0.85, 0.7) * fr * 0.22; }
+                  outgoingLight += vec3(0.75, 0.85, 0.7) * fr * 0.06; }
                 #include <opaque_fragment>`); }; }
           if ((heroId === 'shadow' || heroId === 'unblessed' || heroId === 'captain') && o.material.map) { // Tripo scribbles thin dark strokes over white cloth: fill them from the bright neighbours
             const prev = o.material.onBeforeCompile; o.material.onBeforeCompile = (sh: any, r: any) => { prev?.call(o.material, sh, r);

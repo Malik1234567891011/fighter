@@ -327,19 +327,19 @@ export function makeCleaver(): Weapon {
     varying vec3 vOP; float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
     { vec2 p = vOP.xy * vec2(9.0, 5.0); float n = vn(p) * 0.55 + vn(p * 2.3 + 7.0) * 0.3 + vn(p * 5.1 + 3.0) * 0.15;
-      diffuseColor.rgb = mix(vec3(0.035, 0.034, 0.04), vec3(0.075, 0.074, 0.08), smoothstep(0.45, 0.8, n));      // faint worn-stone mottling over black iron
+      diffuseColor.rgb = mix(vec3(0.11, 0.11, 0.125), vec3(0.2, 0.2, 0.22), smoothstep(0.45, 0.8, n));      // faint worn-stone mottling over black iron
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.07, 0.05), smoothstep(0.9, 0.97, vn(p * 3.7 + 21.0)) * 0.35); }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    { float fr = pow(max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition)))), 4.0); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.14; }`); };
+    { float fr = pow(max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition)))), 4.0); totalEmissiveRadiance += vec3(0.42, 0.45, 0.52) * fr * 0.3; }`); };
   const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 });
   // duplicate outline points leave zero-length normals; normalize(0) is NaN in the lighting shader and bloom smears it into a black frame
   { const nA = bg.attributes.normal, pA = bg.attributes.position; for (let i = 0; i < nA.count; i++) if (Math.hypot(nA.getX(i), nA.getY(i), nA.getZ(i)) < 0.5) nA.setXYZ(i, Math.sign(pA.getX(i)) || 1, 0, 0); nA.needsUpdate = true; }
   const blade = new THREE.Mesh(bg, iron);
   blade.position.z = -0.012; blade.castShadow = true; g.add(blade);
   // a raised spine ridge down the centre so the slab reads as forged, not flat
-  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, L * 0.86, 0.04), new THREE.MeshStandardMaterial({ color: '#0d0c0f', metalness: 0.8, roughness: 0.45 }));
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, L * 0.86, 0.04), new THREE.MeshStandardMaterial({ color: '#1c1c22', metalness: 0.7, roughness: 0.4 }));
   ridge.position.y = L * 0.45; g.add(ridge);
   // worn edges catch a cold grey light
-  const edgeMat = new THREE.MeshStandardMaterial({ color: '#3d3d43', roughness: 0.7 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: '#8a8d96', roughness: 0.4, metalness: 0.6 });
   for (const sx of [1, -1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.006, L * 0.9, 0.036), edgeMat); e.position.set(sx * (W0 + W1) / 2 - sx * 0.002, L * 0.46, 0); e.rotation.z = -sx * Math.atan((W1 - W0) / (L * 0.93)); g.add(e); }
   const guardM = new THREE.MeshStandardMaterial({ color: '#232127', metalness: 0.85, roughness: 0.4 });
   const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.075), guardM); guard.position.y = -0.01; g.add(guard);

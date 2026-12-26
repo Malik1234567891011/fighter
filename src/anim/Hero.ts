@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { SpringCloth } from './Spring';
 import type { ClipInfo } from './Clips';
 
-const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _q6 = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
+const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _q6 = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0), _az = new THREE.Vector3(0, 0, 1), _q7 = new THREE.Quaternion();
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Object3D>>();
 function loadTpl(id: string) {
@@ -57,7 +57,7 @@ export class HeroModel {
     const mInv = this.model.getWorldQuaternion(new THREE.Quaternion()).invert();
     for (const sd of ['l', 'r']) for (const [a, src] of [['arm2_up', 'upperarm'], ['arm2_lo', 'lowerarm']] as const) {
       const b = this.bones.get(`${a}_${sd}`), sb = this.bones.get(`${src}_${sd}`); if (!b || !sb) continue;
-      (this.arm2 ??= []).push({ b, src: sb, restW: b.getWorldQuaternion(new THREE.Quaternion()).premultiply(mInv), srcRestW: sb.getWorldQuaternion(new THREE.Quaternion()).premultiply(mInv), k: a === 'arm2_up' ? 0.5 : 0.6, ph: sd === 'l' ? 0 : 1.7 });
+      (this.arm2 ??= []).push({ b, src: sb, restW: b.getWorldQuaternion(new THREE.Quaternion()).premultiply(mInv), srcRestW: sb.getWorldQuaternion(new THREE.Quaternion()).premultiply(mInv), k: a === 'arm2_up' ? 0.5 : 0.6, ph: sd === 'l' ? 0 : 1.7, sg: sd === 'l' ? 1 : -1, lo: a === 'arm2_lo' });
     }
     let has = false; this.model.traverse((o: any) => { if (o.isBone && o.name.startsWith('spr_')) has = true; });
     if (has) this.spring = new SpringCloth(this.model);
@@ -71,7 +71,9 @@ export class HeroModel {
     const clip = c.clip.clone(); clip.tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', t, v));
     return clip;
   }
-  arm2?: { b: THREE.Bone; src: THREE.Bone; restW: THREE.Quaternion; srcRestW: THREE.Quaternion; k: number; ph: number }[];
+  arm2?: { b: THREE.Bone; src: THREE.Bone; restW: THREE.Quaternion; srcRestW: THREE.Quaternion; k: number; ph: number; sg: number; lo: boolean }[];
+  /** the lower arms stand off the body (abduct, radians) and their forearms come forward (flex), so they read as a second pair, not a ghost */
+  arm2Spread = 0.6; arm2Flex = 1.5;
   private t = 0;
   update(dt: number) {
     this.mixer.update(dt); this.model.updateMatrixWorld(true); this.t += dt;
@@ -82,7 +84,10 @@ export class HeroModel {
         const cur = a.src.getWorldQuaternion(_q2).premultiply(rootInv);
         const d = cur.multiply(_q3.copy(a.srcRestW).invert());
         const sway = _q4.setFromAxisAngle(_ax, Math.sin(this.t * 1.3 + a.ph) * 0.05);
-        const tgt = _q5.identity().slerp(d, a.k).multiply(sway).multiply(a.restW).premultiply(rootW);
+        const w = window as any, sp = w.__sp ?? this.arm2Spread, fl = w.__fl ?? this.arm2Flex;
+        const tgt = _q5.identity().slerp(d, a.k).multiply(sway).multiply(a.restW);
+        if (a.lo) tgt.premultiply(_q7.setFromAxisAngle(_ax, -fl));          // forearm forward, before the shoulder spread carries it out
+        tgt.premultiply(_q7.setFromAxisAngle(_az, a.sg * sp)).premultiply(rootW);
         const pinv = a.b.parent!.getWorldQuaternion(_q6).invert();
         a.b.quaternion.copy(pinv.multiply(tgt)); a.b.updateMatrixWorld(true);
       }

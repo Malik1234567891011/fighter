@@ -237,6 +237,33 @@ arm['height'] = H
 for o in list(bpy.data.objects):
     if o.type == 'MESH' and len(o.vertex_groups) == 0: bpy.data.objects.remove(o)
 bpy.ops.object.select_all(action='SELECT')
+# ---- --clean R: Tripo paints thin dark scribbles along the edges of light cloth/skin. A grey closing (max then min over a
+# (2R+1)^2 window, R scaled to a 2048 texture) erases dark strokes thinner than the window; applied only where the result is light,
+# so big dark areas (cape, hair, boots) and their outlines stay as painted.
+if '--clean' in argv:
+    import numpy as np
+    R0 = opt('--clean', 2)
+    done = set()
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        for n in m.node_tree.nodes:
+            if n.type != 'TEX_IMAGE' or not n.image or n.image.name in done: continue
+            if not any(l.to_socket.name == 'Base Color' for l in n.outputs['Color'].links): continue
+            im = n.image; w, h = im.size; done.add(im.name)
+            A = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4); rgb = A[..., :3]
+            R = max(1, round(R0 * w / 2048))
+            def win(x, f):
+                o = x.copy()
+                for dy in range(-R, R + 1):
+                    for dx in range(-R, R + 1):
+                        if dx or dy: o = f(o, np.roll(np.roll(x, dy, 0), dx, 1))
+                return o
+            C = win(win(rgb, np.maximum), np.minimum)
+            lum = lambda c: c[..., 0] * 0.3 + c[..., 1] * 0.59 + c[..., 2] * 0.11
+            lc, lo = lum(C), lum(rgb)
+            k = np.clip((lc - 0.32) / 0.12, 0, 1) * np.clip((lc - lo - 0.06) / 0.1, 0, 1)
+            rgb[:] = rgb + (C - rgb) * k[..., None]
+            im.pixels[:] = A.ravel(); im.update(); print('CLEAN', im.name, w, 'R', R, 'touched %.1f%%' % (100 * float((k > 0.5).mean())))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=False, export_skins=True, export_yup=True, export_extras=True,
                           use_selection=True, export_image_format='AUTO')
 print('DONE', OUT, 'height', H, 'scale', round(s, 4))
