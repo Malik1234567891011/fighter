@@ -1,3 +1,4 @@
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as THREE from 'three';
 import { Engine } from '../core/Engine';
 import { Input } from '../core/Input';
@@ -136,6 +137,9 @@ export class Game {
     this.boss = this.bosses[1];
     if (this.kit === 'hound') this.fist = new Fist(this.player.model, 'r', +(params.get('fsign') ?? 1));
     this.player.weapon = fist || light ? makeLimb() : this.hero.weapon === 'ninjato' ? makeNinjato() : this.hero.weapon === 'sabre' ? makeSabre() : this.hero.weapon === 'samehada' ? makeSamehada() : this.hero.weapon === 'cleaver' ? makeCleaver() : makeKatana(this.hero.katana); if (fist) attachLimb(this.player.model, this.player.weapon, 'hand_r'); else if (heavy) { this.fist = new Fist(this.player.model, 'r', 1, [1.25, 1.45, 1.05]); this.fist2 = new Fist(this.player.model, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(this.player.model, this.player.weapon, this.fist, this.fist2); } else attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined, this.hero.weapon === 'sabre' ? SABRE_OFF : undefined);
+    // the fight scene has no environment map, so polished steel (metalness ~0.9) rendered near black: give the weapon its own studio reflections
+    if (this.player.weapon) { const env = new THREE.PMREMGenerator(eng.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+      this.player.weapon.obj.traverse((o: any) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = m.metalness > 0.5 ? 1.1 : 0.35; m.needsUpdate = true; } }); }
     // close the right hand around the real handle (grip solver) before the blade rig records where the hand sits on it
     if (!fist && !light && (heavy || mocap)) { const h = this.player.model; this.fist ??= new Fist(h, 'r', 1); const [gy, rr] = GRIP[heavy ? this.hero.weapon : this.hero.weapon ?? 'katana'] ?? [-0.065, 0.016]; solveGrip(h, this.fist, this.player.weapon.obj, gy, rr); }
     if (mocap || (params.get('lab') && !fist)) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard

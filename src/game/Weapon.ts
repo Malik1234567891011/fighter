@@ -15,19 +15,19 @@ export function makeKatana(st: KatanaStyle = {}): Weapon {
   const N = 40, pos: number[] = [], idx: number[] = [], edge: number[] = [];
   const W = (u: number) => (u < 0.9 ? 1 : 1 - (u - 0.9) / 0.1 * 0.85);          // taper into the kissaki
   // an anime blade reads broader than a real one at fighting-game distance
-  const sec = [[-0.022, -0.0036], [0.0, -0.0048], [0.025, 0], [0.0, 0.0048], [-0.022, 0.0036]].map(([x, z]) => [x * 1.5, z * 1.25]);
+  const sec = [[-0.022, -0.0036], [0.0, -0.0048], [0.025, 0], [0.0, 0.0048], [-0.022, 0.0036]].map(([x, z]) => [x * 1.95, z * 2.1]);   // reads as a blade at fight distance, even edge-on
   for (let i = 0; i <= N; i++) {
     const u = i / N, y = u * L, bend = -curve * Math.pow(u, 2) * 1.0;          // curve the tip toward the spine side
     const w = W(u);
     for (const [x, z] of sec) pos.push(bend + x * w + (u > 0.9 ? (x > 0 ? -(u - 0.9) * 0.12 : 0) : 0), y, z * (0.7 + 0.3 * w));
-    edge.push(bend + 0.0375 * w - (u > 0.9 ? (u - 0.9) * 0.12 : 0), y, 0);
+    edge.push(bend + 0.049 * w - (u > 0.9 ? (u - 0.9) * 0.12 : 0), y, 0);
   }
   const S = sec.length;
   for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + (k + 1) % S, c = a + S, d = b + S; idx.push(a, c, b, b, c, d); }
   const tipI = pos.length / 3; pos.push(-curve - 0.004, L + 0.012, 0);
   for (let k = 0; k < S; k++) idx.push(N * S + k, tipI, N * S + (k + 1) % S);
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
-  const steel = new THREE.MeshStandardMaterial({ color: st.steel ?? '#4a4d56', metalness: 0.95, roughness: 0.22, emissive: st.emissive ?? '#1a0c08', emissiveIntensity: 0.6 });
+  const steel = new THREE.MeshStandardMaterial({ color: st.steel ?? '#757a86', metalness: 0.95, roughness: 0.22, emissive: st.emissive ?? '#1a0c08', emissiveIntensity: 0.6 });
   const blade = new THREE.Mesh(bg, steel); blade.castShadow = true; g.add(blade);
   // hamon: glowing ember line just inside the edge
   const hamonPts = []; for (let i = 0; i <= N; i++) hamonPts.push(new THREE.Vector3(edge[i * 3] - 0.008 + Math.sin(i * 1.7) * 0.0025, edge[i * 3 + 1], 0));
@@ -105,18 +105,18 @@ export function makeNodachi(): Weapon {
 
 /** the Hound's blade: short, straight, square guard, cord-wrapped, a cold blue line along the edge */
 export function makeNinjato(): Weapon {
-  const g = new THREE.Group(); const L = 0.78, W = 0.017;
+  const g = new THREE.Group(); const L = 0.78, W = 0.024;
   // straight blade, chisel tip; polished steel bright enough to read against a dark floor
   const sh = new THREE.Shape(); sh.moveTo(-W, 0); sh.lineTo(W, 0); sh.lineTo(W, L - 0.085); sh.lineTo(-0.003, L); sh.lineTo(-W, L - 0.03); sh.lineTo(-W, 0);
   const steel = new THREE.MeshStandardMaterial({ color: '#c3c9d4', metalness: 0.78, roughness: 0.24, emissive: '#1b2436', emissiveIntensity: 0.55 });
-  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.005, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1 }), steel);
-  blade.position.z = -0.0025; blade.castShadow = true; g.add(blade);
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1 }), steel);
+  blade.position.z = -0.004; blade.castShadow = true; g.add(blade);
   // dark spine (mune) gives the blade a silhouette edge from every angle
   const spineM = new THREE.MeshStandardMaterial({ color: '#2a2e38', metalness: 0.9, roughness: 0.35 });
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.005, L - 0.06, 0.0095), spineM); spine.position.set(-W + 0.001, (L - 0.06) / 2, 0); g.add(spine);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.006, L - 0.06, 0.0135), spineM); spine.position.set(-W + 0.001, (L - 0.06) / 2, 0); g.add(spine);
   // temper line: a pale wavy band just off the cutting edge, both faces
   const hamonM = new THREE.MeshBasicMaterial({ color: '#e8f0ff', transparent: true, opacity: 0.55 });
-  for (const z of [0.0047, -0.0047]) {
+  for (const z of [0.0063, -0.0063]) {
     const pts: THREE.Vector2[] = []; const n = 26;
     for (let k = 0; k <= n; k++) { const y = 0.03 + (L - 0.13) * k / n; pts.push(new THREE.Vector2(W * 0.25 + Math.sin(k * 1.7) * 0.0035, y)); }
     const hs = new THREE.Shape(); hs.moveTo(W - 0.001, 0.03); pts.forEach(p => hs.lineTo(p.x, p.y)); hs.lineTo(W - 0.001, L - 0.1); hs.lineTo(W - 0.001, 0.03);
@@ -227,7 +227,7 @@ export function gripCleaver(hero: HeroModel, w: Weapon, fr: { apply(w?: number):
 export function makeSabre(): Weapon {
   const g = new THREE.Group(); const L = 0.92, curve = 0.06;
   const N = 36, pos: number[] = [], idx: number[] = [];
-  const sec = [[-0.016, -0.003], [0.0, -0.0042], [0.02, 0], [0.0, 0.0042], [-0.016, 0.003]].map(([x, z]) => [x * 1.4, z * 1.2]);
+  const sec = [[-0.016, -0.003], [0.0, -0.0042], [0.02, 0], [0.0, 0.0042], [-0.016, 0.003]].map(([x, z]) => [x * 2.0, z * 2.1]);
   for (let i = 0; i <= N; i++) { const u = i / N, y = u * L, bend = -curve * u * u; const w = u < 0.86 ? 1 - u * 0.15 : (1 - 0.86 * 0.15) * (1 - (u - 0.86) / 0.14 * 0.9);
     for (const [x, z] of sec) pos.push(bend + x * w + (u > 0.86 && x > 0 ? -(u - 0.86) * 0.1 : 0), y, z); }
   const S = sec.length; for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + (k + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
@@ -236,7 +236,7 @@ export function makeSabre(): Weapon {
   const steel = new THREE.MeshStandardMaterial({ color: '#d4d8e0', metalness: 0.85, roughness: 0.2, emissive: '#2a1012', emissiveIntensity: 0.5 });
   const blade = new THREE.Mesh(bg, steel); blade.castShadow = true; g.add(blade);
   const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3a3a').multiplyScalar(1.4) });
-  const ePts: THREE.Vector3[] = []; for (let i = 1; i < N - 2; i++) { const u = i / N; ePts.push(new THREE.Vector3(-curve * u * u + 0.018 * (1 - u * 0.15), u * L, 0)); }
+  const ePts: THREE.Vector3[] = []; for (let i = 1; i < N - 2; i++) { const u = i / N; ePts.push(new THREE.Vector3(-curve * u * u + 0.039 * (1 - u * 0.15), u * L, 0)); }
   g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ePts), 40, 0.0016, 4), edgeMat));
   const gold = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.95, roughness: 0.28, emissive: '#3a2608', emissiveIntensity: 0.4 });
   const cup = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), gold); cup.scale.set(1, 0.55, 0.8); cup.rotation.x = Math.PI; cup.position.y = 0.012; g.add(cup);
@@ -278,12 +278,21 @@ export function makeSamehada(): Weapon {
   cx.fillStyle = '#d6cfba'; cx.beginPath(); cx.moveTo(0, 1024); cx.lineTo(0, wrapTop + 20);
   for (let x = 0; x <= 256; x += 16) cx.lineTo(x, wrapTop + (x / 16 % 2 ? -14 : 18) + Math.sin(x) * 8); cx.lineTo(256, 1024); cx.closePath(); cx.fill();
   cx.save(); cx.beginPath(); cx.rect(0, wrapTop + 24, 256, 1024); cx.clip();
-  for (let y = wrapTop; y < 1100; y += 30) { cx.strokeStyle = 'rgba(110,98,78,0.75)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(-20, y); cx.lineTo(276, y - 34); cx.stroke();
-    cx.strokeStyle = 'rgba(255,252,240,0.5)'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-20, y + 6); cx.lineTo(276, y - 28); cx.stroke(); }
+  // cloth strips wound criss-cross: uneven widths, each shaded round (light middle, dark folded edges), overlapping, with gaps where the scales show
+  let rs = 7; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+  for (let y = wrapTop - 40, k = 0; y < 1120; k++) {
+    const w = 22 + rnd() * 20, sl = (k % 2 ? 1 : -1) * (26 + rnd() * 18), gap = rnd() < 0.22 ? 6 + rnd() * 8 : -6 - rnd() * 6;
+    const gr = cx.createLinearGradient(0, y, 0, y + w); gr.addColorStop(0, '#8d8470'); gr.addColorStop(0.18, '#cfc7b1'); gr.addColorStop(0.55, '#e2dbc6'); gr.addColorStop(0.85, '#b9b099'); gr.addColorStop(1, '#6f6754');
+    cx.save(); cx.transform(1, sl / 256, 0, 1, 0, -sl / 2); cx.fillStyle = gr; cx.fillRect(-20, y, 300, w);
+    cx.globalAlpha = 0.18; cx.strokeStyle = '#5a5244'; cx.lineWidth = 1;     // weave threads
+    for (let t = y + 4; t < y + w - 2; t += 5) { cx.beginPath(); cx.moveTo(-20, t + rnd() * 2); cx.lineTo(300, t + rnd() * 2); cx.stroke(); }
+    cx.globalAlpha = 1; cx.restore(); y += w + gap;
+  }
+  for (let i = 0; i < 40; i++) { cx.fillStyle = `rgba(90,70,50,${0.08 + rnd() * 0.12})`; cx.beginPath(); cx.ellipse(rnd() * 256, wrapTop + 40 + rnd() * 600, 6 + rnd() * 18, 3 + rnd() * 8, rnd() * 3, 0, 7); cx.fill(); }   // grime
   cx.restore();
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping;
   { const pA = bg.attributes.position, uv = bg.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < pA.count; i++) uv.setXY(i, pA.getX(i) * 2.2 + 0.5, pA.getY(i) / L); uv.needsUpdate = true; }
-  const scaleM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0.05 });
+  const scaleM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.05 });
   const blade = new THREE.Mesh(bg, scaleM); blade.position.z = -0.035; blade.castShadow = true; g.add(blade);
   const gripM = new THREE.MeshStandardMaterial({ color: '#c9c2ae', roughness: 0.95 });
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.42, 10), gripM); grip.position.y = -0.21; grip.castShadow = true; g.add(grip);
