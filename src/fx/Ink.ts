@@ -31,7 +31,8 @@ class InkEffect extends Effect {
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   // fire, beams and flashes sit in front of the fighter: never draw his line over them
   float lum = dot(inputColor.rgb, vec3(0.3, 0.59, 0.11));
-  float e = inkAt(uv) * (1.0 - smoothstep(0.9, 1.6, lum));
+  float fire = smoothstep(0.45, 0.62, (inputColor.r - inputColor.b) / max(inputColor.r, 0.001)) * smoothstep(0.2, 0.36, lum);   // bright orange-red = flame in front (it writes no depth)
+  float e = inkAt(uv) * (1.0 - smoothstep(0.9, 1.6, lum)) * (1.0 - fire);
   // something solid in front of the hero (rock, the boss, a pillar): his line stays behind it
   if (heroD < 1.0 && lin(depth) < lin(heroD) - 0.12) e = 0.0; outputColor = vec4(mix(inputColor.rgb, inkCol, e * 0.92), inputColor.a);
 }`, { blendFunction: BlendFunction.NORMAL, attributes: EffectAttribute.DEPTH, uniforms: new Map<string, THREE.Uniform>([['tN', new THREE.Uniform(n)], ['tD', new THREE.Uniform(d)], ['texel', new THREE.Uniform(new THREE.Vector2())],

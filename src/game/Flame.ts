@@ -60,8 +60,10 @@ export class FlameFx {
     if (!m || m.id !== this.lastId || mt < this.lastT) { this.fired.clear(); this.lastId = m?.id ?? ''; }
     this.lastT = mt;
     // between moves both fists smoulder, so he reads as the fire fighter even from behind
-    if (!m && Math.random() < raw * 70) for (const h of ['hand_r', 'hand_l']) { const at = this.bone(h);
-      this.fire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.2), 0.11 + Math.random() * 0.08, 0.35 + Math.random() * 0.2); }
+    // short-lived, and none from a fist moving fast: world-space licks left behind read as flames floating in mid-air
+    const hp = (this as any).hp ??= {} as Record<string, THREE.Vector3>;
+    for (const h of ['hand_r', 'hand_l']) { const at = this.bone(h), last = hp[h], fast = last && raw > 0 && at.distanceTo(last) / raw > 1.6; hp[h] = at.clone();
+      if (!m && !fast && Math.random() < raw * 35) this.fire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.4 + Math.random() * 0.4, (Math.random() - 0.5) * 0.15), 0.11 + Math.random() * 0.08, 0.2 + Math.random() * 0.1); }
     if (m) {
       const limb = FL_LIMB[m.id] ?? 'hand_r', at = this.bone(limb), a0 = m.active![0], a1 = m.active![1];
       const pv = this.prev.get(limb) ?? at.clone(), vel = at.clone().sub(pv).divideScalar(Math.max(1e-3, raw)); this.prev.set(limb, at.clone());
