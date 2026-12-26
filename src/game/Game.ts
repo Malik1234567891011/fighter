@@ -234,7 +234,7 @@ export class Game {
     else if (W === 'twin') { b.weapon = oneHand(makeKatana(def.katana ?? {}), 'r', -0.07, 0.015); b.weapon2 = oneHand(makeKatana({ ...(def.katana ?? {}), wrap: '#111' }), 'l', -0.07, 0.015); }
     else if (W === 'bigsword') b.weapon = oneHand(makeBigBlade(), 'r', -0.06, 0.02);
     else if (W === 'knife') b.weapon = oneHand(makeKnife(), 'r', -0.05, 0.017);
-    else if (W === 'fan') b.weapon = oneHand(makeGunbai(), 'l', -0.1, 0.019);
+    else if (W === 'fan') { const gw = makeGunbai(); gw.obj.scale.setScalar(0.8); gw.length *= 0.8; gw.tip.multiplyScalar(0.8); b.weapon = oneHand(gw, 'l', -0.1, 0.019); }
     else { b.weapon = W === 'staff' ? makeStaff() : W === 'nodachi' ? makeNodachi() : makeBellOar(); attachWeapon(h, b.weapon, clips, ref, 0.3, 0.05); }
   }
   /** rubber reach: the striking limb's lower bone stretches along its length around the hit; its child is counter-scaled so the hand/foot keeps its size */

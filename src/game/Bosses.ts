@@ -28,7 +28,7 @@ const LOCO = (p: string) => ({ idle: `${p}_idle`, fwd: `${p}_walk_f`, back: `${p
 /** difficulty dial for bell n (1..10) */
 function tier(n: number) {
   const k = (n - 1) / 9;
-  return { speed: 0.8 + 0.18 * k, dmgMul: 0.55 + 0.4 * k, think: [0.95 - 0.45 * k, 0.8 - 0.35 * k] as [number, number],
+  return { speed: 0.8 + 0.18 * k, dmgMul: 0.55 + 0.3 * k, think: [0.95 - 0.45 * k, 0.8 - 0.35 * k] as [number, number],
     retort: n >= 4, phase2: n >= 3, postureRegen: 0.6 + 0.4 * k, brokenTime: 3.8 - 1.1 * k };
 }
 
@@ -151,11 +151,11 @@ const VG: Record<string, MoveDef> = {
   b1: X('b1', 'vg_blast', 0.2, 2.0, { to: 0.4, at: 0.5, fx: 'orb', fxHand: 'r', fxSize: 0.28, fxSpeed: 16, fxHome: 0.4, dmg: 10, posture: 8 }),
   b2: X('b2', 'vg_blast', 0.5, 2.0, { from: 0.4, at: 0.2, fx: 'orb', fxHand: 'l', fxSize: 0.28, fxSpeed: 17, fxHome: 0.4, dmg: 10, posture: 8 }),
   volley: X('volley', 'vg_blast', 0.467, 2.0, { at: 0.75, fx: 'orbs', fxN: 5, fxHand: 'r', fxSize: 0.26, fxSpeed: 15, fxHome: 0.2, dmg: 9, posture: 8 }),
-  gun: X('gun', 'vg_gun', 0.9, 2.6, { at: 1.25, red: true, fx: 'beam', fxDur: 0.8, fxR: 0.6, fxCharge: 0.4, dmg: 26, posture: 0, shake: 0.8 }),
+  gun: X('gun', 'vg_gun', 0.9, 2.6, { at: 1.25, red: true, fx: 'beam', fxDur: 0.8, fxR: 0.6, fxCharge: 0.4, dmg: 22, posture: 0, shake: 0.8 }),
   retort: S('retort', 'vg_elbow', 0.467, 1.6, { at: 0.36, reach: 2.6, dmg: 13, sfx: 'swing2' }),
 };
 export const PRINCE: BossDef = { id: 'prince', name: 'THE SAIYAN PRINCE', title: 'Keeper of the Sixth Bell', model: 'vg', scale: 1, weapon: 'none',
-  hp: 1350, moves: VG, loco: LOCO('vg'), gripClip: 'vg_idle', roarClip: 'vg_roar', stage: 'warlord', music: 'warlord', fxc: ['#b45aff', '#f4e8ff'], aura: '#ffd84a',
+  hp: 1150, moves: VG, loco: LOCO('vg'), gripClip: 'vg_idle', roarClip: 'vg_roar', stage: 'warlord', music: 'warlord', fxc: ['#b45aff', '#f4e8ff'], aura: '#ffd84a',
   patterns: [
     P('rush', ['r1', 'r2', 'r3'], 0, 4.5, 3, 2.4), P('kick', ['kick'], 0, 3.0, 2, 2.4), P('elbow', ['elbow'], 0, 3.2, 2, 2.6), P('smash', ['smash'], 2, 6.5, 2, 4),
     P('blast', ['b1', 'b2'], 4, 14, 3, 3), P('gun', ['gun'], 5, 16, 2, 6),
@@ -177,7 +177,7 @@ const OB: Record<string, MoveDef> = {
   retort: S('retort', 'ob_staff', 0.48, 1.8, { at: 0.42, reach: 3.5, arc: 2.2, dmg: 13, sfx: 'swingH' }),
 };
 export const WARLORD2: BossDef = { id: 'masked', name: 'THE MASKED WAR-LORD', title: 'Keeper of the Seventh Bell', model: 'ob', scale: 1, weapon: 'staff', staffUp: true,
-  hp: 1400, moves: OB, loco: LOCO('ob'), gripClip: 'ob_staff', roarClip: 'ob_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#9a5aff', '#e8dcff'], aura: '#7a3aff',
+  hp: 1150, moves: OB, loco: LOCO('ob'), gripClip: 'ob_staff', roarClip: 'ob_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#9a5aff', '#e8dcff'], aura: '#7a3aff',
   patterns: [
     P('sweep', ['sweep'], 0, 3.8, 3, 2.2), P('thr', ['t1', 't2', 't3'], 0, 4.0, 3, 2.8), P('kick', ['kick', 'kick2'], 0, 3.0, 2, 2.6), P('palm', ['palm'], 0, 3.0, 2, 2.4),
     P('phase', ['phase'], 2.5, 12, 2.5, 3.5), P('spikes', ['spikes'], 3.5, 14, 2.5, 4), P('eye', ['eye'], 3, 12, 1.5, 6),
@@ -201,7 +201,7 @@ const GK: Record<string, MoveDef> = {
   retort: S('retort', 'gk_kick', 0.3, 2.0, { at: 0.36, reach: 3.0, arc: 1.4, dmg: 13, sfx: 'swingH' }),
 };
 export const LEGEND: BossDef = { id: 'legend', name: 'THE ORANGE-GI LEGEND', title: 'Keeper of the Eighth Bell', model: 'gk', scale: 1, weapon: 'none',
-  hp: 1450, moves: GK, loco: LOCO('gk'), gripClip: 'gk_idle', roarClip: 'gk_roar', stage: 'warlord', music: 'warlord', fxc: ['#4ab8ff', '#eaf8ff'], aura: '#ffe04a',
+  hp: 1300, moves: GK, loco: LOCO('gk'), gripClip: 'gk_idle', roarClip: 'gk_roar', stage: 'warlord', music: 'warlord', fxc: ['#4ab8ff', '#eaf8ff'], aura: '#ffe04a',
   patterns: [
     P('combo', ['c1', 'c2', 'c3', 'c4'], 0, 3.6, 3, 2.6), P('kicks', ['k1', 'k2'], 0, 3.2, 2, 2.4), P('smash', ['smash'], 1.5, 6, 2, 3.5), P('dragon', ['dragon'], 0, 5, 2, 4),
     P('blink', ['blink', 'knee'], 3, 14, 3, 3.2), P('orbs', ['orbs'], 4, 14, 2, 3.5), P('wave', ['wave'], 5, 16, 2, 7),
@@ -217,12 +217,12 @@ const SU: Record<string, MoveDef> = {
   p1: S('p1', 'su_punch', 0.267, 1.6, { to: 0.4, at: 0.42, lunge: [0.05, 0.42, 3.5], reach: 2.6, dmg: 13, posture: 12, sfx: 'swing2' }),
   p2: S('p2', 'su_punch', 0.567, 1.6, { from: 0.4, at: 0.17, limb: 'foot_l', reach: 2.4, dmg: 14, posture: 16, sfx: 'swingH' }),
   kick: S('kick', 'su_kick', 0.333, 1.6, { at: 0.45, limb: 'foot_r', reach: 3.0, arc: 1.6, dmg: 16, posture: 18, shake: 0.5, sfx: 'swingH' }),
-  arrow: X('arrow', 'su_arrow', 1.8, 2.6, { at: 1.4, red: true, fx: 'orb', fxHand: 'both', fxSize: 0.42, fxSpeed: 26, fxHome: 0.15, fxCharge: 0.4, dmg: 26, posture: 0, shake: 0.8 }),
+  arrow: X('arrow', 'su_arrow', 1.8, 2.6, { at: 1.4, red: true, fx: 'orb', fxHand: 'both', fxSize: 0.42, fxSpeed: 26, fxHome: 0.15, fxCharge: 0.4, dmg: 22, posture: 0, shake: 0.8 }),
   shrine: X('shrine', 'su_shrine', 1.8, 2.6, { at: 1.6, fx: 'zones', fxN: 9, fxR: 1.4, fxDelay: 0.85, fxGap: 0.1, dmg: 15, posture: 10 }),
   retort: S('retort', 'su_cleave', 0.267, 1.4, { at: 0.34, reach: 3.2, arc: 1.8, dmg: 14, sfx: 'swingH' }),
 };
 export const KING: BossDef = { id: 'king', name: 'THE FOUR-EYED KING', title: 'Keeper of the Ninth Bell', model: 'su', scale: 1, weapon: 'none',
-  hp: 1500, moves: SU, loco: LOCO('su'), gripClip: 'su_idle', roarClip: 'su_roar', stage: 'warlord', music: 'warlord', fxc: ['#ff2a3a', '#ffe0e0'], aura: '#ff1a2a',
+  hp: 1150, moves: SU, loco: LOCO('su'), gripClip: 'su_idle', roarClip: 'su_roar', stage: 'warlord', music: 'warlord', fxc: ['#ff2a3a', '#ffe0e0'], aura: '#ff1a2a',
   patterns: [
     P('cleave', ['cleave'], 0, 3.4, 3, 2), P('punch', ['p1', 'p2'], 0, 3.6, 2, 2.4), P('kick', ['kick'], 0, 3.2, 2, 2.4),
     P('dis', ['d1', 'd2', 'd3'], 3, 14, 3, 3.2), P('arrow', ['arrow'], 5, 16, 2, 6), P('shrine', ['shrine'], 0, 12, 1.5, 7, 2),
@@ -231,7 +231,7 @@ export const KING: BossDef = { id: 'king', name: 'THE FOUR-EYED KING', title: 'K
 
 /* ---- 10. THE BORED DESTROYER: a cat-god who can't be bothered; a flick that hits like a wall, a sun-orb thrown overhand, and an open palm that unmakes ---- */
 const BE: Record<string, MoveDef> = {
-  flick: S('flick', 'be_flick', 0.6, 1.4, { at: 0.42, reach: 2.6, arc: 0.8, dmg: 18, posture: 26, shake: 0.7, sfx: 'swingC' }),
+  flick: S('flick', 'be_flick', 0.6, 1.4, { at: 0.42, reach: 2.6, arc: 0.8, dmg: 15, posture: 24, shake: 0.7, sfx: 'swingC' }),
   chop: S('chop', 'be_chop', 0.333, 1.6, { to: 0.45, at: 0.42, lunge: [0.05, 0.42, 3], reach: 2.6, dmg: 13, posture: 12, sfx: 'swing2' }),
   slap: S('slap', 'be_chop', 0.567, 1.6, { from: 0.45, at: 0.14, limb: 'hand_l', reach: 2.6, arc: 1.6, dmg: 14, posture: 16, sfx: 'swingH' }),
   kick: S('kick', 'be_kick', 0.433, 1.4, { at: 0.45, limb: 'foot_r', reach: 3.0, arc: 1.2, dmg: 16, posture: 18, shake: 0.5, sfx: 'swingH' }),
@@ -241,11 +241,11 @@ const BE: Record<string, MoveDef> = {
   f4: S('f4', 'be_flurry', 1.2, 2.0, { from: 0.95, at: 0.22, limb: 'foot_l', reach: 3.0, arc: 1.6, dmg: 13, posture: 16, sfx: 'swingH' }),
   behind: S('behind', 'be_kick', 0.433, 1.4, { at: 0.66, blink: [0.04, 0.36], limb: 'foot_r', reach: 3.0, arc: 1.4, dmg: 17, posture: 18, sfx: 'swingC' }),
   sun: X('sun', 'be_orb', 1.867, 2.6, { at: 1.55, fx: 'orb', fxHand: 'up', fxSize: 0.7, fxSpeed: 10, fxHome: 0.9, fxCharge: 0.7, dmg: 22, posture: 20, shake: 0.8 }),
-  unmake: X('unmake', 'be_palm', 1.4, 2.0, { at: 1.1, red: true, fx: 'pillar', fxR: 2.2, fxDelay: 0.45, dmg: 30, posture: 0, shake: 1 }),
+  unmake: X('unmake', 'be_palm', 1.4, 2.0, { at: 1.1, red: true, fx: 'pillar', fxR: 2.2, fxDelay: 0.55, dmg: 24, posture: 0, shake: 1 }),
   retort: S('retort', 'be_kick', 0.433, 1.4, { at: 0.34, limb: 'foot_r', reach: 3.0, arc: 1.4, dmg: 14, sfx: 'swingH' }),
 };
 export const DESTROYER: BossDef = { id: 'destroyer', name: 'THE BORED DESTROYER', title: 'Keeper of the Tenth Bell', model: 'be', scale: 1, weapon: 'none',
-  hp: 1550, moves: BE, loco: LOCO('be'), gripClip: 'be_idle', roarClip: 'be_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#c86aff', '#fff0ff'], aura: '#d68aff',
+  hp: 1100, moves: BE, loco: LOCO('be'), gripClip: 'be_idle', roarClip: 'be_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#c86aff', '#fff0ff'], aura: '#d68aff',
   patterns: [
     P('flick', ['flick'], 0, 3.0, 2.5, 2.2), P('chop', ['chop', 'slap'], 0, 3.4, 3, 2.4), P('kick', ['kick'], 0, 3.2, 2, 2.2), P('fl', ['f1', 'f2', 'f3', 'f4'], 0, 3.4, 2, 3),
     P('behind', ['behind'], 3, 14, 2.5, 3.5), P('sun', ['sun'], 4, 16, 2, 6), P('unmake', ['unmake'], 0, 9, 1.5, 7),
@@ -266,7 +266,7 @@ const MD: Record<string, MoveDef> = {
   retort: S('retort', 'md_fan', 0.3, 1.8, { at: 0.34, limb: 'hand_l', reach: 3.2, arc: 2.2, dmg: 16, sfx: 'swingH' }),
 };
 export const MADARA: BossDef = { id: 'madara', name: 'THE GHOST OF THE FIRST CLAN', title: 'Who Rings the Last Bell', model: 'md', scale: 1, weapon: 'fan',
-  hp: 2200, moves: MD, loco: LOCO('md'), gripClip: 'md_idle', roarClip: 'md_roar', stage: 'warlord', music: 'warlord', fxc: ['#ff5a1a', '#ffe0b0'], aura: '#ff3a1a',
+  hp: 2000, moves: MD, loco: LOCO('md'), gripClip: 'md_idle', roarClip: 'md_roar', stage: 'ferryman', music: 'warlord', fxc: ['#ff5a1a', '#ffe0b0'], aura: '#ff3a1a',
   patterns: [
     P('fan', ['fan'], 0, 3.6, 3, 2), P('combo', ['c1', 'c2', 'c3'], 0, 3.6, 3, 2.6), P('kick', ['kick'], 0, 3.2, 2, 2.2), P('slam', ['slam'], 0, 3.2, 1.5, 4.5),
     P('fire', ['fire'], 4, 16, 2, 6), P('blink', ['blink', 'c1', 'c2', 'c3'], 3, 14, 2, 4.5), P('meteor', ['meteor'], 5, 20, 1.5, 9, 2),
