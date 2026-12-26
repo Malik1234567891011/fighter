@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Effect, BlendFunction } from 'postprocessing';
+import { Effect, BlendFunction, EffectAttribute } from 'postprocessing';
 
 /** Screen-space anime ink for the heroes. The heroes alone (layer INK_LAYER) are drawn into an offscreen target holding view
  *  normals + coverage, with depth; an edge pass then inks the silhouette (coverage edge), overlaps (depth jumps) and sharp folds
@@ -9,12 +9,13 @@ export const INK_LAYER = 5;
 const EDGE_FRAG = /* glsl */`
 uniform sampler2D tN; uniform sampler2D tD; uniform vec2 texel; uniform float near; uniform float far; uniform float width; uniform vec3 inkCol;
 float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+float heroD = 1.0;   // nearest raw hero depth seen around this pixel (for the occlusion test)
 float inkAt(vec2 uv) {
   vec4 c = texture2D(tN, uv); float dc = lin(texture2D(tD, uv).x);
-  float edge = 0.0;
+  float edge = 0.0; heroD = c.a > 0.5 ? texture2D(tD, uv).x : 1.0;
   for (int i = 0; i < 8; i++) {
     float a = float(i) * 0.7853982; vec2 o = vec2(cos(a), sin(a)) * texel * width;
-    vec4 n = texture2D(tN, uv + o); float dn = lin(texture2D(tD, uv + o).x);
+    vec4 n = texture2D(tN, uv + o); float rn = texture2D(tD, uv + o).x; float dn = lin(rn); if (n.a > 0.5) heroD = min(heroD, rn);
     float cov = abs(n.a - c.a);                                            // silhouette
     float dep = (c.a > 0.5 && n.a > 0.5) ? smoothstep(0.1, 0.18, abs(dn - dc) / min(dn, dc)) : 0.0;   // overlap
     float nrm = (c.a > 0.5 && n.a > 0.5) ? smoothstep(0.55, 0.85, 1.0 - dot(c.xyz * 2.0 - 1.0, n.xyz * 2.0 - 1.0)) : 0.0;  // fold
@@ -27,11 +28,13 @@ float inkAt(vec2 uv) {
 class InkEffect extends Effect {
   constructor(n: THREE.Texture, d: THREE.Texture) {
     super('InkEffect', EDGE_FRAG + `
-void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   // fire, beams and flashes sit in front of the fighter: never draw his line over them
   float lum = dot(inputColor.rgb, vec3(0.3, 0.59, 0.11));
-  float e = inkAt(uv) * (1.0 - smoothstep(0.9, 1.6, lum)); outputColor = vec4(mix(inputColor.rgb, inkCol, e * 0.92), inputColor.a);
-}`, { blendFunction: BlendFunction.NORMAL, uniforms: new Map<string, THREE.Uniform>([['tN', new THREE.Uniform(n)], ['tD', new THREE.Uniform(d)], ['texel', new THREE.Uniform(new THREE.Vector2())],
+  float e = inkAt(uv) * (1.0 - smoothstep(0.9, 1.6, lum));
+  // something solid in front of the hero (rock, the boss, a pillar): his line stays behind it
+  if (heroD < 1.0 && lin(depth) < lin(heroD) - 0.12) e = 0.0; outputColor = vec4(mix(inputColor.rgb, inkCol, e * 0.92), inputColor.a);
+}`, { blendFunction: BlendFunction.NORMAL, attributes: EffectAttribute.DEPTH, uniforms: new Map<string, THREE.Uniform>([['tN', new THREE.Uniform(n)], ['tD', new THREE.Uniform(d)], ['texel', new THREE.Uniform(new THREE.Vector2())],
       ['near', new THREE.Uniform(0.1)], ['far', new THREE.Uniform(100)], ['width', new THREE.Uniform(1.2)], ['inkCol', new THREE.Uniform(new THREE.Color('#07080d'))]]) });
   }
 }

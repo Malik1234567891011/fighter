@@ -15,12 +15,12 @@ export function makeKatana(st: KatanaStyle = {}): Weapon {
   const N = 40, pos: number[] = [], idx: number[] = [], edge: number[] = [];
   const W = (u: number) => (u < 0.9 ? 1 : 1 - (u - 0.9) / 0.1 * 0.85);          // taper into the kissaki
   // an anime blade reads broader than a real one at fighting-game distance
-  const sec = [[-0.022, -0.0036], [0.0, -0.0048], [0.025, 0], [0.0, 0.0048], [-0.022, 0.0036]].map(([x, z]) => [x * 1.95, z * 2.1]);   // reads as a blade at fight distance, even edge-on
+  const sec = [[-0.022, -0.0036], [0.0, -0.0048], [0.025, 0], [0.0, 0.0048], [-0.022, 0.0036]].map(([x, z]) => [x * 1.5, z * 2.1]);   // reads as a blade at fight distance, even edge-on
   for (let i = 0; i <= N; i++) {
     const u = i / N, y = u * L, bend = -curve * Math.pow(u, 2) * 1.0;          // curve the tip toward the spine side
     const w = W(u);
     for (const [x, z] of sec) pos.push(bend + x * w + (u > 0.9 ? (x > 0 ? -(u - 0.9) * 0.12 : 0) : 0), y, z * (0.7 + 0.3 * w));
-    edge.push(bend + 0.049 * w - (u > 0.9 ? (u - 0.9) * 0.12 : 0), y, 0);
+    edge.push(bend + 0.0375 * w - (u > 0.9 ? (u - 0.9) * 0.12 : 0), y, 0);
   }
   const S = sec.length;
   for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + (k + 1) % S, c = a + S, d = b + S; idx.push(a, c, b, b, c, d); }

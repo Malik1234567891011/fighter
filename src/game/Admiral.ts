@@ -24,7 +24,14 @@ export class Spikes {
   private pool: { m: THREE.Mesh; t: number; h: number; at: THREE.Vector3; tilt: THREE.Euler }[] = [];
   constructor(scene: THREE.Scene, n = 90) {
     const geo = new THREE.ConeGeometry(0.22, 1, 5, 1); geo.translate(0, 0.5, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: '#6d6458', roughness: 0.95, flatShading: true });
+    // layered stone: dark at the root, pale weathered tip, strata bands and grit
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const cx = cv.getContext('2d')!;
+    const gr = cx.createLinearGradient(0, 256, 0, 0); gr.addColorStop(0, '#3e352c'); gr.addColorStop(0.55, '#7a6b58'); gr.addColorStop(1, '#c9b89a'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 256);
+    let rs = 3; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+    for (let y = 10; y < 256; y += 12 + rnd() * 18) { cx.fillStyle = `rgba(30,22,16,${0.25 + rnd() * 0.3})`; cx.fillRect(0, y, 64, 1.5 + rnd() * 2.5); cx.fillStyle = 'rgba(235,220,190,0.18)'; cx.fillRect(0, y + 3, 64, 1); }
+    for (let i = 0; i < 260; i++) { cx.fillStyle = rnd() < 0.5 ? 'rgba(20,15,10,0.35)' : 'rgba(240,225,200,0.25)'; cx.fillRect(rnd() * 64, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2); }
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, flatShading: true });
     for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geo, mat); m.visible = false; m.castShadow = true; scene.add(m); this.pool.push({ m, t: 9, h: 1, at: new THREE.Vector3(), tilt: new THREE.Euler() }); }
   }
   spawn(at: THREE.Vector3, h: number, delay = 0, lean = 0.35) {
@@ -125,7 +132,8 @@ export class AdmiralFx {
       else { this.bolts.spawn(() => top, () => bot, { life: this.th.kind === 'fire' ? 0.3 : 0.16, w: this.th.kind === 'fire' ? 0.3 : 0.13, jag: this.th.kind === 'fire' ? 0.06 : 0.015, branch: 0 }); g.rings.spawn(bot, this.th.main, 0.05, 0.9, 0.22, new THREE.Vector3(0, 1, 0)); g.sparks.emit(bot, this.th.kind === 'fire' ? 9 : 4, 3, this.th.main, { size: 0.03, life: 0.3, grav: this.th.kind === 'fire' ? -2 : 4 }); if (Math.random() < 0.4) g.sfx.play(this.th.snd.rain, 1); } } }
     if (this.rain.length && this.rain.every(d => d.done && d.t > 0.4)) this.rain = [];
     // light-speed kick: a burning streak from where he was to where he is
-    if (this.lskFrom && m?.id === this.th.techId && mt < 0.3) { const a = this.lskFrom.clone().setY(this.spikes ? 0.1 : 1), c = p.pos.clone().setY(this.spikes ? 0.1 : 1); if (this.spikes) { if (Math.random() < 0.7) this.spikes.spawn(c.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 0, (Math.random() - 0.5) * 1.2)), 0.6 + Math.random() * 0.8, 0.05); this.dust!.burst(c, 3, 2, 0.4, 0.6, 0.5); } else this.bolts.spawn(() => a, () => c, { life: this.th.kind === 'fire' ? 0.2 : 0.1, w: this.th.kind === 'fire' ? 0.22 : 0.12, jag: this.th.kind === 'fire' ? 0.05 : 0.01, branch: 0 }); }
+    if (this.lskFrom && m?.id === this.th.techId && mt < 0.3) { const a = this.lskFrom.clone().setY(this.spikes ? 0.1 : 1), c = p.pos.clone().setY(this.spikes ? 0.1 : 1); if (this.spikes) { if (Math.random() < 0.7) { const f = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw)), sd = new THREE.Vector3(f.z, 0, -f.x), side = (Math.random() < 0.5 ? -1 : 1) * (1.0 + Math.random() * 0.6);   // in his wake and to either side, never through him
+        this.spikes.spawn(c.clone().addScaledVector(f, -1.3 - Math.random() * 0.8).addScaledVector(sd, side), 0.6 + Math.random() * 0.8, 0.05); } this.dust!.burst(c, 3, 2, 0.4, 0.6, 0.5); } else this.bolts.spawn(() => a, () => c, { life: this.th.kind === 'fire' ? 0.2 : 0.1, w: this.th.kind === 'fire' ? 0.22 : 0.12, jag: this.th.kind === 'fire' ? 0.05 : 0.01, branch: 0 }); }
     else this.lskFrom = null;
     this.bolts.update(raw); this.spikes?.update(raw); this.dust?.update(raw);
   }
@@ -134,6 +142,6 @@ export class AdmiralFx {
     g.sparks.emit(at, heavy ? 22 : 10, heavy ? 6 : 4, this.th.main, { size: 0.035, life: 0.35, grav: this.th.kind === 'fire' ? -1.5 : 1 });
     g.streaks.emit(at, f, heavy ? 30 : 14, 18, this.th.white, { spread: 0.45, life: 0.2 });
     this.flash(at, heavy ? 1.1 : 0.6); if (this.th.limb[m.id]?.startsWith('foot') || this.th.kind !== 'light') g.sfx.play(this.th.snd.kick, heavy ? 1.2 : 0.9);
-    if (m.id === this.th.techId || m.id === 'SEV') { g.rings.spawn(at.clone(), this.th.white, 0.2, 3.5, 0.3, f); g.eng.dip(0.12, 0.4); if (this.spikes) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; this.spikes.spawn(at.clone().add(new THREE.Vector3(Math.cos(a) * 1.6, 0, Math.sin(a) * 1.6)), 1.4 + Math.random(), i * 0.01, 0.6); } } }
+    if (m.id === this.th.techId || m.id === 'SEV') { g.rings.spawn(at.clone(), this.th.white, 0.2, 3.5, 0.3, f); g.eng.dip(0.12, 0.4); if (this.spikes) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, q = at.clone().add(new THREE.Vector3(Math.cos(a) * 1.6, 0, Math.sin(a) * 1.6)); if (q.distanceTo(this.g.player.pos.clone().setY(q.y)) < 1.3) continue; this.spikes.spawn(q, 1.4 + Math.random(), i * 0.01, 0.6); /* never up through the hero */ } } }
   }
 }
