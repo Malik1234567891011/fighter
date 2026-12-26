@@ -27,7 +27,7 @@ import { BossPose, type PoseWant } from '../anim/BossPose';
 import { UnblessedFx, UB_TECH, useUnblessed } from './Unblessed';
 import { AdmiralFx, AD_TECH, useAdmiral } from './Admiral';
 import { retime, type Retime } from './Moves';
-import { NEW_BOSSES } from './Bosses';
+import { NEW_BOSSES, MADARA } from './Bosses';
 import { BossFx, makeBigBlade, makeKnife, makeGunbai } from './BossKit';
 
 /** [clip, strike s, clip length, settle s?] per move id; TECH is the hero's technique */
@@ -57,7 +57,7 @@ import { BA } from './BladeAnims';
 import { Bot, SKILLS, TutorBot } from './Bot';
 
 type Mode = 'loading' | 'title' | 'fight' | 'dead' | 'win' | 'marks';
-export const FLOORS: BossDef[] = [WARDEN, ...NEW_BOSSES, FERRYMAN, WARLORD];
+export const FLOORS: BossDef[] = [WARDEN, ...NEW_BOSSES, FERRYMAN, WARLORD, MADARA];
 const _fillUp = new THREE.Vector3(0, 1.5, 0);
 export interface HeroDef { id: string; name: string; model: string; weapon: 'katana' | 'ninjato' | 'none' | 'cleaver' | 'light' | 'sabre' | 'samehada'; fxc?: Partial<Game['fxc']>; anim?: 'ai' | 'mocap'; katana?: KatanaStyle; darkTrail?: boolean; kit?: 'ashe' | 'hound' | 'boundless' | 'unblessed' | 'admiral'; oneHand: boolean; trail: string; core: string; ghost: string; tech: MoveDef; techName: string; ready: boolean; loco?: { idle: string; fwd: string; back: string; left: string; right: string } }
 export const HEROES: HeroDef[] = [
@@ -67,7 +67,7 @@ export const HEROES: HeroDef[] = [
     loco: { idle: 'gs_idle', fwd: 'sprint', back: 'sns_back_run', left: 'sns_strafe_run_l', right: 'sns_strafe_run_r' } },
   { id: 'boundless', name: 'THE BOUNDLESS', model: 'boundless', weapon: 'none', oneHand: true, trail: '#9fc4ff', core: '#ffffff', ghost: '#6a8cff',
     tech: BD_TECH, techName: 'Draw', ready: true,
-    loco: { idle: 'bd_guard', fwd: 'bd_guard', back: 'bd_guard', left: 'bd_guard', right: 'bd_guard' } },
+    loco: { idle: 'bd_guard', fwd: 'gj_walk_f', back: 'gj_walk_b', left: 'gj_walk_l', right: 'gj_walk_r' } },
   { id: 'unblessed', name: 'THE UNBLESSED', model: 'unblessed', weapon: 'cleaver', oneHand: false, trail: '#dfffe9', core: '#ffffff', ghost: '#16161a',
     tech: UB_TECH, techName: 'Anti-Magic Surge', ready: true,
     loco: { idle: 'gs_idle', fwd: 'gs_run', back: 'gs_back_run', left: 'gs_strafe_l', right: 'gs_strafe_r' } },
@@ -608,8 +608,8 @@ export class Game {
     this.glideK += (mv - this.glideK) * Math.min(1, dt * 6);
     const tl = new THREE.Vector2(free ? THREE.MathUtils.clamp(fz / 4.5, -1, 1) * 0.16 : 0, free ? THREE.MathUtils.clamp(-fx / 4.5, -1, 1) * 0.13 : 0);
     this.glideLean.lerp(tl, Math.min(1, dt * 5));
-    r.rotation.x = this.glideLean.x; r.rotation.z = this.glideLean.y;
-    const t = this.eng.simTime; r.position.y += this.glideK * (0.16 + Math.sin(t * 3.1) * 0.025) + (free ? Math.sin(t * 1.4) * 0.006 : 0);
+    // he walks now (real walk cycles, hands in his pockets): no hover, only the faintest lean into the stride
+    r.rotation.x = this.glideLean.x * 0.25; r.rotation.z = this.glideLean.y * 0.25;
     // hands tucked away in the pockets whenever they aren't needed
     const guardish = p.state === 'guard' || p.state === 'blockstun' || p.state === 'deflected';
     const want = free && !guardish && p.state !== 'charge' && !(p.victoryT >= 0.6) ? 0 : 1;
@@ -617,7 +617,6 @@ export class Game {
     this.handL += ((guardish ? 0 : want) - this.handL) * Math.min(1, dt * 20);
     pocketHands(p.model, this.handL, this.handK);
     // a faint ripple left in the air beneath him as he glides
-    if (this.glideK > 0.3) { this.rippleT -= dt; if (this.rippleT <= 0) { this.rippleT = 0.22; this.rings.spawn(p.pos.clone().setY(0.04), '#7fa8ff', 0.15, 0.9, 0.35, new THREE.Vector3(0, 1, 0)); } }
   }
   spinLock(p: Player) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));

@@ -37,6 +37,7 @@ export class BossFx {
 
   hand(b: Boss, which: string) {
     const B = b.model.bones; const r = B.get('hand_r')!.getWorldPosition(V()), l = B.get('hand_l')!.getWorldPosition(V());
+    if (which === 'head') { const h = B.get('Head') ?? B.get('head'); if (h) return h.getWorldPosition(V()).addScaledVector(b.forward, 0.25); }  // breath: from the mouth
     return which === 'r' ? r : which === 'l' ? l : which === 'up' ? r.clone().setY(r.y + 0.35) : r.lerp(l, 0.5);
   }
   /** the boss reached the move's fxAt */

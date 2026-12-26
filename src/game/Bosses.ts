@@ -252,4 +252,25 @@ export const DESTROYER: BossDef = { id: 'destroyer', name: 'THE BORED DESTROYER'
     P('behfl', ['behind', 'f1', 'f2', 'f3', 'f4'], 3, 14, 2, 5, 2), P('flunm', ['flick', 'unmake'], 0, 3.0, 1.5, 8, 2), P('sunbeh', ['sun', 'behind'], 4, 16, 2, 6, 2),
   ], walk: 1.3, trail: '#e0b0ff', glow: '#c86aff', mood: ['#e8d0ff', 1.15, '#fff0e0'], ...tier(10) };
 
+/* ---- FINAL. THE GHOST OF THE FIRST CLAN: the warlord who outlived his age; a war fan that turns blows back, a sickle, a sea of fire, and stars pulled down out of the sky ---- */
+const MD: Record<string, MoveDef> = {
+  fan: S('fan', 'md_fan', 0.3, 1.8, { at: 0.44, limb: 'hand_l', reach: 3.2, arc: 2.0, dmg: 17, posture: 18, shake: 0.5, sfx: 'swingH' }),
+  c1: S('c1', 'md_combo', 0.233, 2.4, { to: 0.48, at: 0.34, lunge: [0.0, 0.34, 3.5], reach: 2.7, dmg: 12, posture: 10, sfx: 'swing1' }),
+  c2: S('c2', 'md_combo', 0.733, 2.4, { from: 0.48, to: 0.93, at: 0.16, reach: 2.7, dmg: 12, posture: 10, sfx: 'swing2' }),
+  c3: S('c3', 'md_combo', 1.133, 2.4, { from: 0.93, at: 0.16, limb: 'hand_l', reach: 3.1, arc: 2.0, dmg: 16, posture: 16, sfx: 'swingH' }),
+  slam: S('slam', 'md_slam', 0.433, 1.8, { at: 0.5, red: true, limb: 'hand_l', reach: 3.0, arc: 1.2, dmg: 24, posture: 0, shake: 0.9, fx: 'ring', fxAt: 0.5, sfx: 'swingH' }),
+  kick: S('kick', 'md_kick', 0.267, 1.8, { at: 0.4, limb: 'foot_r', reach: 3.0, arc: 1.6, dmg: 15, posture: 16, sfx: 'swingC' }),
+  fire: X('fire', 'md_fire', 1.6, 2.6, { at: 1.3, fx: 'beam', fxHand: 'head', fxSize: 1.6, fxCharge: 0.5, dmg: 22, posture: 14, shake: 0.7 }),
+  meteor: X('meteor', 'md_meteor', 2.5, 3.0, { at: 2.0, fx: 'zones', fxN: 7, fxR: 2.0, fxDelay: 1.0, fxGap: 0.18, dmg: 26, posture: 18, shake: 1 }),
+  blink: X('blink', 'md_kick', 0.267, 1.8, { at: 0.62, blink: [0.04, 0.4], limb: 'foot_r', reach: 3.0, arc: 1.6, dmg: 16, posture: 16 }),
+  retort: S('retort', 'md_fan', 0.3, 1.8, { at: 0.34, limb: 'hand_l', reach: 3.2, arc: 2.2, dmg: 16, sfx: 'swingH' }),
+};
+export const MADARA: BossDef = { id: 'madara', name: 'THE GHOST OF THE FIRST CLAN', title: 'Who Rings the Last Bell', model: 'md', scale: 1, weapon: 'fan',
+  hp: 2200, moves: MD, loco: LOCO('md'), gripClip: 'md_idle', roarClip: 'md_roar', stage: 'warlord', music: 'warlord', fxc: ['#ff5a1a', '#ffe0b0'], aura: '#ff3a1a',
+  patterns: [
+    P('fan', ['fan'], 0, 3.6, 3, 2), P('combo', ['c1', 'c2', 'c3'], 0, 3.6, 3, 2.6), P('kick', ['kick'], 0, 3.2, 2, 2.2), P('slam', ['slam'], 0, 3.2, 1.5, 4.5),
+    P('fire', ['fire'], 4, 16, 2, 6), P('blink', ['blink', 'c1', 'c2', 'c3'], 3, 14, 2, 4.5), P('meteor', ['meteor'], 5, 20, 1.5, 9, 2),
+    P('cslam', ['c1', 'c2', 'c3', 'slam'], 0, 3.6, 2, 5, 2), P('fanfire', ['fan', 'fire'], 0, 4, 1.5, 7, 2), P('metblink', ['meteor', 'blink'], 5, 20, 1, 10, 2),
+  ], walk: 1.6, speed: 1.15, dmgMul: 1.1, think: [0.28, 0.3], retort: true, phase2: true, postureRegen: 1.3, brokenTime: 2.1, trail: '#ff9a5a', glow: '#ff5a1a', mood: ['#ffc8a8', 1.3, '#ffe8d0'] };
+
 export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2, LEGEND, KING, DESTROYER];
