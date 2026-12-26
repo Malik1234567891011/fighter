@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { SpringCloth } from './Spring';
 import type { ClipInfo } from './Clips';
 
+const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _q5 = new THREE.Quaternion(), _q6 = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Object3D>>();
 function loadTpl(id: string) {
@@ -52,6 +53,12 @@ export class HeroModel {
     this.pelvisParentInv = pv.parent!.matrixWorld.clone().invert();
     this.mixer = new THREE.AnimationMixer(this.model);
     for (const [name, c] of clips) this.actions.set(name, this.mixer.clipAction(this.withPelvis(c), this.model));
+    // four-armed heroes: the lower pair (arm2_*) has no clip tracks; it follows the upper pair at half strength (see update)
+    const mInv = this.model.getWorldQuaternion(new THREE.Quaternion()).invert();
+    for (const sd of ['l', 'r']) for (const [a, src] of [['arm2_up', 'upperarm'], ['arm2_lo', 'lowerarm']] as const) {
+      const b = this.bones.get(`${a}_${sd}`), sb = this.bones.get(`${src}_${sd}`); if (!b || !sb) continue;
+      (this.arm2 ??= []).push({ b, src: sb, restW: b.getWorldQuaternion(new THREE.Quaternion()).premultiply(mInv), srcRestW: sb.getWorldQuaternion(new THREE.Quaternion()).premultiply(mInv), k: a === 'arm2_up' ? 0.5 : 0.6, ph: sd === 'l' ? 0 : 1.7 });
+    }
     let has = false; this.model.traverse((o: any) => { if (o.isBone && o.name.startsWith('spr_')) has = true; });
     if (has) this.spring = new SpringCloth(this.model);
     return this;
@@ -64,5 +71,22 @@ export class HeroModel {
     const clip = c.clip.clone(); clip.tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', t, v));
     return clip;
   }
-  update(dt: number) { this.mixer.update(dt); this.model.updateMatrixWorld(true); this.spring?.update(dt); }
+  arm2?: { b: THREE.Bone; src: THREE.Bone; restW: THREE.Quaternion; srcRestW: THREE.Quaternion; k: number; ph: number }[];
+  private t = 0;
+  update(dt: number) {
+    this.mixer.update(dt); this.model.updateMatrixWorld(true); this.t += dt;
+    if (this.arm2) {
+      const rootW = this.model.getWorldQuaternion(_q0), rootInv = _q1.copy(rootW).invert();
+      for (const a of this.arm2) {
+        // the source bone's change from rest, in the model's frame, applied partly to the follower's rest
+        const cur = a.src.getWorldQuaternion(_q2).premultiply(rootInv);
+        const d = cur.multiply(_q3.copy(a.srcRestW).invert());
+        const sway = _q4.setFromAxisAngle(_ax, Math.sin(this.t * 1.3 + a.ph) * 0.05);
+        const tgt = _q5.identity().slerp(d, a.k).multiply(sway).multiply(a.restW).premultiply(rootW);
+        const pinv = a.b.parent!.getWorldQuaternion(_q6).invert();
+        a.b.quaternion.copy(pinv.multiply(tgt)); a.b.updateMatrixWorld(true);
+      }
+    }
+    this.spring?.update(dt);
+  }
 }

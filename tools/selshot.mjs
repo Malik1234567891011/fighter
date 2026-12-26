@@ -6,7 +6,7 @@ execSync(`mkdir -p ${out}`);
 const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--use-angle=metal', '--mute-audio'] });
 const p = await b.newPage(); await p.setViewport({ width: VW, height: VH });
 p.on('pageerror', e => console.log('PAGEERROR', e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('console', m.text().slice(0, 200)); });
-await p.goto('http://127.0.0.1:5300/', { waitUntil: 'load' }); await p.waitForFunction('window.__sel', { timeout: 90000 });
+await p.goto('http://127.0.0.1:5300/' + (process.env.Q ?? ''), { waitUntil: 'load' }); await p.waitForFunction('window.__sel', { timeout: 90000 });
 for (const st of script.split(';')) { const c = st[0], a = st.slice(1);
   if (c === 's') await p.screenshot({ path: `${out}/${a}.jpg`, type: 'jpeg', quality: 90 });
   else if (c === 'W') await new Promise(r => setTimeout(r, +a));

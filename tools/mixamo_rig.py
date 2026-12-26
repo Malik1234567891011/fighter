@@ -134,6 +134,94 @@ for me in meshes:
     me.parent = arm
     for p in me.data.polygons: p.use_smooth = True
 bpy.data.objects.remove(marm)
+# ---- --hires raw.glb --tris N: replace Tripo's (seam-blind, 50k) rig mesh with the original model decimated with UV seams kept, weights transferred
+if '--hires' in argv:
+    import numpy as np
+    RAW = argv[argv.index('--hires') + 1]; TR = opt('--tris', 90000)
+    src = meshes[0]
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=RAW)
+    rn = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
+    for o in bpy.data.objects: o.select_set(o in rn)
+    bpy.context.view_layer.objects.active = rn[0]
+    if len(rn) > 1: bpy.ops.object.join()
+    hi = bpy.context.view_layer.objects.active
+    for o in [o for o in bpy.data.objects if o not in before and o is not hi]: bpy.data.objects.remove(o)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    dm = hi.modifiers.new('Dec', 'DECIMATE'); dm.ratio = min(1.0, TR / len(hi.data.polygons)); dm.delimit = {'UV', 'SEAM'}
+    bpy.ops.object.modifier_apply(modifier='Dec')
+    def norm_pts(o):
+        A = np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices])
+        lo, hi_ = A.min(0), A.max(0); c = (lo + hi_) / 2; return A, c, lo[2], hi_[2] - lo[2]
+    A, ca, za, ha = norm_pts(src); B, cb, zb, hb = norm_pts(hi)
+    sc = ha / hb
+    Bn = (B - [cb[0], cb[1], zb]) * sc + [ca[0], ca[1], za]
+    from mathutils import kdtree, Matrix
+    kd = kdtree.KDTree(len(A))
+    for i, p in enumerate(A): kd.insert(Vector(p), i)
+    kd.balance()
+    rng = np.random.default_rng(0); samp = rng.choice(len(Bn), min(3000, len(Bn)), replace=False)
+    best = None
+    for k in range(4):
+        th = k * np.pi / 2; R = np.array([[np.cos(th), -np.sin(th), 0], [np.sin(th), np.cos(th), 0], [0, 0, 1]])
+        Q = (Bn[samp] - [ca[0], ca[1], 0]) @ R.T + [ca[0], ca[1], 0]
+        err = float(np.mean([kd.find(Vector(q))[2] for q in Q]))
+        if best is None or err < best[0]: best = (err, R)
+    err, R = best; print('HIRES align err', round(err, 4), 'tris', len(hi.data.polygons))
+    Bf = (Bn - [ca[0], ca[1], 0]) @ R.T + [ca[0], ca[1], 0]
+    for v, p in zip(hi.data.vertices, Bf): v.co = Vector(p)
+    hi.matrix_world = Matrix.Identity(4)
+    for g in src.vertex_groups: hi.vertex_groups.new(name=g.name)
+    bpy.ops.object.select_all(action='DESELECT'); hi.select_set(True); bpy.context.view_layer.objects.active = hi
+    dt = hi.modifiers.new('DT', 'DATA_TRANSFER'); dt.object = src; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
+    dt.vert_mapping = 'POLYINTERP_NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+    bpy.ops.object.modifier_apply(modifier='DT')
+    bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+    am = hi.modifiers.new('Armature', 'ARMATURE'); am.object = arm; hi.parent = arm
+    for p_ in hi.data.polygons: p_.use_smooth = True
+    bpy.data.objects.remove(src); meshes = [hi]
+# ---- four-armed giants (--fourarms): Tripo weights the lower pair of arms to the upper arms; give them their own chain off the chest
+if '--fourarms' in argv:
+    import numpy as np
+    me = meshes[0]; W = me.matrix_world
+    P = np.array([(W @ v.co)[:] for v in me.data.vertices])
+    gname = {g.index: g.name for g in me.vertex_groups}
+    sh_z = (arm.matrix_world @ arm.data.bones['upperarm_l'].head_local).z
+    sh_x = abs((arm.matrix_world @ arm.data.bones['upperarm_l'].head_local).x)
+    armset = lambda n, sd: n in (f'upperarm_{sd}', f'lowerarm_{sd}', f'hand_{sd}') or (n.endswith('_' + sd) and n.split('_')[0] in ('index', 'middle', 'ring', 'pinky', 'thumb'))
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb = arm.data.edit_bones
+    chains = {}
+    for sd, sg in (('l', 1), ('r', -1)):
+        sel = []
+        for v in me.data.vertices:
+            w = sum(ge.weight for ge in v.groups if armset(gname[ge.group], sd))
+            p = P[v.index]
+            if w > 0.5 and p[2] < sh_z - 0.09 * H and p[0] * sg > sh_x * 0.6: sel.append(v.index)
+        Q = P[sel]; r = np.linalg.norm(Q[:, [0, 1]] * [1, 0.3], axis=1)
+        root = Q[r <= np.percentile(r, 4)].mean(0); d = np.linalg.norm(Q - root, axis=1); tip = Q[d >= np.percentile(d, 97)].mean(0)
+        ax = tip - root; L = np.linalg.norm(ax); ax /= L
+        root = root + ax * 0.05 * L   # start a little inside the arm, off the ribs
+        j = [root + ax * L * f for f in (0.0, 0.47, 0.8, 1.0)]
+        names = [f'arm2_up_{sd}', f'arm2_lo_{sd}', f'arm2_hand_{sd}']
+        par = eb['spine_02']
+        for i, n in enumerate(names):
+            b = eb.new(n); b.head = Vector(j[i]); b.tail = Vector(j[i + 1]); b.parent = par; b.use_connect = i > 0; par = b
+        t = np.clip(((Q - root) @ ax) / L, 0, 1)
+        chains[sd] = (sel, t, names)
+        print('FOURARMS', sd, len(sel), 'verts, length', round(float(L), 3))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for sd, (sel, t, names) in chains.items():
+        for n in names: me.vertex_groups.new(name=n)
+        gi = {g.name: g for g in me.vertex_groups}
+        for g in me.vertex_groups: g.remove(sel)
+        sm = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
+        for vi, tt in zip(sel, t):
+            w_lo = sm(tt, 0.41, 0.53) * (1 - sm(tt, 0.75, 0.85)); w_hd = sm(tt, 0.75, 0.85); w_up = 1 - w_lo - w_hd
+            w_sp = (1 - sm(tt, 0.0, 0.12)) * 0.6   # blend into the chest at the attachment so the shoulder doesn't tear
+            for n, w in ((names[0], w_up * (1 - w_sp)), (names[1], w_lo), (names[2], w_hd), ('spine_02', w_up * w_sp)):
+                if w > 0.01: gi[n].add([vi], float(w), 'REPLACE')
+    bpy.context.view_layer.objects.active = me
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 # fist centres in hand space (weapon mounting extras), height
 for sd in 'lr':
     hb = arm.data.bones[f'hand_{sd}']; mid = arm.data.bones[f'middle_01_{sd}']

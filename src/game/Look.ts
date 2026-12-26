@@ -46,7 +46,7 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 }
 
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
-  if (fist || heroId === 'giant') rigidHands(model);  // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
+  if (fist) rigidHands(model);  // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
     const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : 'toon_ink');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
@@ -100,7 +100,14 @@ export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK:
         if (look.includes('ink') && o.isSkinnedMesh) {
           model.root.updateMatrixWorld(true); const w = (look.includes('ink2') ? 0.012 : fist ? 0.0045 : 0.007) / o.getWorldScale(new THREE.Vector3()).x;
           const ink = new THREE.MeshBasicMaterial({ color: fist ? '#0b0e1c' : '#07080d', side: THREE.BackSide });
-          ink.onBeforeCompile = (sh: any) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position) + normalize(normal) * ${w.toFixed(6)};`); };
+          // push the shell along normals averaged over every vertex sharing a position (UV seams split normals and tear the line),
+          // and bias it back in depth so it only shows at the silhouette, never through folds
+          const g = o.geometry; if (!g.getAttribute('inkN')) { const P = g.getAttribute('position'), N = g.getAttribute('normal'), acc = new Map<string, number[]>(), key = (i: number) => `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`;
+            for (let i = 0; i < P.count; i++) { const k = key(i), a = acc.get(k) ?? [0, 0, 0]; a[0] += N.getX(i); a[1] += N.getY(i); a[2] += N.getZ(i); acc.set(k, a); }
+            const out = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const a = acc.get(key(i))!, l = Math.hypot(a[0], a[1], a[2]) || 1; out[i * 3] = a[0] / l; out[i * 3 + 1] = a[1] / l; out[i * 3 + 2] = a[2] / l; }
+            g.setAttribute('inkN', new THREE.BufferAttribute(out, 3)); }
+          ink.polygonOffset = true; ink.polygonOffsetFactor = 16; ink.polygonOffsetUnits = 16;
+          ink.onBeforeCompile = (sh: any) => { sh.vertexShader = 'attribute vec3 inkN;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = vec3(position) + normalize(inkN) * ${w.toFixed(6)};`); };
           const hull = new THREE.SkinnedMesh(o.geometry, ink); hull.bind(o.skeleton, o.bindMatrix); hull.frustumCulled = false; o.parent.add(hull); hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale);
         }
       }
