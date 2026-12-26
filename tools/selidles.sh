@@ -2,7 +2,7 @@
 # tools/selidles.sh <heroId> <outdir> clip1 clip2 ... : select-screen shot of the hero in each idle clip -> <outdir>/grid.jpg
 id=$1; out=$2; shift 2; rm -rf $out; mkdir -p $out
 H="document.querySelector('#sel .ghost').style.display='none',document.querySelectorAll('#sel .info,#sel .side').forEach(n=>n.style.visibility='hidden')"
-steps="W5000;e__sel.select(__sel.list.findIndex(s=>s.id==='$id'),true);W2000;e$H"
+steps="W5000;ewindow.__noRest=1;e__sel.select(__sel.list.findIndex(s=>s.id==='$id'),true);W2000;e$H"
 for c in "$@"; do steps="$steps;e(()=>{const v=__sel.shown.get('$id'),a=v.hero.actions.get('$c')
 v.idle.stop(),a.reset().play(),v.idle=a})();W1600;s$c"; done
 node tools/selshot.mjs $out "$steps" 2>&1 | grep -i err | head -3

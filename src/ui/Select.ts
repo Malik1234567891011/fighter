@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { HeroModel } from '../anim/Hero';
-import { Fist } from '../anim/Fist';
+import { Fist, solveGrip } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
 import { applyLook, pocketHands, SCREEN_INK, inkTag, INK_PROPS } from '../game/Look';
 import { InkPass } from '../fx/Ink';
@@ -9,7 +9,7 @@ import { SH_KATANA } from '../game/Shadow';
 import { addEyes } from '../fx/Eyes';
 import { Fire } from '../fx/Fire';
 const WHITE = new THREE.Color('#ffffff');
-import { makeKatana, makeNinjato, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver } from '../game/Weapon';
+import { makeKatana, makeNinjato, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver, GRIP } from '../game/Weapon';
 import { Drift, sprite, softMat } from '../world/StageKit';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Sfx } from '../audio/Sfx';
@@ -152,17 +152,30 @@ export class CharSelect {
       let blade: THREE.Object3D | undefined, f2: Fist | undefined;
       if (info.weapon === 'light') { const sg = (window as any).__fsg ?? [1, 1]; f = new Fist(hero, 'r', sg[0], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', sg[1], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); }
       if (info.weapon === 'cleaver') { const w = makeCleaver(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
-      if (info.weapon === 'ninjato') { f = new Fist(hero, 'r', 1); attachOneHand(hero, makeNinjato(), 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); }
+      if (info.weapon === 'ninjato') { const w = makeNinjato(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); blade = w.obj; }
       if (info.weapon === 'dark') { const w = makeKatana(SH_KATANA); f = new Fist(hero, 'r', 1, [1.1, 1.25, 0.9]); f2 = new Fist(hero, 'l', 1, [1.1, 1.25, 0.9]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.id === 'flame') addEyes(hero);
       if (info.weapon === 'fire' || info.weapon === 'earth') { const k = info.weapon === 'earth' ? 1.15 : 0.9; f = new Fist(hero, 'r', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); }
       if (info.weapon === 'samehada') { const w = makeSamehada(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
-      if (info.weapon === 'sabre') { const w = makeSabre(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); }
+      if (info.weapon === 'sabre') { const w = makeSabre(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); blade = w.obj; }
+      // the hand closes around the actual handle (radius per weapon), not a preset curl
+      if (blade && f) { const [gy, rr] = GRIP[info.weapon] ?? [-0.065, 0.016]; solveGrip(hero, f, blade, gy, rr); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
       if (SCREEN_INK(info.id)) inkTag(hero.root, INK_PROPS(info.id));
       hero.root.visible = false; this.scene.add(hero.root);
       this.shown.set(info.id, { info, hero, fist: f, fist2: f2, idle, blade });
     }));
+    // QA: where each closed right fist sits on its weapon, in the weapon's own frame (y = along the blade, 0 = guard)
+    (window as any).__grip = () => { const out: Record<string, number[]> = {}; for (const [id, v] of this.shown) { const b = v.blade; if (!b) continue;
+      v.hero.root.updateMatrixWorld(true); const c = new THREE.Vector3(); let n = 0;
+      for (const f of ['index', 'middle', 'ring', 'pinky']) for (const i of [1, 2, 3]) { const bb = v.hero.bones.get(`${f}_0${i}_r`); if (bb) { c.add(bb.getWorldPosition(new THREE.Vector3())); n++; } }
+      c.divideScalar(n); const l = b.worldToLocal(c.clone()); const ws = new THREE.Vector3(); b.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), ws);
+      out[id] = [+(l.y * ws.y).toFixed(3), +(Math.hypot(l.x * ws.x, l.z * ws.z)).toFixed(3)]; } return JSON.stringify(out); };
+    // QA: screen pixels of the shown hero's hands, for full-resolution close-up crops
+    (window as any).__hands = () => { const v = [...this.shown.values()].find(x => x.hero.root.visible); if (!v) return ''; v.hero.root.updateMatrixWorld(true);
+      const c = this.r.domElement, o: number[] = []; for (const n of ['hand_r', 'hand_l', 'lowerarm_r', 'lowerarm_l']) { const b = v.hero.bones.get(n); if (!b) continue;
+        const p = b.getWorldPosition(new THREE.Vector3()).project(this.cam); const rc = c.getBoundingClientRect(); o.push(Math.round(rc.left + (p.x + 1) / 2 * rc.width), Math.round(rc.top + (1 - p.y) / 2 * rc.height)); }
+      return o.join(','); };
     await this.icons();
     const i0 = Math.max(0, this.list.findIndex(s => s.id === start));
     this.select(i0, true); this.el.classList.add('on');
@@ -309,7 +322,7 @@ export class CharSelect {
         this.palmFire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.45 + Math.random() * 0.4, (Math.random() - 0.5) * 0.18), 0.065 + Math.random() * 0.05, 0.3 + Math.random() * 0.2, 0.85, 0.5, 2.5, 1.6); }
     }
     this.palmFire?.update(dt);
-    if (sh.blade && /ub_idle|sel_asta|sel_yami|sel_kisame/.test(sh.idle.getClip().name)) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : s.id === 'unblessed' ? [-0.3, 0.3, 0.9] : s.id === 'shark' ? [-0.75, -0.05, -0.65] : undefined);
+    // the weapon simply rides the solved fist: the shoulder carries come from the pose itself (forcing an aim broke the grip)
     // entry: rises out of a crouch of light, a quarter turn settling to face us
     const e = Math.min(1, this.swapT / 0.55), ee = 1 - Math.pow(1 - e, 3);
     sh.hero.root.position.set((1 - ee) * 0.5, 0, 0); sh.hero.root.rotation.y = 0.32 * (1 - ee) + (s.yaw ?? -0.18) + this.mx * 0.12;
@@ -332,16 +345,15 @@ export class CharSelect {
 /** the slab lies back over his right shoulder: grip stays in the fist, the blade points behind and a little up */
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
 function restOnShoulder(hero: HeroModel, blade: THREE.Object3D, def = [-0.6, 0.35, -0.75]) {
+  // aim the blade by turning the WRIST: the weapon stays seated in the fist (handle through the curled fingers),
+  // so the grip can never break; the old version spun the blade inside a still hand
   hero.root.updateMatrixWorld(true);
   const rq = hero.root.getWorldQuaternion(new THREE.Quaternion());
   const a = (window as any).__ubRest ?? def;   // model-space: right, up, back
   _d.set(a[0], a[1], a[2]).normalize().applyQuaternion(rq);
-  _q.setFromUnitVectors(_Y, _d);
-  // keep the edge facing outward: roll so the blade's flat faces sideways
-  blade.parent!.getWorldQuaternion(_pq); blade.quaternion.copy(_pq.invert().multiply(_q));
-  // pivot about the fist, not the guard: the palm point stays exactly where gripCleaver put it, so the grip never leaves his hand
-  if (!blade.userData.p0) { blade.userData.p0 = blade.position.clone(); blade.userData.q0 = blade.quaternion.clone(); }
-  const palm = new THREE.Vector3(0.03, -0.07, 0.025);   // the fist's hole in blade space (inverse of gripCleaver's offset)
-  const keep = palm.clone().applyQuaternion(blade.userData.q0).multiply(blade.scale).add(blade.userData.p0);
-  blade.position.copy(keep).sub(palm.clone().multiply(blade.scale).applyQuaternion(blade.quaternion));
+  const o = blade.localToWorld(new THREE.Vector3()), ax = blade.localToWorld(_Y.clone()).sub(o).normalize();
+  let ang = ax.angleTo(_d); const lim = 1.1; _q.setFromUnitVectors(ax, _d); if (ang > lim) _q.slerp(new THREE.Quaternion(), 1 - lim / ang);   // never wrench the wrist past ~63 degrees
+  const hand = blade.parent!, hw = hand.getWorldQuaternion(new THREE.Quaternion());
+  hand.parent!.getWorldQuaternion(_pq); hand.quaternion.copy(_pq.invert().multiply(_q.multiply(hw)));
+  (window as any).__restAng = +ang.toFixed(2);
 }

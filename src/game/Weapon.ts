@@ -354,3 +354,23 @@ export function makeCleaver(): Weapon {
   const pommel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.06), guardM); pommel.position.y = -0.52; g.add(pommel);
   return { obj: g, base: new THREE.Vector3(0, 0.12, 0), tip: new THREE.Vector3(0, L, 0), length: L, glow: [edgeMat] };
 }
+
+/** Seat a hand-held weapon in the pose being shown: slide it (in the hand's frame) so the handle axis runs through
+ *  the hole of the closed right fist, gripY metres from the guard (negative = down the handle). Measured from the
+ *  actual curled finger joints, so it holds on any rig without hand-tuned offsets. */
+export function fistHole(hero: HeroModel, side: 'r' | 'l' = 'r') {
+  const c = new THREE.Vector3(); let n = 0;
+  for (const f of ['index', 'middle', 'ring', 'pinky']) for (const i of [1, 2, 3]) { const b = hero.bones.get(`${f}_0${i}_${side}`); if (b) { c.add(b.getWorldPosition(new THREE.Vector3())); n++; } }
+  return n ? c.divideScalar(n) : hero.bones.get(`hand_${side}`)!.getWorldPosition(c);
+}
+export function seatGrip(hero: HeroModel, obj: THREE.Object3D, gripY = -0.065) {
+  hero.root.updateMatrixWorld(true);
+  const P = fistHole(hero), T = obj.localToWorld(new THREE.Vector3(0, 0, 0));
+  // target point on the axis at gripY, in world units (the weapon's scale only cancels the bone scale)
+  const ax = obj.localToWorld(new THREE.Vector3(0, 1, 0)).sub(T).normalize();
+  const want = T.clone().addScaledVector(ax, gripY), wp = obj.getWorldPosition(new THREE.Vector3()).add(P.sub(want));
+  obj.position.copy(obj.parent!.worldToLocal(wp)); obj.updateMatrixWorld(true);
+}
+
+/** grip solve inputs per weapon: [metres below the guard where the fist sits, handle radius] */
+export const GRIP: Record<string, number[]> = { cleaver: [-0.075, 0.023], samehada: [-0.075, 0.025], dark: [-0.07, 0.015], katana: [-0.07, 0.015], sabre: [-0.055, 0.015], ninjato: [-0.06, 0.016] };

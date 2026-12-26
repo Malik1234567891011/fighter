@@ -14,7 +14,7 @@ import { Boss, WARDEN, FERRYMAN, WARLORD, type BossDef } from './Boss';
 import { Tutorial } from './Tutorial';
 import { baseMods, offer, resetT, MARKS, type Mods, type Mark } from './Marks';
 import { separate } from './Fighter';
-import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver, bladeWorld } from './Weapon';
+import { makeKatana, makeBellOar, makeStaff, makeNinjato, makeNodachi, makeCleaver, makeSabre, makeSamehada, attachWeapon, attachOneHand, gripCleaver, bladeWorld, GRIP } from './Weapon';
 import { CAP_TECH, CAP_FXC, CaptainFx, SABRE_OFF } from './Captain';
 import { SH_TECH, SH_THEME, SH_KATANA, useShadow, ShadowFx } from './Shadow';
 import { FL_TECH, useFlame, FlameFx } from './Flame';
@@ -49,7 +49,7 @@ import { Sfx } from '../audio/Sfx';
 import { Hud } from '../ui/Hud';
 import { useMocap, BLADE, type MoveDef } from './Moves';
 import { BladeRig, twoBone, rotWorld, setWorldQuat } from '../anim/BladeRig';
-import { Fist } from '../anim/Fist';
+import { Fist, solveGrip, fistHoleOf } from '../anim/Fist';
 import { BA } from './BladeAnims';
 import { Bot, SKILLS, TutorBot } from './Bot';
 
@@ -135,6 +135,8 @@ export class Game {
     this.boss = this.bosses[1];
     if (this.kit === 'hound') this.fist = new Fist(this.player.model, 'r', +(params.get('fsign') ?? 1));
     this.player.weapon = fist || light ? makeLimb() : this.hero.weapon === 'ninjato' ? makeNinjato() : this.hero.weapon === 'sabre' ? makeSabre() : this.hero.weapon === 'samehada' ? makeSamehada() : this.hero.weapon === 'cleaver' ? makeCleaver() : makeKatana(this.hero.katana); if (fist) attachLimb(this.player.model, this.player.weapon, 'hand_r'); else if (heavy) { this.fist = new Fist(this.player.model, 'r', 1, [1.25, 1.45, 1.05]); this.fist2 = new Fist(this.player.model, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(this.player.model, this.player.weapon, this.fist, this.fist2); } else attachWeapon(this.player.model, this.player.weapon, clips, 'gs_idle', 0.3); if (mocap) attachOneHand(this.player.model, this.player.weapon, 'sns_idle', 0.5, +(params.get('roll') ?? 0) * Math.PI / 180, this.fist ? () => this.fist!.apply() : undefined, this.hero.weapon === 'sabre' ? SABRE_OFF : undefined);
+    // close the right hand around the real handle (grip solver) before the blade rig records where the hand sits on it
+    if (!fist && !light && (heavy || mocap)) { const h = this.player.model; this.fist ??= new Fist(h, 'r', 1); const [gy, rr] = GRIP[heavy ? this.hero.weapon : this.hero.weapon ?? 'katana'] ?? [-0.065, 0.016]; solveGrip(h, this.fist, this.player.weapon.obj, gy, rr); }
     if (mocap || (params.get('lab') && !fist)) { // the off arm: mocap swings come from sword-and-shield takes, so pull the empty arm into a tight guard
       const [oc, ot, ow] = (params.get('off') ?? 'box_idle:0.5:0.85').split(':'); const h = this.player.model;
       const names = ['clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l']; const bones = names.map(n => h.bones.get(n)!).filter(Boolean);
@@ -144,7 +146,12 @@ export class Game {
     { // calibrate the blade rig in the same reference pose the grip was solved in
       const h = this.player.model, tmp = new THREE.AnimationMixer(h.model), a = tmp.clipAction(h.actions.get('gs_idle')!.getClip());
       a.play(); a.time = 0.3; tmp.update(0); h.root.updateMatrixWorld(true);
-      this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); if (this.hero.oneHand) { this.rig.hero.root.updateMatrixWorld(true); const sh = this.rig.B.upperarm_r.getWorldPosition(new THREE.Vector3()).y - this.rig.hero.root.getWorldPosition(new THREE.Vector3()).y; this.rig.scale = THREE.MathUtils.clamp(sh / 1.45, 0.6, 1.3); this.rig.headLock = 0.85; } a.stop(); tmp.uncacheRoot(h.model); }
+      this.rig = new BladeRig(h, this.player.weapon); this.rig.oneHand = this.hero.oneHand; this.rig.calibrate(); if (heavy && this.fist2) { // supporting hand: snap its fist hole onto the handle, then close it
+        const d = solveGrip(h, this.fist2, this.player.weapon.obj, 0, (GRIP[this.hero.weapon] ?? [0, 0.02])[1], 'l', false);
+        const hl = h.bones.get('hand_l')!, M = hl.matrixWorld.clone().premultiply(new THREE.Matrix4().makeTranslation(d.x, d.y, d.z));
+        this.rig.leftRel.multiplyMatrices(this.player.weapon.obj.matrixWorld.clone().invert(), M); (window as any).__snapL = +d.length().toFixed(3);
+        // remember where this fist's hole sits in the hand's own frame, for the per-frame support IK
+        h.root.updateMatrixWorld(true); this.holeL = hl.worldToLocal(fistHoleOf(h, 'l', (GRIP[this.hero.weapon] ?? [0, 0.02])[1])); } if (this.hero.oneHand) { this.rig.hero.root.updateMatrixWorld(true); const sh = this.rig.B.upperarm_r.getWorldPosition(new THREE.Vector3()).y - this.rig.hero.root.getWorldPosition(new THREE.Vector3()).y; this.rig.scale = THREE.MathUtils.clamp(sh / 1.45, 0.6, 1.3); this.rig.headLock = 0.85; } a.stop(); tmp.uncacheRoot(h.model); }
     eng.scene.add(this.player.model.root);
     const darkT = this.hero.darkTrail ?? this.hero.id === 'unblessed'; this.trailP = new Trail(eng.scene, this.hero.trail, this.hero.oneHand ? 0.13 : heavy ? 0.16 : 0.1, this.hero.core, this.hero.oneHand ? 0.4 : heavy ? 0.12 : 0.3, darkT);
     applyLook(this.player.model, this.hero.id, fist, this.rimK);
@@ -631,7 +638,7 @@ export class Game {
     twoBone(B.upperarm_l, B.lowerarm_l, B.hand_l, hand0, chest.clone().add(fr(k.pole)));
     (this.rig as any).orientHand(B.hand_l, fr(k.F).normalize(), fr(k.P).normalize(), w);
   }
-  fill?: THREE.DirectionalLight;
+  fill?: THREE.DirectionalLight; holeL?: THREE.Vector3;
   render(alpha: number, dt: number) {
     const p = this.player, b = this.boss, cam = this.eng.camera;
     if (this.fill) { this.fill.position.copy(cam.position).add(_fillUp); this.fill.target.position.copy(p.model.root.position).setY(1); }
@@ -687,6 +694,15 @@ export class Game {
     }
     this.cap?.pose();
     if (this.fist) { this.fist.apply(); this.fist2?.apply(); p.model.root.updateMatrixWorld(true); }
+    if (this.holeL && this.player.weapon) { // supporting hand stays ON the handle whenever the animation keeps it near (it lets go on purpose when far)
+      const h = p.model, hl = h.bones.get('hand_l')!, w = this.player.weapon.obj, hole = hl.localToWorld(this.holeL.clone());
+      const o = w.localToWorld(new THREE.Vector3()), ax = w.localToWorld(new THREE.Vector3(0, 1, 0)).sub(o).normalize();
+      const t = THREE.MathUtils.clamp(hole.clone().sub(o).dot(ax), -0.5, -0.02), d = o.clone().addScaledVector(ax, t).sub(hole);
+      const k = 1 - THREE.MathUtils.smoothstep(d.length(), 0.12, 0.22);
+      if (k > 0.01) { const q = hl.getWorldQuaternion(new THREE.Quaternion()), el = h.bones.get('lowerarm_l')!.getWorldPosition(new THREE.Vector3());
+        twoBone(h.bones.get('upperarm_l')!, h.bones.get('lowerarm_l')!, hl, hl.getWorldPosition(new THREE.Vector3()).addScaledVector(d, k), el.addScaledVector(d, k));
+        setWorldQuat(hl, q); h.root.updateMatrixWorld(true); }
+    }
     const rov = (window as any).__rigOv as { id: string; t: number } | null;
     if (this.lab) { (window as any).__camRel = (window as any).__labCam ?? [[2.2, 1.5, 2.8, 1.0], [3.4, 1.3, 0.2, 1.0], [0.9, 1.8, -3.4, 1.1], [-2.4, 1.5, 2.4, 1.0]][this.lab.cam]; }
     const rw: { id: string; t: number } | null = rov ?? p.rigWant ?? (loco ? { id: 'CARRY', t: (this.carryT += dt) } : null); if (p.rigWant) this.carryT = 0;
