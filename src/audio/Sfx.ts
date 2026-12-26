@@ -156,6 +156,7 @@ export class Sfx {
       case 'perfect': this.sample(t, 'flash', 0.9 * k, [1, 1], 0.5); break;
       case 'hurt': this.sample(t, 'hurt', 0.9 * k, [0.94, 1.04], 0.15); this.sub(t, 100, 45, 0.18, 0.6 * k); break;
       case 'break': this.sample(t, 'break', 1.0 * k, [0.98, 1.02], 0.4); this.sample(t, 'deflect', 0.6 * k, [0.8, 0.85], 0.5); this.sub(t, 80, 30, 0.6, 0.9 * k); break;
+      case 'bmSever': this.sample(t, 'bmSever', 1.0 * k, [1, 1], 0.12); break;
       case 'sever': this.sample(t, 'sever', 1.0 * k, [0.98, 1.02], 0.45); this.sub(t, 70, 28, 0.9, 1.0 * k); break;
       case 'step': this.sample(t, 'step', 0.35 * k, [0.9, 1.1], 0.08); break;
       case 'charge': this.riser(t, 0.12 * k); break;

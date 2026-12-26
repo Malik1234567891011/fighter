@@ -466,7 +466,7 @@ export class Game {
     this.eng.kick.addScaledVector(this.axis, heavy ? 0.12 : 0.05);
     this.bossFlash = Math.max(this.bossFlash, 1); b.push.addScaledVector(this.axis, heavy ? 1.6 : 0.6);
     if (m.id === 'SEV' && this.kit === 'hound') this.sevBurst(hitAt.clone(), sw.clone());
-    if (m.id === 'SEV') { if (!this.bd) this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge(this.bd ? 'ERASED' : 'SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
+    if (m.id === 'SEV') { if (!this.bd && !this.fl) this.sfx.play('sever'); impactFrame(this.canvas, 45); this.eng.dip(0.15, 0.6); this.streaks.emit(hitAt, sw, 70, 20, '#ffffff', { spread: 0.25, life: 0.35, grav: 1 }); this.arena.ring(2); this.hud.judge(this.bd ? 'ERASED' : 'SEVERED', '#ffffff'); this.rings.spawn(b.pos.clone().setY(0.05), '#ff6a2a', 0.5, 7, 0.6); b.posture = 0; if (b.state === 'broken') { b.brokenT = 0; } }
     if (res === 'phase') this.eng.addHitstop(0.18);
     if (res === 'dead') { this.eng.addHitstop(0.3); impactFrame(this.canvas, 45); this.hud.judge('STILLED', '#ffffff'); }
     this.fovKick = Math.max(this.fovKick, heavy ? 1.6 : 0.6);

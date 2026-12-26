@@ -53,6 +53,7 @@ export class FlameFx {
   private fwd() { const y = this.g.player.yaw; return new THREE.Vector3(Math.sin(y), 0, Math.cos(y)); }
   private once(k: string) { if (this.fired.has(k)) return false; this.fired.add(k); return true; }
   ev(e: string, m?: MoveDef) {
+    if (e === 'swing' && m?.id === 'SEV') this.g.sfx.play('bmSever', 1);  // his own sever sound: the roar lands with the kick
     if (e === 'swing' && m?.id === 'JET') { this.jetFrom = this.g.player.pos.clone(); this.g.sfx.play('flJet', 1); }
   }
   update(dt: number) {
@@ -79,7 +80,7 @@ export class FlameFx {
         if (m.id === 'FC' && this.once('ring')) { this.fire.ring(p.pos, 9, 56, 0.6); g.eng.addShake(0.3); }
         if (m.id === 'L4' && this.once('land')) this.fire.ring(p.pos, 6, 32, 0.45);
         if (m.id === 'SEV' && this.once('sev')) { const c = p.pos.clone().addScaledVector(f, 1.6); this.fire.pillar(c, 7, 90, 0.9); this.fire.ring(c, 11, 72, 0.75); this.fire.burst(c.clone().setY(1), 70, 7, 0.9, 0.7, 2);
-          g.eng.addShake(1.0); g.eng.dip(0.15, 0.35); g.sfx.play('flBlast', 1.4); }
+          g.eng.addShake(1.0); g.eng.dip(0.15, 0.35); }
       }
       // the flame-jet kick: fire roars out behind him as he flies
       if (m.id === 'JET' && mt < 0.32) this.fire.jet(this.bone('foot_l'), f.clone().negate().setY(0.15), 2.2, 6, 0.4, 0.3, 0.3);
