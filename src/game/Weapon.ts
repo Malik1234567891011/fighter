@@ -14,12 +14,13 @@ export function makeKatana(st: KatanaStyle = {}): Weapon {
   const prof = new THREE.Shape(); prof.moveTo(-0.017, 0); prof.lineTo(0.016, 0); prof.lineTo(0.0, 0.0035); prof.lineTo(-0.017, 0.0035);
   const N = 40, pos: number[] = [], idx: number[] = [], edge: number[] = [];
   const W = (u: number) => (u < 0.9 ? 1 : 1 - (u - 0.9) / 0.1 * 0.85);          // taper into the kissaki
-  const sec = [[-0.022, -0.0036], [0.0, -0.0048], [0.025, 0], [0.0, 0.0048], [-0.022, 0.0036]];
+  // an anime blade reads broader than a real one at fighting-game distance
+  const sec = [[-0.022, -0.0036], [0.0, -0.0048], [0.025, 0], [0.0, 0.0048], [-0.022, 0.0036]].map(([x, z]) => [x * 1.5, z * 1.25]);
   for (let i = 0; i <= N; i++) {
     const u = i / N, y = u * L, bend = -curve * Math.pow(u, 2) * 1.0;          // curve the tip toward the spine side
     const w = W(u);
     for (const [x, z] of sec) pos.push(bend + x * w + (u > 0.9 ? (x > 0 ? -(u - 0.9) * 0.12 : 0) : 0), y, z * (0.7 + 0.3 * w));
-    edge.push(bend + 0.025 * w - (u > 0.9 ? (u - 0.9) * 0.12 : 0), y, 0);
+    edge.push(bend + 0.0375 * w - (u > 0.9 ? (u - 0.9) * 0.12 : 0), y, 0);
   }
   const S = sec.length;
   for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + (k + 1) % S, c = a + S, d = b + S; idx.push(a, c, b, b, c, d); }
@@ -226,7 +227,7 @@ export function gripCleaver(hero: HeroModel, w: Weapon, fr: { apply(w?: number):
 export function makeSabre(): Weapon {
   const g = new THREE.Group(); const L = 0.92, curve = 0.06;
   const N = 36, pos: number[] = [], idx: number[] = [];
-  const sec = [[-0.016, -0.003], [0.0, -0.0042], [0.02, 0], [0.0, 0.0042], [-0.016, 0.003]];
+  const sec = [[-0.016, -0.003], [0.0, -0.0042], [0.02, 0], [0.0, 0.0042], [-0.016, 0.003]].map(([x, z]) => [x * 1.4, z * 1.2]);
   for (let i = 0; i <= N; i++) { const u = i / N, y = u * L, bend = -curve * u * u; const w = u < 0.86 ? 1 - u * 0.15 : (1 - 0.86 * 0.15) * (1 - (u - 0.86) / 0.14 * 0.9);
     for (const [x, z] of sec) pos.push(bend + x * w + (u > 0.86 && x > 0 ? -(u - 0.86) * 0.1 : 0), y, z); }
   const S = sec.length; for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + (k + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
@@ -251,22 +252,34 @@ export function makeSabre(): Weapon {
 /** the shark's greatsword: a broad club-like blade swollen toward the head, bound in off-white bandage, ridged blue scales showing through the gaps, a skull-knob pommel */
 export function makeSamehada(): Weapon {
   const g = new THREE.Group(); const L = 1.45;
-  const pts: THREE.Vector2[] = []; const n = 28;
-  for (let i = 0; i <= n; i++) { const u = i / n; const w = 0.07 + 0.11 * Math.pow(Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.55), 1.2) - (u > 0.9 ? (u - 0.9) * 0.9 : 0); pts.push(new THREE.Vector2(Math.max(0.03, w), u * L)); }
-  const shape = new THREE.Shape(); shape.moveTo(-pts[0].x, 0); pts.forEach(p => shape.lineTo(p.x, p.y)); shape.quadraticCurveTo(0, L + 0.08, -pts[n].x, L); for (let i = n; i >= 0; i--) shape.lineTo(-pts[i].x, pts[i].y);
-  const bg = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 6 });
+  // a living blade of scales: broad and squared at the head, a saw of backward-raked spines down both edges
+  const W = (u: number) => 0.075 + 0.105 * Math.pow(Math.sin(Math.min(1, u * 1.1) * Math.PI * 0.5), 1.1);
+  const shape = new THREE.Shape(); const N = 30;
+  shape.moveTo(-W(0), 0); shape.lineTo(W(0), 0);
+  for (const sd of [1, -1]) {
+    const pts: [number, number][] = [];
+    for (let i = 1; i <= N; i++) { const u = i / N, y = u * L * 0.97, w = W(u); const t = u > 0.12 && i % 2 === 0 ? 0.035 + 0.02 * Math.sin(i * 1.7) : 0;
+      pts.push([sd * (w + t), y - (t ? 0.03 : 0)]); pts.push([sd * w, y]); }
+    if (sd > 0) { pts.forEach(([x, y]) => shape.lineTo(x, y)); shape.lineTo(W(1) * 0.55, L); shape.lineTo(-W(1) * 0.55, L); }
+    else pts.reverse().forEach(([x, y]) => shape.lineTo(x, y));
+  }
+  shape.lineTo(-W(0), 0);
+  const bg = new THREE.ExtrudeGeometry(shape, { depth: 0.07, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 4 });
   { const nA = bg.attributes.normal, pA = bg.attributes.position; for (let i = 0; i < nA.count; i++) if (Math.hypot(nA.getX(i), nA.getY(i), nA.getZ(i)) < 0.5) nA.setXYZ(i, Math.sign(pA.getX(i)) || 1, 0, 0); nA.needsUpdate = true; }
-  // bandage wrap with dark-blue scale texture between the wraps
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 512; const cx = cv.getContext('2d')!;
-  cx.fillStyle = '#1d2f4a'; cx.fillRect(0, 0, 128, 512);
-  for (let y = 0; y < 512; y += 10) for (let x = (y / 10) % 2 ? 0 : 6; x < 128; x += 12) { cx.fillStyle = '#2d4a6e'; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + 6, y + 9); cx.lineTo(x + 12, y); cx.fill(); }
-  for (let y = 0; y < 512; y += 26) { cx.save(); cx.translate(64, y); cx.rotate(-0.18); cx.fillStyle = '#d8d2c0'; cx.fillRect(-90, -9, 180, 20); cx.fillStyle = 'rgba(120,108,88,0.5)'; cx.fillRect(-90, 9, 180, 2); cx.restore(); }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2.2);
-  const wrapM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 });
-  const blade = new THREE.Mesh(bg, wrapM); blade.position.z = -0.03; blade.castShadow = true; g.add(blade);
-  // spines poking through near the head
-  const spineM = new THREE.MeshStandardMaterial({ color: '#2b4468', roughness: 0.5, metalness: 0.2 });
-  for (let i = 0; i < 9; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 5), spineM); const sx = i % 2 ? 1 : -1, y = 0.75 + i * 0.07; sp.position.set(sx * (0.15 + Math.sin(i) * 0.02), y, 0); sp.rotation.z = -sx * Math.PI / 2.4; g.add(sp); }
+  { // planar UVs from position so the scales tile evenly over the whole blade
+    const pA = bg.attributes.position, uv = new Float32Array(pA.count * 2); for (let i = 0; i < pA.count; i++) { uv[i * 2] = pA.getX(i) * 3.2 + 0.5; uv[i * 2 + 1] = pA.getY(i) * 3.2; } bg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const cx = cv.getContext('2d')!;
+  cx.fillStyle = '#16263d'; cx.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 12; r++) for (let c = -1; c < 9; c++) { const x = c * 32 + (r % 2) * 16, y = r * 22;   // overlapping scales, lit at their upper rim
+    const gr = cx.createLinearGradient(0, y - 4, 0, y + 22); gr.addColorStop(0, '#5d86b8'); gr.addColorStop(0.35, '#2f4d78'); gr.addColorStop(1, '#16263d');
+    cx.fillStyle = gr; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + 16, y - 6, x + 32, y); cx.lineTo(x + 16, y + 22); cx.closePath(); cx.fill();
+    cx.strokeStyle = 'rgba(8,14,26,0.8)'; cx.lineWidth = 1.5; cx.stroke(); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  const scaleM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 });
+  const blade = new THREE.Mesh(bg, scaleM); blade.position.z = -0.035; blade.castShadow = true; g.add(blade);
+  // a few loose bandage strips still bound round the throat of the blade
+  const bandM = new THREE.MeshStandardMaterial({ color: '#d9d2bd', roughness: 0.95 });
+  for (let i = 0; i < 3; i++) { const y = 0.06 + i * 0.07, w = W(y / L) + 0.012; const band = new THREE.Mesh(new THREE.BoxGeometry(w * 2, 0.045, 0.12), bandM); band.position.set(0, y, 0); band.rotation.z = (i % 2 ? 1 : -1) * 0.22; band.castShadow = true; g.add(band); }
   const gripM = new THREE.MeshStandardMaterial({ color: '#c9c2ae', roughness: 0.95 });
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.42, 10), gripM); grip.position.y = -0.21; grip.castShadow = true; g.add(grip);
   for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.004, 4, 12), new THREE.MeshStandardMaterial({ color: '#8f8670', roughness: 1 })); b.rotation.x = Math.PI / 2 + 0.3; b.position.y = -0.04 - i * 0.05; g.add(b); }

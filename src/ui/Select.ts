@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HeroModel } from '../anim/Hero';
 import { Fist } from '../anim/Fist';
 import { loadClipPack } from '../anim/Clips';
-import { applyLook, pocketHands } from '../game/Look';
+import { applyLook, pocketHands, SCREEN_INK } from '../game/Look';
 import { InkPass } from '../fx/Ink';
 import { SABRE_OFF } from '../game/Captain';
 import { SH_KATANA } from '../game/Shadow';
@@ -37,7 +37,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru', yaw: -0.25, size: 0.92,
     arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
     stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
-  { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sel_shanks', yaw: -0.3,
+  { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sheath_pose_stand', yaw: -0.2,
     arms: 'Sabre', style: 'One hand · will', blurb: 'He gave an arm for a promise and never once regretted it. He smiles, he drinks, he waits. When he finally draws, the sea itself goes quiet.',
     stats: [5, 4, 3, 4], diff: 2, moves: [['J', 'Sabre string'], ['L', 'Overhead cut'], ['hold L', 'Haki coil'], ['I', 'Divine Departure']], sig: ['DIVINE DEPARTURE', 'One cut wrapped in black lightning, thrown clean across the arena.'] },
   { id: 'shadow', model: 'shadow', name: 'THE NIGHT CAPTAIN', epithet: 'surpass your limits, right here, right now', color: '#9a6bff', color2: '#e0d0ff', weapon: 'dark', idle: 'sel_yami', yaw: -0.25,
@@ -49,7 +49,7 @@ const ALL_SEL: SelInfo[] = [
   { id: 'shark', model: 'shark', name: 'THE TAILLESS BEAST', epithet: 'a shark that learned to walk', color: '#3a8cff', color2: '#cfe4ff', weapon: 'samehada', idle: 'sel_kisame', yaw: -0.25,
     arms: 'Scaled blade', style: 'Two hands · water', blurb: 'All teeth and grin. His bandaged blade does not cut, it shaves; and when he is tired of land he brings the sea with him.',
     stats: [5, 2, 4, 3], diff: 2, moves: [['J', 'Shaving string'], ['L', 'Crushing swing'], ['hold L', 'Tidal wall'], ['I', 'Shark Bomb']], sig: ['SHARK BOMB', 'A shark of water as big as a boat, thrown down the arena.'] },
-  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'sel_drole', yaw: 0.2, size: 0.62, lift: [-0.1, -0.12],
+  { id: 'giant', model: 'giant', name: 'THE GIANT KING', epithet: 'four arms, and the ground answers', color: '#c8a070', color2: '#f2e4c8', weapon: 'earth', idle: 'sel_drole', yaw: 0.2, size: 0.62, lift: [-0.03, 0.1],
     arms: 'Earth', style: 'Four fists · stone', blurb: 'A king of giants who fights with his fists and lets the earth do the rest. When he strikes the floor, the floor strikes back.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Hook string'], ['L', 'Rock spikes'], ['hold L', 'Stone pillars'], ['I', 'Gaia Rupture']], sig: ['GAIA RUPTURE', 'He charges, and the ground rips open behind him in a wave of stone.'] },
 ];
@@ -159,6 +159,7 @@ export class CharSelect {
       if (info.weapon === 'samehada') { const w = makeSamehada(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'sabre') { const w = makeSabre(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); }
       const idle = hero.actions.get(info.idle) ?? hero.actions.get('gs_idle')!; idle.play();
+      if (SCREEN_INK(info.id)) hero.root.traverse((o: any) => { if (o.isMesh && !o.material?.transparent) o.layers.enable(5); });  // weapons get the ink line too
       hero.root.visible = false; this.scene.add(hero.root);
       this.shown.set(info.id, { info, hero, fist: f, fist2: f2, idle, blade });
     }));
@@ -303,9 +304,9 @@ export class CharSelect {
       this.palmFire ??= new Fire(this.scene, undefined, 400, 0); sh.hero.root.updateMatrixWorld(true);
       const hb = sh.hero.bones.get('hand_r');
       const mb = sh.hero.bones.get('middle_01_r'); if (hb) hb.scale.setScalar(0.9);
-      const palm = hb && mb ? hb.getWorldPosition(new THREE.Vector3()).lerp(mb.getWorldPosition(new THREE.Vector3()), 0.6).add(this.cam.position.clone().sub(hb.getWorldPosition(new THREE.Vector3())).setY(0).normalize().multiplyScalar(0.13)).add(new THREE.Vector3(0, 0.06, 0)) : null;
+      const palm = hb && mb ? hb.getWorldPosition(new THREE.Vector3()).lerp(mb.getWorldPosition(new THREE.Vector3()), 0.6).add(this.cam.position.clone().sub(hb.getWorldPosition(new THREE.Vector3())).setY(0).normalize().multiplyScalar(0.1)).add(new THREE.Vector3(0.05, -0.02, 0)) : null;
       if (palm) for (let i = 0; i < 3; i++) { const at = palm.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.04, 0.05, (Math.random() - 0.5) * 0.04));
-        this.palmFire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.15), 0.06 + Math.random() * 0.05, 0.35 + Math.random() * 0.25, 0.85, 0.5, 2.5, 1.6); }
+        this.palmFire.lick(at, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.15), 0.04 + Math.random() * 0.035, 0.25 + Math.random() * 0.18, 0.85, 0.5, 2.5, 1.6); }
     }
     this.palmFire?.update(dt);
     if (sh.blade && /ub_idle|sel_asta|sel_yami|sel_kisame/.test(sh.idle.getClip().name)) restOnShoulder(sh.hero, sh.blade, s.id === 'shadow' ? [0.6, 0.2, -0.5] : s.id === 'unblessed' ? [-0.3, 0.3, 0.9] : undefined);
