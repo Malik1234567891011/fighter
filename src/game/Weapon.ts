@@ -373,4 +373,4 @@ export function seatGrip(hero: HeroModel, obj: THREE.Object3D, gripY = -0.065) {
 }
 
 /** grip solve inputs per weapon: [metres below the guard where the fist sits, handle radius] */
-export const GRIP: Record<string, number[]> = { cleaver: [-0.075, 0.023], samehada: [-0.075, 0.025], dark: [-0.07, 0.015], katana: [-0.07, 0.015], sabre: [-0.055, 0.015], ninjato: [-0.06, 0.016] };
+export const GRIP: Record<string, number[]> = { cleaver: [-0.12, 0.023], samehada: [-0.075, 0.025], dark: [-0.07, 0.015], katana: [-0.07, 0.015], sabre: [-0.055, 0.015], ninjato: [-0.06, 0.016] };

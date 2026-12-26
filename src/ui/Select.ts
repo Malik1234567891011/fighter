@@ -22,19 +22,19 @@ export interface SelInfo {
   moves: [string, string][]; sig: [string, string];
 }
 const ALL_SEL: SelInfo[] = [
-  { id: 'ashe', model: 'hv_ashe', name: 'RYUGA ASHE', epithet: 'the last ember of the ninth bell', color: '#ff6a2a', color2: '#ffb36b', weapon: 'katana', idle: 'nj_idle2', yaw: -0.45,
+  { id: 'ashe', model: 'hv_ashe', name: 'RYUGA ASHE', epithet: 'the last ember of the ninth bell', color: '#ff6a2a', color2: '#ffb36b', weapon: 'katana', idle: 'gs_idle', yaw: -0.45,
     arms: 'Katana', style: 'Two hands · balanced', blurb: 'He climbed into the drowned tower with a burning blade and no plan to climb out. Honest steel: every answer he has is a cut.',
     stats: [4, 3, 3, 3], diff: 1, moves: [['J', 'Four-cut string'], ['L', 'Rising thrust'], ['hold L', 'The Turning Cut'], ['I', 'Kindling Draw']], sig: ['SEVER', 'One clean stroke through a broken keeper.'] },
   { id: 'hound', model: 'hound', name: 'THE PALE HOUND', epithet: 'a storm held in one palm', color: '#5aa2ff', color2: '#cfe6ff', weapon: 'ninjato', idle: 'nj_idle2', yaw: -0.25,
     arms: 'Ninjato', style: 'One hand · fast', blurb: 'Never seen arriving. A short blade in one hand, lightning in the other, and a red eye that reads the blow before it is thrown.',
     stats: [3, 5, 2, 4], diff: 2, moves: [['J', 'Ninjato string'], ['L', 'Rising cut'], ['hold L', 'Storm coil'], ['I', 'Stormpalm']], sig: ['STORMPALM', 'Gathered lightning driven straight through the guard.'] },
-  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'bd_idle2',
+  { id: 'boundless', model: 'boundless', name: 'THE BOUNDLESS', epithet: 'the strongest, and he knows it', color: '#7f9cff', color2: '#e6d6ff', weapon: 'none', idle: 'bd_guard',
     arms: 'Bare hands', style: 'Technique · reach', blurb: 'Blindfolded, hands in his pockets, untouchable. The space between you and him is his to fold: pull you in, throw you away, or erase it.',
     stats: [5, 4, 5, 2], diff: 3, moves: [['J', 'Strike string'], ['L', 'Red palm'], ['hold L', 'Repel'], ['I', 'Draw']], sig: ['HOLLOW', 'Blue and red, folded into one. What it touches is gone.'] },
   { id: 'unblessed', model: 'unblessed', name: 'THE UNBLESSED', epithet: 'born with nothing, and never gave up', color: '#8fd9a8', color2: '#f2f2f2', weapon: 'cleaver', idle: 'sel_asta', yaw: -0.5,
     arms: 'Anti-magic greatsword', style: 'Two hands · heavy', blurb: 'Not one drop of magic in him. So he trained until his arms could swing a slab of black iron that cuts spells, and anything else, clean in half.',
     stats: [5, 2, 4, 3], diff: 1, moves: [['J', 'Greatsword string'], ['L', 'Splitting slam'], ['hold L', 'Black crescent'], ['I', 'Anti-magic surge']], sig: ['SURGE', 'Black power floods the blade. One lunge through anything in the way.'] },
-  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'sel_kizaru2', yaw: -0.25, size: 0.92,
+  { id: 'admiral', model: 'admiral', name: 'THE BRIGHT ADMIRAL', epithet: 'in no hurry, at the speed of light', color: '#ffd24a', color2: '#fff3c4', weapon: 'light', idle: 'bd_guard', yaw: -0.25, size: 0.92,
     arms: 'Light', style: 'Kicks · range', blurb: 'A lazy smile behind orange glasses. He never seems to move; he is simply somewhere else, his heel already landing, a beam already leaving his finger.',
     stats: [3, 5, 5, 2], diff: 2, moves: [['J', 'Kick string'], ['L', 'Light beam'], ['hold L', 'Light rain'], ['I', 'Light-speed kick']], sig: ['LIGHT SPEED', 'Across the arena before the light from his last step reaches you.'] },
   { id: 'captain', model: 'captain', name: 'THE CRIMSON EMPEROR', epithet: 'one arm, and nothing left to prove', color: '#ff4a3a', color2: '#ffd9cc', weapon: 'sabre', idle: 'sheath_pose_stand', yaw: -0.2,
@@ -151,12 +151,12 @@ export class CharSelect {
       if (info.weapon === 'katana') attachWeapon(hero, makeKatana(), clips, 'gs_idle', 0.3);
       let blade: THREE.Object3D | undefined, f2: Fist | undefined;
       if (info.weapon === 'light') { const sg = (window as any).__fsg ?? [1, 1]; f = new Fist(hero, 'r', sg[0], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', sg[1], [0.85, 0.95, 0.6], [0.3, 0.4, 0.3]); }
-      if (info.weapon === 'cleaver') { const w = makeCleaver(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
+      if (info.weapon === 'cleaver') { const w = makeCleaver(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [0.45, 0.6, 0.4], [0.2, 0.3, 0.2]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'ninjato') { const w = makeNinjato(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); blade = w.obj; }
-      if (info.weapon === 'dark') { const w = makeKatana(SH_KATANA); f = new Fist(hero, 'r', 1, [1.1, 1.25, 0.9]); f2 = new Fist(hero, 'l', 1, [1.1, 1.25, 0.9]); gripCleaver(hero, w, f, f2); blade = w.obj; }
+      if (info.weapon === 'dark') { const w = makeKatana(SH_KATANA); f = new Fist(hero, 'r', 1, [1.1, 1.25, 0.9]); f2 = new Fist(hero, 'l', 1, [0.45, 0.6, 0.4], [0.2, 0.3, 0.2]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.id === 'flame') addEyes(hero);
       if (info.weapon === 'fire' || info.weapon === 'earth') { const k = info.weapon === 'earth' ? 1.15 : 0.9; f = new Fist(hero, 'r', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); f2 = new Fist(hero, 'l', 1, [k, k + 0.1, k * 0.7], [0.3, 0.4, 0.3]); }
-      if (info.weapon === 'samehada') { const w = makeSamehada(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [1.25, 1.45, 1.05]); gripCleaver(hero, w, f, f2); blade = w.obj; }
+      if (info.weapon === 'samehada') { const w = makeSamehada(); f = new Fist(hero, 'r', 1, [1.25, 1.45, 1.05]); f2 = new Fist(hero, 'l', 1, [0.45, 0.6, 0.4], [0.2, 0.3, 0.2]); gripCleaver(hero, w, f, f2); blade = w.obj; }
       if (info.weapon === 'sabre') { const w = makeSabre(); f = new Fist(hero, 'r', 1); attachOneHand(hero, w, 'sns_idle', 0.5, 0, () => f!.apply(), SABRE_OFF); blade = w.obj; }
       // the hand closes around the actual handle (radius per weapon), not a preset curl
       if (blade && f) { const [gy, rr] = GRIP[info.weapon] ?? [-0.065, 0.016]; solveGrip(hero, f, blade, gy, rr); }

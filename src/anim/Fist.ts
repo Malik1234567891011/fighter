@@ -51,7 +51,8 @@ export function solveGrip(hero: HeroModel, fist: Fist, weapon: THREE.Object3D, g
   // 1. lay the handle in the palm (place), or for a supporting hand find where the handle already runs past it (wrap only)
   let H: THREE.Vector3, ax2: THREE.Vector3, snap = new THREE.Vector3();
   if (place) {
-    H = wrist.clone().lerp(kn, 0.86).addScaledVector(n, r + 0.012);
+    const gk = (new URLSearchParams(location.search).get('gk')?.split(',').map(Number)) ?? [0.86, 0.012];   // [wrist->knuckle fraction, gap off the palm]
+    H = wrist.clone().lerp(kn, gk[0]).addScaledVector(n, r + gk[1]);
     const o = weapon.localToWorld(new THREE.Vector3()), ax = weapon.localToWorld(new THREE.Vector3(0, 1, 0)).sub(o).normalize();
     _q.setFromUnitVectors(ax, across); const pw = weapon.parent!.getWorldQuaternion(new THREE.Quaternion());
     const ww = weapon.getWorldQuaternion(new THREE.Quaternion()); weapon.quaternion.copy(pw.clone().invert().multiply(_q.multiply(ww)));
@@ -81,11 +82,12 @@ export function solveGrip(hero: HeroModel, fist: Fist, weapon: THREE.Object3D, g
     b.quaternion.copy(j.base).multiply(_q.setFromAxisAngle(la, best * sgn)); b.updateMatrixWorld(true);
     j.curl.copy(j.base).invert().multiply(b.quaternion); dbg[b.name] = +(best * sgn).toFixed(2) + '@' + bd.toFixed(3); return sgn;
   };
+  let fsg = 1;
   for (const f of ['index', 'middle', 'ring', 'pinky']) {
     const b1 = g(`${f}_01`), b2 = g(`${f}_02`), b3 = g(`${f}_03`);
     const tip = () => { const p3 = b3.getWorldPosition(new THREE.Vector3()), p2 = b2.getWorldPosition(new THREE.Vector3()); return p3.clone().add(p3.sub(p2).multiplyScalar(0.85)); };
     // all three joints of a finger flex the same way: the knuckle's direction (toward the palm) is reused down the chain
-    const sg = bend(b1, () => b2.getWorldPosition(new THREE.Vector3()), ax2, 1.6);
+    const sg = bend(b1, () => b2.getWorldPosition(new THREE.Vector3()), ax2, 1.6); fsg = sg;
     bend(b2, () => b3.getWorldPosition(new THREE.Vector3()), ax2, 1.9, sg);
     bend(b3, tip, ax2, 1.6, sg);
   }
