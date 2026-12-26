@@ -46,7 +46,7 @@ export function pocketHands(model: HeroModel, kl: number, kr = kl) {
 }
 
 export function applyLook(model: HeroModel, heroId: string, fist: boolean, rimK: { value: number }) {
-  if (fist || heroId === 'admiral' || heroId === 'flame' || heroId === 'giant') rigidHands(model);
+  if (fist || heroId === 'giant') rigidHands(model);  // Tripo-rigged heroes (unblessed, admiral, captain, shadow, flame, shark) have real hand + finger weights
     const look = new URLSearchParams(location.search).get('look') ?? (heroId === 'ashe' ? '' : 'toon_ink');
     if (look.includes('toon') || look.includes('ink')) { // anime look: banded light + inverted-hull ink line
       const grad = new THREE.DataTexture(new Uint8Array(look.includes('toon2') ? [70, 70, 70, 255, 255, 255] : heroId === 'admiral' ? [120, 120, 120, 195, 195, 195, 255, 255, 255] : [60, 60, 60, 150, 150, 150, 255, 255, 255]), look.includes('toon2') ? 2 : 3, 1, THREE.RedFormat);
