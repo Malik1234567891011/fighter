@@ -73,7 +73,7 @@ export class HeroModel {
   }
   arm2?: { b: THREE.Bone; src: THREE.Bone; restW: THREE.Quaternion; srcRestW: THREE.Quaternion; k: number; ph: number; sg: number; lo: boolean }[];
   /** the lower arms stand off the body (abduct, radians) and their forearms come forward (flex), so they read as a second pair, not a ghost */
-  arm2Spread = 0.6; arm2Flex = 1.5;
+  arm2Spread = 0.6; arm2Flex = 0.4;   // more flex twisted the forearm about a model axis (kinked wrist)
   private t = 0;
   update(dt: number) {
     this.mixer.update(dt); this.model.updateMatrixWorld(true); this.t += dt;

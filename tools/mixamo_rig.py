@@ -206,22 +206,29 @@ if '--fourarms' in argv:
         root = Q[r <= np.percentile(r, 4)].mean(0); d = np.linalg.norm(Q - root, axis=1); tip = Q[d >= np.percentile(d, 97)].mean(0)
         ax = tip - root; L = np.linalg.norm(ax); ax /= L
         root = root + ax * 0.05 * L   # start a little inside the arm, off the ribs
-        j = [root + ax * L * f for f in (0.0, 0.47, 0.8, 1.0)]
+        # elbow and wrist from the mesh, not fixed fractions: they are where the arm is thinnest (median radius per slice)
+        tt = np.clip(((Q - root) @ ax) / L, 0, 1); rad = np.linalg.norm((Q - root) - np.outer((Q - root) @ ax, ax), axis=1)
+        bins = np.linspace(0, 1, 41); prof = np.array([np.median(rad[(tt >= bins[i]) & (tt < bins[i + 1])]) if ((tt >= bins[i]) & (tt < bins[i + 1])).sum() > 5 else 9 for i in range(40)])
+        cen = (bins[:-1] + bins[1:]) / 2
+        pick = lambda a, b: float(cen[(cen >= a) & (cen <= b)][np.argmin(prof[(cen >= a) & (cen <= b)])])
+        fw = pick(0.62, 0.86); fe = pick(0.3, fw - 0.15)
+        print('FOURARMS joints', sd, 'elbow', round(fe, 3), 'wrist', round(fw, 3), 'profile', ' '.join(f'{x:.3f}' for x in prof))
+        j = [root + ax * L * f for f in (0.0, fe, fw, 1.0)]
         names = [f'arm2_up_{sd}', f'arm2_lo_{sd}', f'arm2_hand_{sd}']
         par = eb['spine_02']
         for i, n in enumerate(names):
             b = eb.new(n); b.head = Vector(j[i]); b.tail = Vector(j[i + 1]); b.parent = par; b.use_connect = i > 0; par = b
         t = np.clip(((Q - root) @ ax) / L, 0, 1)
-        chains[sd] = (sel, t, names)
+        chains[sd] = (sel, t, names, fe, fw)
         print('FOURARMS', sd, len(sel), 'verts, length', round(float(L), 3))
     bpy.ops.object.mode_set(mode='OBJECT')
-    for sd, (sel, t, names) in chains.items():
+    for sd, (sel, t, names, fe, fw) in chains.items():
         for n in names: me.vertex_groups.new(name=n)
         gi = {g.name: g for g in me.vertex_groups}
         for g in me.vertex_groups: g.remove(sel)
         sm = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
         for vi, tt in zip(sel, t):
-            w_lo = sm(tt, 0.41, 0.53) * (1 - sm(tt, 0.75, 0.85)); w_hd = sm(tt, 0.75, 0.85); w_up = 1 - w_lo - w_hd
+            w_lo = sm(tt, fe - 0.05, fe + 0.05) * (1 - sm(tt, fw - 0.04, fw + 0.03)); w_hd = sm(tt, fw - 0.04, fw + 0.03); w_up = 1 - w_lo - w_hd
             w_sp = (1 - sm(tt, 0.0, 0.12)) * 0.6   # blend into the chest at the attachment so the shoulder doesn't tear
             for n, w in ((names[0], w_up * (1 - w_sp)), (names[1], w_lo), (names[2], w_hd), ('spine_02', w_up * w_sp)):
                 if w > 0.01: gi[n].add([vi], float(w), 'REPLACE')
