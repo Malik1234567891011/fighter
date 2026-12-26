@@ -237,7 +237,9 @@ export function makeSabre(): Weapon {
   const S = sec.length; for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) { const a = i * S + k, b = i * S + (k + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
   const tipI = pos.length / 3; pos.push(-curve - 0.01, L + 0.01, 0); for (let k = 0; k < S; k++) idx.push(N * S + k, tipI, N * S + (k + 1) % S);
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
-  const steel = new THREE.MeshStandardMaterial({ color: '#d4d8e0', metalness: 0.85, roughness: 0.2, emissive: '#2a1012', emissiveIntensity: 0.5 });
+  { const sp = new THREE.Color('#23252c'), fl = new THREE.Color('#7d828d'), ed = new THREE.Color('#e6e9f0'), per = [sp, fl, ed, fl, sp], col: number[] = [];
+    for (let i = 0; i <= N; i++) for (let k = 0; k < S; k++) col.push(per[k].r, per[k].g, per[k].b); col.push(ed.r, ed.g, ed.b); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); }
+  const steel = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#c4c8d0', metalness: 0.8, roughness: 0.3, emissive: '#1a0a0c', emissiveIntensity: 0.3 });   // was near-white: blew out to a glowing line under reflections
   const blade = new THREE.Mesh(bg, steel); blade.castShadow = true; g.add(blade);
   const edgeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3a3a').multiplyScalar(1.4) });
   const ePts: THREE.Vector3[] = []; for (let i = 1; i < N - 2; i++) { const u = i / N; ePts.push(new THREE.Vector3(-curve * u * u + 0.039 * (1 - u * 0.15), u * L, 0)); }

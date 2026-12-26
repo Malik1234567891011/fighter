@@ -16,7 +16,7 @@ export class Trail {
       vertexShader: `attribute float a; varying float vA; varying vec2 vUv; void main(){ vA=a; vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader: `uniform vec3 uCol; uniform vec3 uCore; uniform float uBoost; varying float vA; varying vec2 vUv;
         void main(){ float v=vUv.y; float a=pow(v,2.0)*pow(vA,1.1); float core=smoothstep(0.82,1.0,v)*smoothstep(0.35,1.0,vA);
-          vec3 c=mix(uCol,uCore,core); ${dark ? 'gl_FragColor=vec4(mix(vec3(0.012,0.012,0.016), uCore*0.38, core*core), min(1.0, a*1.15)*0.9);' : 'gl_FragColor=vec4(c*uBoost*a, a);'} }`,
+          vec3 c=mix(uCol,uCore,core); ${dark ? 'float band=smoothstep(0.58,0.74,v)*pow(vA,0.7); float rim=smoothstep(0.93,0.99,v)*vA; gl_FragColor=vec4(mix(vec3(0.012,0.012,0.016), uCore*0.6, rim), max(band*0.95, rim));' : 'gl_FragColor=vec4(c*uBoost*a, a);'} }`,
       transparent: true, depthWrite: false, blending: dark ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; scene.add(this.mesh);
