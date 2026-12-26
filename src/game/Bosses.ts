@@ -162,4 +162,26 @@ export const PRINCE: BossDef = { id: 'prince', name: 'THE SAIYAN PRINCE', title:
     P('volley', ['volley'], 4, 14, 2, 4, 2), P('blrush', ['b1', 'b2', 'r1', 'r2', 'r3'], 4, 12, 2, 5, 2), P('kgun', ['kick', 'gun'], 0, 3.2, 1.5, 7, 2),
   ], walk: 1.6, trail: '#c89aff', glow: '#b45aff', mood: ['#d8c8ff', 1.2, '#fff0d8'], ...tier(6) };
 
-export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE];
+/* ---- 7. THE MASKED WAR-LORD: a white mask with one ringed eye; blows pass through him, he walks through you, the ground grows spikes, and his eye pulls ---- */
+const OB: Record<string, MoveDef> = {
+  sweep: S('sweep', 'ob_staff', 0.48, 1.8, { at: 0.6, reach: 3.6, arc: 2.2, dmg: 15, posture: 12, sfx: 'swingH' }),
+  t1: S('t1', 'ob_staff2', 0.567, 2.2, { to: 0.7, at: 0.55, reach: 3.8, arc: 0.5, dmg: 12, posture: 10, sfx: 'swing1' }),
+  t2: S('t2', 'ob_staff2', 0.833, 2.2, { from: 0.7, to: 1.1, at: 0.2, reach: 3.8, arc: 0.5, dmg: 12, posture: 10, sfx: 'swing2' }),
+  t3: S('t3', 'ob_staff2', 1.45, 2.2, { from: 1.1, at: 0.38, reach: 3.6, arc: 0.8, dmg: 17, posture: 18, shake: 0.6, sfx: 'swingH' }),
+  kick: S('kick', 'ob_kick', 0.467, 1.8, { to: 0.8, at: 0.5, reach: 2.8, arc: 1.4, dmg: 14, posture: 14, sfx: 'swing2' }),
+  kick2: S('kick2', 'ob_kick', 1.1, 1.8, { from: 0.8, at: 0.3, reach: 2.9, arc: 1.8, dmg: 15, posture: 16, sfx: 'swingH' }),
+  palm: S('palm', 'ob_palm', 0.267, 1.4, { at: 0.5, reach: 2.8, arc: 0.7, dmg: 16, posture: 18, sfx: 'swing2' }),
+  phase: S('phase', 'ob_palm', 0.267, 1.4, { at: 0.72, blink: [0.04, 0.42], reach: 2.8, arc: 0.9, dmg: 18, posture: 16, sfx: 'swingC' }),
+  spikes: X('spikes', 'ob_seal', 1.5, 2.2, { at: 1.3, fx: 'zones', fxN: 5, fxR: 1.5, fxDelay: 0.7, fxGap: 0.15, dmg: 16, posture: 12 }),
+  eye: X('eye', 'ob_grab', 0.6, 1.6, { at: 0.8, red: true, fx: 'pillar', fxR: 2.0, fxDelay: 0.55, dmg: 24, posture: 0 }),
+  retort: S('retort', 'ob_staff', 0.48, 1.8, { at: 0.42, reach: 3.5, arc: 2.2, dmg: 13, sfx: 'swingH' }),
+};
+export const WARLORD2: BossDef = { id: 'masked', name: 'THE MASKED WAR-LORD', title: 'Keeper of the Seventh Bell', model: 'ob', scale: 1, weapon: 'staff', staffUp: true,
+  hp: 1400, moves: OB, loco: LOCO('ob'), gripClip: 'ob_staff', roarClip: 'ob_roar', stage: 'ferryman', music: 'ferryman', fxc: ['#9a5aff', '#e8dcff'], aura: '#7a3aff',
+  patterns: [
+    P('sweep', ['sweep'], 0, 3.8, 3, 2.2), P('thr', ['t1', 't2', 't3'], 0, 4.0, 3, 2.8), P('kick', ['kick', 'kick2'], 0, 3.0, 2, 2.6), P('palm', ['palm'], 0, 3.0, 2, 2.4),
+    P('phase', ['phase'], 2.5, 12, 2.5, 3.5), P('spikes', ['spikes'], 3.5, 14, 2.5, 4), P('eye', ['eye'], 3, 12, 1.5, 6),
+    P('phthr', ['phase', 't1', 't2', 't3'], 2.5, 12, 2, 5, 2), P('spkeye', ['spikes', 'eye'], 4, 14, 2, 6, 2), P('phkick', ['phase', 'kick', 'kick2'], 2.5, 12, 2, 5, 2),
+  ], walk: 1.4, trail: '#b48aff', glow: '#9a5aff', mood: ['#c8b8ff', 1.1, '#e8e0ff'], ...tier(7) };
+
+export const NEW_BOSSES: BossDef[] = [PILGRIM, CORSAIR, WANDERER, REAPER, KILLER, PRINCE, WARLORD2];

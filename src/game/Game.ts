@@ -582,9 +582,14 @@ export class Game {
     const o = b.weapon!.obj, ud = o.userData as { q0?: THREE.Quaternion };
     if (!ud.q0) ud.q0 = o.quaternion.clone(); o.quaternion.copy(ud.q0); o.updateMatrixWorld(true);
     const hr = b.model.bones.get('hand_r')!.getWorldPosition(new THREE.Vector3()), hl = b.model.bones.get('hand_l')!.getWorldPosition(new THREE.Vector3());
-    const d = hl.sub(hr), len = d.length(), w = THREE.MathUtils.clamp((0.95 - len) / 0.3, 0, 1); if (w <= 0) return;
+    const d = hl.sub(hr), len = d.length(), w = THREE.MathUtils.clamp((0.95 - len) / 0.3, 0, 1);
     const q = o.getWorldQuaternion(new THREE.Quaternion()), a = new THREE.Vector3(0, 1, 0).applyQuaternion(q); d.normalize(); if (a.dot(d) < 0) d.negate();
-    const dq = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, d), w);
+    // one hand on it (hands apart): stand it upright like a walking stick instead of leaving it at the two-hand grip's angle
+    const up = new THREE.Vector3(0, a.y >= 0 ? 1 : -1, 0).lerp(b.forward.clone().multiplyScalar(a.y >= 0 ? 0.12 : -0.12), 0.5).normalize();
+    const ud2 = o.userData as { rest?: number }; const restWant = b.def.staffUp && (b.state !== 'attack' || !b.move?.clip?.includes('staff')) ? 1 : 0;
+    ud2.rest = (ud2.rest ?? restWant) + (restWant - (ud2.rest ?? restWant)) * 0.12; const ww = b.def.staffUp ? 1 - ud2.rest : w;
+    const tgt = up.lerp(d, ww).normalize();
+    const dq = new THREE.Quaternion().setFromUnitVectors(a, tgt);
     setWorldQuat(o as any, dq.multiply(q)); o.updateMatrixWorld(true);
   }
   idlePelvis = 0; idleTwist = -0.9; spin: { th0: number; extra: number; done: number; unwind?: number } | null = null;

@@ -56,7 +56,7 @@ export interface BossDef {
   mood?: [string, number, string];
   loco?: { idle: string; fwd: string; back: string; left: string; right: string }; gripClip?: string;
   /** special-attack colours [body, edge] (BossKit), the phase-two clip, the floor's stage and music if not its own */
-  fxc?: [string, string]; roarClip?: string; gripFlip?: boolean; aura?: string; stage?: string; music?: string; katana?: any; tint?: string;
+  fxc?: [string, string]; roarClip?: string; gripFlip?: boolean; aura?: string; staffUp?: boolean; stage?: string; music?: string; katana?: any; tint?: string;
 }
 /** the Ferryman's own heavy-oar takes (AI text-to-motion): slow wind-ups, full-body swings, same move ids/telegraph windows */
 const FERRY_OWN: Record<string, MoveDef> = {
